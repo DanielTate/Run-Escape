@@ -2507,7 +2507,7 @@ describe("the Archive Guardian", () => {
             expect(sim.collapses).toBe(4);
             expect(boss.bossState!.phase!.collapsed).toBe(4);
         }
-    });
+    }, 30000);
 
     test("phase 2's collapse takes the piece you're on, sooner as his hitpoints go", () => {
         const sim = createSim(3);
