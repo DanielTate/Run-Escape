@@ -1340,3 +1340,87 @@ The questions as asked, each with what we'd do if he doesn't say.
    touching the rest if the fight's too busy._
 8. **Rewards.** Orion 1 in 10 (certain on hard), the crossbows' look for a first kill. _Default:
    those._
+
+## 16. The restructure: the Guardian, the chase, the Vault (Dynny, 2026-12-01)
+
+Dynny's ideas (18:34Z) and answers (18:38Z), which override sections 5 and 7 where they differ:
+
+- Phase 1: the **Archive Guardian** (the raid's first boss) is at the centre, firing its laser.
+  You still fight **Ocellus**; the Guardian is there to cause havoc.
+- Phase 2: **the Blade falls from the sky**, strikes the Guardian and pins it to the ground; the map
+  starts shaking and falling apart. You fight Ocellus.
+- Then Ocellus goes **through a portal** and you chase him: a very quick escape, islands crumbling
+  under you and ground spots falling. **Falling is a loss.** 30-45 s.
+- You land in a **new arena**. The Guardian and the Blade fall from the sky to its centre, the
+  Guardian explodes, the Blade remains. **Ocellus grabs the Blade and the fight goes on as it is**
+  (Unbound, then Ascension), unless something better comes up.
+
+### 16.1 Shape
+
+| Part | Where | Music | Ocellus | The Guardian | The floor |
+| --- | --- | --- | --- | --- | --- |
+| **Phase 1, the Keeper** (100-72%) | **The Archive**: a new arena, the real round room's look (walls, shelves, braziers) on the real slices | Artifacts of Old | As now: Earth, Water, Rending Charge, Keeper's Step | Flies over the centre (14745): **Hyper Beam** and **Mushrooms** | Whole; tiles crack and fall back as now |
+| **Phase 2, the Blade** (72-44%) | The Archive | Artifacts of Old | As now: the Hand, Rift Volley, Discharge; **the Blade refuses him** becomes "he can't pull it out of the Guardian" | **Pinned** at the centre by the Blade (4280 drop, 14747 to the ground, 14746 held, 4281 root fire): thrashes, **vines** round it | **Falling apart**: the room shakes and a quadrant or straight goes every ~15 s with the real collapse; about half is gone by 44% |
+| **The chase** (at 44%, 30-45 s) | **The Rift**: a path of islands through the void | Artifacts of Old rising, or silence + rumble | Opens a portal (4271), steps through (14812, 4266); seen ahead now and then | Gone | Islands crumble behind and under you; **falling ground spots** (debris 4346, 1 s shadow); falling is a loss |
+| **Arrival** (~8 s) | **The Vault**: build G's floating Heart arena | **Ascension** starts | Steps out of his portal | Falls from the sky with the Blade in it, crashes at the centre, **explodes** (14749, 4261-4265) | The crash cracks the ring round the centre |
+| **Phase 3, Unbound** (44-14%) | The Vault | Ascension | As now; starts with **the Pull** (16.4) | Its wreck | As now: the Sundering, Unleash, stones, islands |
+| **Phase 4, Ascension** (14-0%) | The Vault | Ascension | As now | | As now: Obliteration, the disc and rings |
+
+### 16.2 The Guardian's havoc
+
+It isn't a target (bolts pass through, no bar), has its own clock, and never attacks while Ocellus
+is mid-kneel.
+
+| Attack | Phase | Tell | Hitbox | Counterplay | The map | Damage | Warning |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Hyper Beam** | 1, every ~12 s | "The Guardian focuses on you": a thin red line from its eye to you, following you for 1.5 s, then holding still 0.5 s | A 1.4-wide line from it to the rim through where you were | Be off the line when it holds; or **put a pillar or Ocellus between you**: the beam stops at a pillar, and hits Ocellus (6% of his hitpoints, his guard down 2 s) | **Burns the tiles it crosses**: cracked, they fall 3 s later and come back 10 s after | 20 | 2.0 s |
+| **Mushrooms** | 1, between beams | Three mushrooms (14756) pop up round you | 1 tile round each, after 3 s | Walk out | | 6, and your run slowed 2 s | 3.0 s |
+| **Vines** | 2, pinned | Roots crack the floor (3x3 glow) round the centre, 2-4 at a time | 3x3 | Keep away from the centre, or step out | | 8 | 1.2 s |
+| **Thrash** | 2, when a quadrant falls | It heaves against the Blade; a shockwave from the centre | A ring, 1 thick, 5 tiles a second | Cross it at a gap, or be beyond 9 tiles | | 6 | 1.0 s |
+
+### 16.3 The chase
+
+Its own phase, timed, not by hitpoints: Ocellus's bar shows "Pursue" and stays where it was.
+
+- A path of islands, 3-5 tiles across, through the void towards a portal, branching twice (one way
+  shorter but with more falling spots). About 40 tiles in all at the Archivist's speed: 30-35 s for
+  a clean run.
+- Each island shakes when you step on it and **falls 2 s later** (1.4 s on hard); islands also fall
+  behind you on a timer, so you can't wait.
+- **Falling ground spots**: a shadow grows for 1 s, then a chunk lands (4346): 8 damage and the
+  tile goes. 1-3 at a time ahead of you.
+- Now and then Ocellus, seen ahead on an island, throws a Rift Volley back at you.
+- The Anchor works: thrown on an island, it holds it 4 s (its usual cooldown).
+- Falling is a loss. Reaching the portal: a white flash, and the Vault.
+
+### 16.4 The Vault, and the Pull
+
+The arrival is a short cut-scene (you can't be hurt): the Guardian falls out of the sky with the
+Blade in it, crashes at the Heart and explodes; the Blade stands in the crater. Ocellus steps out of
+his portal and walks to it.
+
+**The Pull** (the "something better" for step 4): he has to drag the Blade out of the wreck, 6 s.
+He's guard-down and takes double damage; **anchored during the Pull, he's bound 4 s more and loses
+his first Unleash's warning shortcut** (it comes with the full 3 s). Then he has it (14878, 4282,
+4283, 14881), the Sundering breaks the floor, and phase 3 goes on as now.
+
+### 16.5 Engine work
+
+1. **One map, three places**: the Archive, the Rift and the Vault are far apart in one map; the
+   fight moves the player (as a fairy ring does) and the camera, and keeps the boss's state.
+   Floor groups per place.
+2. **A hazard actor**: the Guardian as an NPC that isn't a target, with its own attack clock and
+   states (flying, pinned, wreck). Skeletal animations (14745-14772) through the actor bake: to
+   check in game first.
+3. **A timed phase** with no boss on the floor (the chase), and its loss.
+4. **Scripted moments**: the Blade's fall onto the Guardian; the Guardian's fall and explosion.
+5. **Collapse over time** in phase 2 (quadrants and straights on a schedule, never cutting you
+   off).
+
+### 16.6 Build order
+
+- **H1**: the Guardian in game (skeletal check), the Archive arena, the three places in one map.
+- **H2**: phases 1-2 with the Guardian; the Blade's fall; the Archive falling apart.
+- **H3**: the chase.
+- **H4**: the arrival, the Pull, phases 3-4 moved to the Vault.
+- **H5**: tuning (sims in section 9's bands, with the chase's deaths counted), phone, shots.
