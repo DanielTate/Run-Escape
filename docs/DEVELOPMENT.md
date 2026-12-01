@@ -2792,6 +2792,11 @@ scripts/dev/render-stats.ts lumbridge    what a map costs to draw, without a bro
 scripts/dev/stuck-monsters.ts --room 4   enemies that stop short of a hero who stands still, room by
                                          room or on any map (--map, --seconds, --seeds, --stand x,y,
                                          --json for agents; see The dev menu)
+scripts/dev/sim-report.ts --maps barrows     everything the balance bot's runs did, in parallel: by map
+                                         and adventurer, wins, survival, level, kills, drops (each
+                                         ± its standard error), what killed it, how long it and the
+                                         enemies were stuck on scenery and where (hotspots), --json
+                                         for agents; writes the hotspots for the dev menu
 scripts/dev/compare-bots.ts --maps barrows   the balance bot at another commit (--ref, the release
                                          branch by default) against this checkout's, same seeds:
                                          by map and adventurer, wins, survival, kills, drops, what
@@ -2841,6 +2846,18 @@ seeds or more: with 3, one run's luck reads as a regression. Its numbers are in 
 variants can be tried side by side before one becomes the default. The old bot's runs are kept in
 `caches/bot-compare/`; delete it after changing the game itself.
 
+`STUCK=1` on `simulate-run.ts` runs the dev menu's stuck watch on every run, as well as noting
+where the bot itself was pinned (`scripts/game/stuckReport.ts`): each run gets a line of how long
+enemies were stuck and where the worst was, and the end lists the map's hotspots, the 4-tile
+squares where most time was lost, for enemies and the bot apart. `STUCK_JSON=file` writes every
+episode with its run as JSON. It only reads the sim: the runs come out the same with it on.
+`scripts/dev/sim-report.ts` is the one command for all of it: it plays a map's runs in parallel with
+`STUCK=1` and prints one table (the numbers with how far luck moves them, what killed the runs, and
+the hotspots), or `--json`; `compare-bots.ts` with `--env STUCK=1` compares enemies' stuck time too,
+where both commits have it. Both share `scripts/dev/simRuns.ts` (playing in parallel, reading the
+run lines, the numbers and their noise). The report also writes each map's hotspots to
+`caches/sim-report/hotspots.json` for the dev menu's Sim hotspots, to go and look at in the game.
+
 ### The dev menu
 
 F9 on the dev server opens the dev menu, a panel down the left with the dev tools to switch on and
@@ -2881,7 +2898,12 @@ touch the menu. Keep it that way: no dev tool behind a URL flag alone, and nothi
   once only with an enemy close), so it looks like a person playing; the script's runs don't
   turn that way. With Auto picker,
   speed and god mode on, a run in the browser plays as the bot's sims do, to watch.
-- **God mode**, **Auto play**, **Auto picker** and **Raid room** change the run, so the menu leaves them off in
+- **Sim hotspots** draws the map's hotspots from the latest `sim-report.ts` (red squares where
+  enemies were stuck, yellow where the bot was, with the seconds lost), lists the worst with a Go
+  button that puts the hero there (beside it if it's in a wall), to turn on the Stuck monsters view
+  and watch. The dev server serves them from `caches/sim-report/hotspots.json`, which a build
+  never has.
+- **God mode**, **Auto play**, **Auto picker**, **Raid room** and Sim hotspots' Go change the run, so the menu leaves them off in
   co-op. God mode was a `?devtools` button on the HUD; it's only in the menu now.
 
 `scripts/dev/stuck-monsters.ts` is the same watch without a browser: a hero who can't die stands

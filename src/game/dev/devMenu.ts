@@ -14,10 +14,22 @@ type Item = Base &
               value?: number;
               set(value: number): void;
           }
-        | { kind: "button"; run(): void }
+        | { kind: "button"; run(): void; action?: string }
     );
 
 const COOP = "Off in co-op";
+// The worst enemy hotspots listed, each with a button over to it
+const HOTSPOTS_LISTED = 5;
+
+// Which report the map's hotspots are from, or why there are none
+function hotspotsHint(dev: DevMode, mapId: string): string {
+    const spots = dev.hotspots.forMap(mapId);
+    if (!spots) {
+        return dev.hotspots.problem ?? `No sim report for ${mapId} yet`;
+    }
+    const when = new Date(spots.when).toLocaleString();
+    return `${spots.runs} runs, ${when}. Enemies' worst:`;
+}
 
 const CSS = `
 .dev-menu{position:fixed;top:230px;left:12px;z-index:10000;width:300px;color:#e8e8ea;
@@ -180,6 +192,32 @@ export class DevMenu {
                 disabled: coop ? COOP : rooms ? undefined : "Raids only",
             },
             {
+                section: "Sims",
+                kind: "toggle",
+                label: "Sim hotspots",
+                hint:
+                    dev.simHotspots && sim
+                        ? hotspotsHint(dev, sim.map.id)
+                        : "Where sim-report.ts's runs got stuck, on the map",
+                on: dev.simHotspots,
+                set: (on) => {
+                    void dev.showHotspots(on).then(() => this.render());
+                },
+            },
+            ...(dev.simHotspots && sim
+                ? (dev.hotspots.forMap(sim.map.id)?.monsters ?? []).slice(0, HOTSPOTS_LISTED).map(
+                      (spot): Item => ({
+                          section: "Sims",
+                          kind: "button",
+                          label: `${spot.x}, ${spot.y}: ${Math.round(spot.seconds)}s`,
+                          hint: spot.most.join(", "),
+                          action: "Go",
+                          run: () => dev.goTo(spot),
+                          disabled: coop ? COOP : undefined,
+                      }),
+                  )
+                : []),
+            {
                 section: "Data",
                 kind: "button",
                 label: "Stuck report",
@@ -305,7 +343,7 @@ export class DevMenu {
             select.addEventListener("keydown", (event) => event.stopPropagation());
             row.appendChild(select);
         } else if (item.kind === "button") {
-            const b = el("button", "dev-menu-button", "Copy");
+            const b = el("button", "dev-menu-button", item.action ?? "Copy");
             b.addEventListener(
                 "click",
                 act(() => item.run()),

@@ -149,3 +149,11 @@ Agreed before any were written:
   Lumbridge and stayed about 16 on Barrows, and it lived longer on both (452 s and 324 s a run,
   against 409 s and 301 s turning back at once every time). Never turning back at once was
   smoothest (9 a minute) but lived 267 s on Barrows.
+- 2026-12-02: **Collisions in the sims.** `STUCK=1` on `simulate-run.ts` records enemies stuck on
+  scenery and where the bot was pinned, every run, with hotspots at the end (`stuckReport.ts`; the
+  runs are the same with it on: checked). `scripts/dev/sim-report.ts` is everything in one table,
+  in parallel, and writes the hotspots for the dev menu's Sim hotspots, which draws them and has a
+  Go to each. First look, 4 seeds each, everything bought: the Theatre of Blood loses about 150 s
+  of enemies a run to scenery, worst a Feral Vampyre by the fence at 5238, 4366, and a Blood spawn
+  pinned 55 s at 5166, 4378; Barrows loses about 1,770 s a run, worst crypt spiders and ghouls at
+  3550, 3278 and Loar Shades at 3510, 3322. Those are the places to look at next.

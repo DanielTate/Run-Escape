@@ -97,6 +97,7 @@ import { chestAction, choiceScore, eventChoice } from "../../src/game/dev/autoPi
 import { pressButton } from "./bossReads";
 import { botMove, configureBot, fightMove, kitPlan, setBotMap, uncursed, useKit } from "./botSteer";
 import { loadRegionData } from "./collision-snapshot";
+import { StuckReport } from "./stuckReport";
 import { TombsLog, tombsMove, useItems } from "./tombsBot";
 
 const [characterArg, seedsArg, minutesArg] = process.argv.slice(2);
@@ -297,6 +298,11 @@ function prepareLair(sim: Sim): Lair | undefined {
     return lair;
 }
 
+// STUCK=1: where enemies and the bot get stuck on scenery, each run and over them all
+// (stuckReport.ts); STUCK_JSON=file also writes it all as JSON
+const stuckReport =
+    process.env.STUCK === "1" || process.env.STUCK_JSON ? new StuckReport() : undefined;
+
 function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOptions) {
     const sim = new Sim({
         grid,
@@ -340,6 +346,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
     let nextReport = REPORT_SECONDS;
     let stuckTicks = 0;
     let pinnedTicks = 0;
+    const stuckRun = stuckReport?.startRun(sim, characterId, seed);
     let lastX = sim.player.x;
     let lastY = sim.player.y;
     let move = { x: 0, y: 0 };
@@ -475,6 +482,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
             // Pressed on and got nowhere (against a wall, or held), for the summary
             if (moved < 0.05 && Math.hypot(move.x, move.y) > 0.5) {
                 pinnedTicks += 5;
+                stuckRun?.pinned(sim.player.x, sim.player.y, 5);
             }
             move = fightMove(sim) ?? botMove(sim);
             // Stuck against a wall: wiggle sideways for a moment
@@ -518,6 +526,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
         } else {
             sim.step(pressed.x, pressed.y);
         }
+        stuckRun?.step(sim);
         if (sim.rule?.hurtsAt(sim.player.x, sim.player.y)) {
             rootTicks++;
         }
@@ -803,6 +812,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
     for (const set of finished) {
         setsFinished.set(set, (setsFinished.get(set) ?? 0) + 1);
     }
+    stuckRun?.finish(sim);
     if (started.size > 0) {
         console.log(
             `  sets: ${[...started].map((s) => s + (finished.has(s) ? " (bonus)" : "")).join(", ")}`,
@@ -1063,6 +1073,19 @@ if (process.env.GAUNTLET === "1") {
             console.log(`\n${characterId} seed ${seed}`);
             runOnce(characterId, seed);
         }
+    }
+}
+if (stuckReport) {
+    stuckReport.print();
+    if (process.env.STUCK_JSON) {
+        stuckReport.writeJson(process.env.STUCK_JSON, {
+            map: process.env.MAP,
+            characters: characterArg,
+            seeds: seedsArg,
+            from: process.env.FROM,
+            meta: process.env.META,
+            armoury: process.env.ARMOURY,
+        });
     }
 }
 if (setsStarted.size > 0) {

@@ -118,7 +118,7 @@ export class StuckView {
     }
 }
 
-// Lines of text in a box down the left of the screen, below the dev menu, the first in yellow
+// Lines of text in a box in the bottom left corner, below the dev menu, the first in yellow
 export function drawLines(overlay: Overlay, lines: string[]): void {
     const ctx = overlay.ctx;
     const scale = overlay.uiScale;
@@ -128,7 +128,8 @@ export function drawLines(overlay: Overlay, lines: string[]): void {
     ctx.textBaseline = "top";
     const width = Math.max(...lines.map((line) => ctx.measureText(line).width)) + size;
     const x = 12 * scale;
-    const y = overlay.height * 0.55;
+    // In the bottom corner, clear of the dev menu above it
+    const y = overlay.height - (lines.length + 0.6) * size * 1.25 - 12 * scale;
     // As the dev menu's panel looks
     ctx.fillStyle = "rgba(22, 23, 27, 0.85)";
     ctx.beginPath();

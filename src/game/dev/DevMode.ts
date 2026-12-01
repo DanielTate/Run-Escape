@@ -9,9 +9,11 @@
 import type { Overlay } from "../client/Overlay";
 import type { ChestAction } from "../core/Loot";
 import type { Sim } from "../core/Sim";
+import { findFreeSpot } from "../core/world/Collision";
 import { chestAction, eventChoice, pickChoice } from "./autoPick";
 import { AutoPlay } from "./autoPlay";
 import { DevMenu } from "./devMenu";
+import { Hotspot, SimHotspots } from "./simHotspots";
 import { StuckView, drawLines } from "./stuckView";
 import { StuckWatch, summarise } from "./stuckWatch";
 
@@ -35,6 +37,9 @@ export class DevMode {
     // ones. Co-op ignores it.
     speed = 1;
     stuckView = false;
+    // scripts/dev/sim-report.ts's hotspots for the map, on the ground (simHotspots.ts)
+    simHotspots = false;
+    readonly hotspots = new SimHotspots();
     // Level ups, caskets and random events answered as the balance bots would (autoPick.ts)
     autoPick = false;
     // The balance bot moves the hero (autoPlay.ts): GameClient takes its move each tick
@@ -87,6 +92,9 @@ export class DevMode {
         if (this.stuckView) {
             lines.push(...this.view.draw(overlay, sim, this.watch));
         }
+        if (this.simHotspots) {
+            lines.push(...this.hotspots.draw(overlay, sim));
+        }
         if (this.autoPlay) {
             lines.push(this.host.coop() ? "Auto play: off in co-op" : "Auto play on");
         }
@@ -101,6 +109,26 @@ export class DevMode {
         if (lines.length > 0) {
             drawLines(overlay, ["Dev tools (F9)", ...lines]);
         }
+    }
+
+    // Turns Sim hotspots on, loading the latest report, or off
+    async showHotspots(on: boolean): Promise<void> {
+        this.simHotspots = on;
+        if (on) {
+            await this.hotspots.load();
+        }
+    }
+
+    // The hero over to a hotspot, the nearest spot there with room for them, to look at it
+    goTo(spot: Hotspot): void {
+        const sim = this.host.sim();
+        if (!sim || this.host.coop() || spot.map !== sim.map.id) {
+            return;
+        }
+        const player = sim.player;
+        const at = findFreeSpot(sim.grid, spot.x, spot.y, player.radius);
+        player.x = player.prevX = at.x;
+        player.y = player.prevY = at.y;
     }
 
     // The stuck monsters seen this run, for the console and an agent driving the browser
