@@ -76,7 +76,9 @@ const STONE_LENGTH = 2;
 // the seam's middle (the quadrant's edge is a tile further)
 const APRON = [SEAM_HALF + 1, SEAM_HALF + PUSH];
 // The islands, 7 by 7, this far out past the rim's tile on the diagonal (four tiles of void
-// between, the gates in the two at their ends)
+// between, the gates in the two at their ends, as build F's). Their inner corners are in the
+// platform's square: check-maps takes a tile any region reaches as not stranded. A tile further
+// out took the careful bot from 32% to 41% (docs/design/ocellus.md, 5.4)
 const ISLAND = 7;
 const ISLAND_GAP = 5;
 

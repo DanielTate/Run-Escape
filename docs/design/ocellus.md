@@ -86,6 +86,9 @@ at for its parts and look, not cut: it's a plain octagon on a corridor, made for
 
 ### 5.1 Layout
 
+_Since build G (5.4) the platform is the real Archive's slices and straights round a plateau of our
+tiles, 31 across; the octagon below is the first build's._
+
 ```
                 N
      [NW island]       [NE island]        islands: 7 x 7, shelves round their back
@@ -275,6 +278,66 @@ death, an Earth tile back, a stone) come back up as before, at their heights.
   a time: none at all, 43%; only the raised Heart, 25%; no terraces, 15%. Ramps all along the
   edges, the causeways level and a step of a fifth of a tile walked up as one (`FloorDef.step`,
   where ramps that don't line up meet) brought it to the numbers in 9.
+
+### 5.4 The real slices (build G, 2026-12-01)
+
+Dynny's "Do it" to the prototype (`~/assistant/plans/ocellus/proto-findings.md`): the arena is now
+built from the Fractured Archive's real floor pieces, as its recommendation said. The fight's
+structure (the Heart, four quadrants, seams and stones, four islands and their gates, the bridge,
+phase 4's disc and rings) is as it was.
+
+**Built as**, `scaperune/maps/archiveHeart.ts` (the layout), `maps/archiveSlices.ts` (the real
+room's kit, written by `scripts/cache/ocellus-slices-layout.ts` from the cache) and
+`content/archiveHeart.ts`:
+
+- **The quadrants are the real slices**: each is the real room's two slices (9 by 12, 87 tiles,
+  round outer rim) and its three collapse pieces, moved as one unit 2 tiles out along its
+  diagonal, so the disc (5.5 round) is clear of them. **The seams are the real straights** (3 by
+  11), moved 3 tiles out to start past the plateau, with our tiles from them in to the Heart's
+  stairs (a seam is 9 tiles of ours and the straight's 30). The two stones per seam (at 8 and 12
+  out) are the jump rocks on the straight, so they stay when it goes.
+- **Our tiles**: the Heart's dais and stairs as before; a plateau round it, 5 out each way but
+  where the slices are (the disc is all ours, a test says so); and an **apron** of two tiles each
+  side of a straight, between it and the slices, the quadrant's. The arena is 31 across now (27
+  before), the islands 5 off the rim's tile on the diagonal (four void tiles between, as before), the bridge up to the south straight's
+  end. The real walls round the rim are gone (they're the straights now); the roots stand by the
+  straights' ends.
+- **Heights**: the north quadrants and straight a fifth of a tile over the plateau, the south ones
+  a fifth under, the east and west straights at its level (causeways) with their aprons ramps up
+  or down to the slices: every step a fifth of a tile or less, so there's no ledge anywhere till
+  the seams fall (build F's lesson). Build F's ±0.5 slabs and terraces don't fit: the slices are
+  flat, and they meet the plateau directly at their inner corner. The Heart's dais is as it was.
+- **The ruins** stand on the slices (5 out and 9 north or south), no tile under them.
+- **How each fall maps**:
+    - **Unleash** takes the whole quadrant group: the slices play the real collapse (all three
+      pieces gone as the tiles go), its aprons and plateau quarter fall as our tiles under build
+      F's blocks (crack, burst, rubble, debris).
+    - **The Sundering**: our seam tiles and each straight's first band go at 4.6 s (as before), its
+      second and third bands 0.3 and 0.7 s later, as the real collapse runs out from the Heart; the
+      straight plays CRACKING_IDLE through its warning (from 1.8 s) and CRACKING_COLLAPSING as it
+      goes. Never a shorter warning than before.
+    - **Obliteration** (`FloorDef.units`): a slice or straight goes whole, at the latest any of its
+      tiles would have by the rim-in fall (never sooner), its outer pieces' tiles 0.3 s after its
+      inner one's, shaking from the threshold's start (about 5 s); our tiles go from the rim in as
+      before.
+    - **Small drops stay on our tiles**: the slices and straights are `reinforced`, so Earth's
+      `dropUnder`, the spokes' `rend` and the Anchor's hold leave them (a test). His earth and the
+      Rending Charge crack and drop the plateau, aprons, seams' tiles of ours and the stones; on a
+      slice they only hurt. Nothing drops part of a quadrant now (Unleash was already whole).
+    - The **rings**, the **islands** and **Cleave's stones** are our tiles, as before.
+- **The warning**: through its warning a piece rattles more as it comes (0.02 to 0.09 tiles),
+  sags, and pulses with the void's purple (the floor's `glow`), quicker and stronger to the end,
+  under build F's cracks and bursts (which draw over it as over tiles). A straight has its own
+  cracking.
+- **Bridges**: the aprons are the quadrant's, so they go with it; the stones are cut off and go
+  with it as before (Unleash's cut-off); the start's bridge falls at the seal.
+- **The rebuild** at his death plays each piece's fall backwards, up out of the void and together
+  again as its last tile's back (draw only, no cost).
+- **A boss is never put on an island**: a quadrant he stood on falling put him on the nearest
+  floor, which on the bigger quadrants was its island, out of reach (a `GOD=1` seed stalled 14
+  minutes). He goes to the nearest standing floor that isn't one of the gates' islands.
+- **Reach**: the Hand reaches past the straights' ends (16), the spokes 17, his step round the rim
+  at 12 out (10.5 before).
 
 ## 6. The hero: the Archivist
 
