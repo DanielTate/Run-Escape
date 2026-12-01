@@ -1444,11 +1444,14 @@ describe("Ocellus, phase 3", () => {
         const ours = times("seams_ours");
         expect(ours.size).toBe(1);
         const first = [...ours][0];
-        for (const s of ["n", "e", "s", "w"]) {
-            // Each band as one, the first with our tiles, the outer two as its collapse reaches them
+        for (const [k, s] of ["n", "e", "s", "w"].entries()) {
+            // Each band as one, the first with our tiles (the four round the Heart in turn), the
+            // outer two as its collapse reaches them
             const bands = [0, 1, 2].map((band) => [...times(`straight_${s}_${band}`)]);
             expect(bands.map((b) => b.length)).toEqual([1, 1, 1]);
-            expect(bands.map((b) => (b[0] - first) / TICKS_PER_SECOND)).toEqual([0, 0.3, 0.7]);
+            expect(bands.map((b) => (b[0] - first) / TICKS_PER_SECOND)).toEqual(
+                [0, 0.3, 0.7].map((at) => Math.round((at + k * 0.4) * 100) / 100),
+            );
             // and shaken the seams' whole warning first, never less
             for (const i of groups.get(`straight_${s}`)!) {
                 expect(floor.dropAt[i] - floor.dropWarnAt[i]).toBeGreaterThanOrEqual(

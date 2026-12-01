@@ -313,6 +313,9 @@ const VOID_LIGHT = 0x8a4dff;
 // hangs 12 down): from the game's cameras they read the same, thick slabs over the void, for 16k
 // fewer triangles (plans' proto-findings.md)
 const PIECES_CUT = 2;
+// Seconds a falling piece is still drawn after its tiles go: it's well under the floor by then,
+// and four of them on their way down at once were over a phone's budget
+const PIECES_FALL = 0.6;
 // The map's pieces (ARCHIVE_HEART.pieces), in world tiles
 const ARCHIVE_PIECES: FloorPieceDef[] = ARCHIVE_HEART.pieces.map((piece) => {
     const at = <T extends FloorPieceLocDef>(loc: T): T => ({ ...loc, ...world(loc) });
@@ -348,17 +351,20 @@ export const ARCHIVE_HEART_FLOOR: FloorDef = (() => {
         // animations as they go (drawn only), and each going as one
         pieces: ARCHIVE_PIECES,
         piecesCut: PIECES_CUT,
+        piecesFall: PIECES_FALL,
         units: ARCHIVE_HEART.units,
         seed: 6120,
         glow: VOID_LIGHT,
         // The lower Archive far down through the holes (the design's 11.12): the roots of Guthix
-        // and fallen shelves, dim in the void's purple, one to every 5 by 5 of floor and only
+        // and fallen shelves, dim in the void's purple, one to every 7 by 7 of floor and only
         // near a hole, so whole the floor costs nothing (no pillars or wall: under is the
         // Wardens')
         under: undefined,
         below: {
             locs: [LOWER_ARCHIVE.root[0], LOWER_ARCHIVE.root[1], LOWER_ARCHIVE.fallen],
-            every: 5,
+            // one to every 7 by 7 (5 by 5 before the real slices: their straights' and
+            // quadrants' holes are big, and it was 15k on a phone through them)
+            every: 7,
             depth: [3, 6],
             tint: 0x7a5aa8,
             // seen past the rim from the start, not only through holes
@@ -1096,15 +1102,21 @@ const RING_RADII = [5.5, 4.5, 3.5, 0];
 // s), for good: our tiles of them, and each straight cracking through it and collapsing from the
 // Heart out, band by band as its collapse runs (the outer bands a little later, never sooner)
 const SUNDERING_AT = 1.6;
+// and the four go one after another round the Heart, this long apart (four collapsing at once
+// were over a phone's budget; later is a longer warning, never a shorter one)
+const SUNDERING_ROUND = 0.4;
 const SUNDERING: FloorActionDef[] = [
     { kind: "drop", group: "seams_ours", forever: true, delay: SUNDERING_AT },
-    ...SEAMS.flatMap((s) =>
+    ...SEAMS.flatMap((s, k) =>
         ARCHIVE_STRAIGHT_BANDS.map(
             (at, band): FloorActionDef => ({
                 kind: "drop",
                 group: `straight_${s}_${band}`,
                 forever: true,
-                delay: Math.round((SUNDERING_AT + at - ARCHIVE_STRAIGHT_BANDS[0]) * 100) / 100,
+                delay:
+                    Math.round(
+                        (SUNDERING_AT + k * SUNDERING_ROUND + at - ARCHIVE_STRAIGHT_BANDS[0]) * 100,
+                    ) / 100,
             }),
         ),
     ),

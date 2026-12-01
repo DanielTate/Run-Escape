@@ -1046,11 +1046,13 @@ export class FloorView {
             for (const part of piece.parts) {
                 let warn = Infinity;
                 let drop = Infinity;
+                let last = -1;
                 let back = -1;
                 for (const i of layout.groups.get(part.group) ?? []) {
                     if (going(i)) {
                         warn = Math.min(warn, dropWarnAt[i]);
                         drop = Math.min(drop, dropAt[i]);
+                        last = Math.max(last, dropAt[i]);
                     }
                     if (restoreAt[i] !== -1) {
                         back = Math.max(back, restoredAt[i]);
@@ -1064,13 +1066,20 @@ export class FloorView {
                 }
                 // Coming back (his death's rebuild): its fall played backwards, up out of the void
                 // and together again as its last tile's back
+                // (from just under the floor: as long as it's seen falling)
+                const after = (floor.def.piecesFall ?? Infinity) * TICKS_PER_SECOND;
                 if (back !== -1) {
-                    this.drawPieceLoc(actors, fall, fall.seq, back - now, ground, true);
+                    if (back - now <= fall.at * TICKS_PER_SECOND + after) {
+                        this.drawPieceLoc(actors, fall, fall.seq, back - now, ground, true);
+                    }
                     continue;
                 }
                 const start = drop - fall.at * TICKS_PER_SECOND;
                 if (now >= start) {
-                    this.drawPieceLoc(actors, fall, fall.seq, now - start, ground, true);
+                    // Seen falling a while after its last tile's gone, then left to the void
+                    if (now <= last + after) {
+                        this.drawPieceLoc(actors, fall, fall.seq, now - start, ground, true);
+                    }
                     continue;
                 }
                 // Its warning: its own (a straight's cracking), timed to end as it falls, or

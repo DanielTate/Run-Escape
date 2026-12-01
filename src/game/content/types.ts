@@ -3991,6 +3991,10 @@ export type FloorDef = {
     // The pieces' faces wholly more than this many tiles under the floor left out (the slices'
     // rock hangs 12 tiles down), for a phone
     piecesCut?: number;
+    // Seconds a piece is still drawn falling after its last tile's gone (the Archive's fall on
+    // down 12 tiles, out of sight, several thousand triangles each), and as long before it's
+    // together again as it comes back; all of its animation without
+    piecesFall?: number;
     // Groups that go as one (FloorUnitDef): the Archive's slices and straights, which can't be
     // seen to break in pieces of their own
     units?: FloorUnitDef[];

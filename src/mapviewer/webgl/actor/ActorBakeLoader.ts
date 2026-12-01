@@ -158,10 +158,17 @@ function hideFaces(model: Model, hide: Uint8Array): Model {
     }
     const copy: Model = Object.assign(Object.create(Object.getPrototypeOf(model)), model);
     copy.faceColors3 = colors;
+    CUT_MODELS.add(copy);
     return copy;
 }
 
+// Models with faces left out (hideFaces): their reach, for culling, is their faces' still drawn
+const CUT_MODELS = new WeakSet<Model>();
+
 function getModelReach(model: Model): number {
+    if (CUT_MODELS.has(model)) {
+        return getDrawnReach(model);
+    }
     let reach = 0;
     for (let i = 0; i < model.verticesCount; i++) {
         const x = model.verticesX[i];
@@ -170,6 +177,24 @@ function getModelReach(model: Model): number {
         const squared = x * x + y * y + z * z;
         if (squared > reach) {
             reach = squared;
+        }
+    }
+    return Math.sqrt(reach);
+}
+
+// How far from its origin a model's drawn faces reach
+function getDrawnReach(model: Model): number {
+    let reach = 0;
+    const colors = model.faceColors3;
+    for (let f = 0; f < model.faceCount; f++) {
+        if (colors[f] === -2) {
+            continue;
+        }
+        for (const i of [model.indices1[f], model.indices2[f], model.indices3[f]]) {
+            const x = model.verticesX[i];
+            const y = model.verticesY[i];
+            const z = model.verticesZ[i];
+            reach = Math.max(reach, x * x + y * y + z * z);
         }
     }
     return Math.sqrt(reach);
