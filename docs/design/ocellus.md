@@ -312,10 +312,11 @@ room's kit, written by `scripts/cache/ocellus-slices-layout.ts` from the cache) 
     - **Unleash** takes the whole quadrant group: the slices play the real collapse (all three
       pieces gone as the tiles go), its aprons and plateau quarter fall as our tiles under build
       F's blocks (crack, burst, rubble, debris).
-    - **The Sundering**: our seam tiles and each straight's first band go at 4.6 s (as before), its
-      second and third bands 0.3 and 0.7 s later, as the real collapse runs out from the Heart; the
-      straight plays CRACKING_IDLE through its warning (from 1.8 s) and CRACKING_COLLAPSING as it
-      goes. Never a shorter warning than before.
+    - **The Sundering**: our seam tiles go at 4.6 s (as before); the straights one after another
+      round the Heart, 0.4 s apart from 4.6 s (north, east, south, west), each its first band,
+      then its second and third 0.3 and 0.7 s later, as the real collapse runs out from the Heart;
+      a straight plays CRACKING_IDLE through its warning and CRACKING_COLLAPSING as it goes.
+      Never a shorter warning than before; all of it inside his 7.4 s change.
     - **Obliteration** (`FloorDef.units`): a slice or straight goes whole, at the latest any of its
       tiles would have by the rim-in fall (never sooner), its outer pieces' tiles 0.3 s after its
       inner one's, shaking from the threshold's start (about 5 s); our tiles go from the rim in as
@@ -338,6 +339,43 @@ room's kit, written by `scripts/cache/ocellus-slices-layout.ts` from the cache) 
   minutes). He goes to the nearest standing floor that isn't one of the gates' islands.
 - **Reach**: the Hand reaches past the straights' ends (16), the spokes 17, his step round the rim
   at 12 out (10.5 before).
+
+**Sims** (`MAP=ocellus META=max ARMOURY=max DODGE=1`, nothing of his retuned):
+
+| Bot (seeds)                  | Build F       | Build G                                                       | Target    |
+| ---------------------------- | ------------- | ------------------------------------------------------------- | --------- |
+| `GOD=1` (20)                 | 20 wins, 5:27 | 20 wins, **5:21** (4:52 to 5:56); phases 79, 67, 110 and 70 s | 4:30-6:00 |
+| Careful (200)                | 22.5%         | **37.5%** (75; 3 die in phase 2, 115 in 3, 7 in 4)            | 15-25%    |
+| Reacting, `REACT=0.25` (300) | 1.0%          | **1.3%** (4; 124 die in phase 2, 162 in 3, 10 in 4)           | 1-3%      |
+| `ANCHOR=never` (30)          | 0             | **0**                                                         | 0         |
+| `HARD=1` careful (300)       | 5% (build E)  | **2.7%** (8)                                                  | ≤ 3%      |
+| `HARD=1` reacting (200)      | 0 (build E)   | **0**                                                         | 0         |
+
+**The careful bot is out of its band again.** On the level slices it hardly dies in phase 2 (3
+of 200, 26 on build F's ledges; the Hand and Rift Volley did a third of the damage they did), so
+more of them reach phase 3 and 4. It's also jumpy: the same layout read 32% before the Sundering's
+straights went round the Heart in turn, and 41.5% with the islands a tile further out (a tile in
+changed nothing; they stay where build F had them). Tried and dropped, each moving the careful bot
+a little and the reacting bot down: the Hand at 35°/s (careful 31%, reacting 1.7%), his phase 3
+walk 3.4 (31.5%, 1.0%), Cleave 14 and the void bolt 7 (29.5%, 0.7%). As before, a person should
+land between the bots; the playtest decides.
+
+**Phone** (`frameProbe` at 844 × 390, the phone's camera, one sample each): at rest 42k (build F
+41k), a pair of Rending Charges 52k, phase 2's rift 57k; the Sundering 65k as the straights crack,
+**70k to 77k as they collapse** and 74k just after, from beside the south straight (58k elsewhere
+on the broken floor); an Unleash's quadrant through its warning, burst and fall 63k to 67k;
+Obliteration 66k to 68k; the disc 39k; his death's rebuild 46k to 52k. **The Sundering is over
+the 69k budget**: the slices in view are 16k of it (one sample: 58k without them), the rest is
+phase 3 as build F had it (59k). What brought it from 88k: a cut model is culled by the faces it
+still draws (the slices' rock 12 tiles down had kept all eight in every frustum: 51k at rest
+before), a falling piece is drawn only 0.6 s after its last tile goes (`FloorDef.piecesFall`, and
+as long before it's back), the four straights collapse round the Heart 0.4 s apart, and the lower
+Archive is one piece to every 7 by 7. Not tried: drawing the slices only on a desktop.
+
+**Tick** (`Sim.step` timed on the real map): 0.1 to 0.2 ms on average through every phase; at
+their peaks the Sundering 1.5 to 3.3 ms, an Unleash's quadrant falling 3 ms (8.6 ms before a
+fallen boss's free spot asked its tile's test first), Obliteration 1 to 2.3 ms, the rebuild 0.2
+ms; one-off 27 ms as he rises (not the floor's).
 
 ## 6. The hero: the Archivist
 
