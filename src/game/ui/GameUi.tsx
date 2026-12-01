@@ -4171,6 +4171,24 @@ function DevGodButton({ client }: { client: GameClient }): JSX.Element | null {
                     Next phase (dev)
                 </button>
             )}
+            {/* A map of places (ArenaFeatures.places): on to the next (Ocellus's) */}
+            {client.sim?.map.features?.places && (
+                <button className="ui-button ui-button-small" onClick={() => client.devNextPlace()}>
+                    Next place (dev): {client.sim.place?.name}
+                </button>
+            )}
+            {/* Its props that act (MapPropDef poses), each pose (the Archive Guardian's) */}
+            {client.sim?.map.props?.flatMap((prop) =>
+                Object.keys(prop.poses ?? {}).map((pose) => (
+                    <button
+                        key={`${prop.id}:${pose}`}
+                        className="ui-button ui-button-small"
+                        onClick={() => client.devPropPose(prop.id!, pose)}
+                    >
+                        {prop.id} {pose} (dev)
+                    </button>
+                )),
+            )}
             {/* A floor's big pieces (FloorDef.pieces), each falling on its own */}
             {client.sim?.floor?.def.pieces?.map(
                 (piece, i) =>

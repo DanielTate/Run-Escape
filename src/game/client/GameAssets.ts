@@ -1502,6 +1502,11 @@ export class GameAssets {
         };
         for (const prop of maps.flatMap((map) => map.props ?? [])) {
             add(prop.npcId, [prop.seq]);
+            // and each pose it acts (MapPropDef poses)
+            add(
+                prop.npcId,
+                Object.values(prop.poses ?? {}).map((pose) => pose.seq),
+            );
             // and what it's drawn as once its lair's woken (MapPropDef.awake)
             if (prop.awake) {
                 add(prop.awake.npcId, [prop.awake.seq]);

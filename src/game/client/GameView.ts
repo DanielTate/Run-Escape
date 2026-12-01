@@ -1475,17 +1475,41 @@ export class GameView {
         if (woken && !prop.awake) {
             return;
         }
+        // Only where the fight is, on a map of places (ArenaFeatures.places)
+        if (prop.place !== undefined && sim.place && sim.place.id !== prop.place) {
+            return;
+        }
         const look = woken ? prop.awake! : prop;
         const model = this.assets.get(getPropKey(look.npcId));
         if (!model) {
             return;
         }
-        const anim = model.getAnim(look.seq);
+        // A prop that acts plays its pose from when it was set, and on into the next (MapPropDef
+        // poses)
+        let seq = look.seq;
+        let ticks = sim.tick + alpha;
+        let loop = true;
+        const posed = prop.id === undefined ? undefined : sim.propPoses.get(prop.id);
+        const pose = posed && prop.poses?.[posed.pose];
+        if (posed && pose) {
+            seq = pose.seq;
+            ticks -= posed.tick;
+            loop = !pose.then;
+            // Played once, then on into what follows it (held there if that's played once too)
+            const then = pose.then === undefined ? undefined : prop.poses?.[pose.then];
+            const length = model.getAnim(seq).totalTicks;
+            if (then && ticks >= length) {
+                seq = then.seq;
+                ticks -= length;
+                loop = !then.then;
+            }
+        }
+        const anim = model.getAnim(seq);
         const { x, y } = prop;
         actors.draw(
             model,
             anim,
-            anim.getFrame(sim.tick + alpha),
+            anim.getFrame(ticks, loop),
             x,
             this.ground(sim, x, y),
             y,

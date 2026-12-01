@@ -1735,6 +1735,9 @@ export type BossPhasesDef = {
             shout?: string;
             spotAnim?: number;
         };
+        // Fought in another of its map's places from this phase's threshold (ArenaFeatures.places,
+        // by id): everyone's moved there as it begins (Sim.moveToPlace)
+        place?: string;
         // Its map's gates (ArenaFeatures.gates) are open through this phase
         gates?: boolean;
         // An enemy that stands at the arena's middle (ArenaFeatures.rise) through this phase, rising
@@ -2110,6 +2113,25 @@ export type ArenaFeatures = {
         hard?: boolean;
         takenSpotAnim?: number;
     };
+    // Places far apart on the map that its fight moves between (Ocellus's Archive, Rift and Vault,
+    // ArenaPlaceDef), the first where it begins: a phase's (BossPhasesDef place) or a dev's move
+    // takes everyone there (Sim.moveToPlace), and from then the place's middle and square are the
+    // fight's (rise, MapDef.bossArena)
+    places?: ArenaPlaceDef[];
+};
+
+// A place on a map of several (ArenaFeatures.places): its middle (as ArenaFeatures.rise), its boss
+// square (as MapDef.bossArena), where heroes are put as the fight moves there (arrive) and the
+// bosses (boss; its middle when unset), all in world tiles; and the floor group of all its tiles
+// (FloorDef), for what acts on the place as a whole
+export type ArenaPlaceDef = {
+    id: string;
+    name: string;
+    rise: { x: number; y: number };
+    bossArena: { baseX: number; baseY: number; size: number };
+    arrive: { x: number; y: number };
+    boss?: { x: number; y: number };
+    group?: string;
 };
 
 // An artefact of a fight's (ArenaFeatures.artefacts): its loc drawn at x, y (a tile's middle)
@@ -3689,6 +3711,12 @@ export type MapPropDef = {
     y: number;
     yaw?: number;
     scale?: number;
+    // A prop that acts (Ocellus's Archive Guardian): its name (Sim.setPropPose), and its poses by
+    // name, each an animation played from when it's set, then on into then (looped when unset);
+    // seq is its pose till one's set. Drawn only while the fight's in place (ArenaFeatures.places)
+    id?: string;
+    poses?: Record<string, { seq: number; then?: string }>;
+    place?: string;
     // A lair's boss, asleep (MapDef.lairs, by LairDef.id): from its fight's start drawn as awake
     // instead (his throne, empty), or not at all without it, as it's up and fighting; and so once
     // it's beaten.

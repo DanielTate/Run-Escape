@@ -60,6 +60,8 @@ go stale. Add anything that cost you time to work out.
 | Yama's fight in burnt Varrock, and its design          | `content/yama.ts`, `docs/design/yama.md`                               |
 | Ocellus, the Archive's Heart: the fight's plan         | `docs/design/ocellus.md` (its "Built as" notes say what was built)     |
 | Ocellus's ids; his arena, its floor and its lights     | `content/ocellus.ts`, `archiveHeart.ts`, `maps/archiveHeart.ts`        |
+| Ocellus's places: the Archive, the Rift, the Vault     | `ArenaFeatures.places`, `Sim.moveToPlace`, `maps/ocellusArchive.ts`    |
+| A prop that acts (the Archive Guardian's poses)        | `MapPropDef.poses`, `Sim.setPropPose`, `GameView.drawProp`             |
 | A floor of big pieces: the Archive's real slices       | `FloorDef.pieces`, `units`, `archiveSlices.ts`, `ocellusSlices.ts`     |
 | His attacks, the Anchor; a floor held, cracked, rent   | `content/archiveHeart.ts`, `Sim.fireAnchor`, `ArenaFloor.hold`, `rend` |
 | Ocellus's artefacts: boons on islands, the HUD's row   | `ArenaFeatures.artefacts`, `Sim.stepArtefacts`, `ui/AbilityButton.tsx` |
@@ -383,7 +385,8 @@ desktop build.
 - `?autostart=wizard` starts a run right away, `?stress=300` adds goblins, and F3 shows collision.
 - `?devtools` shows the Tombs of Amascut's testing buttons (god mode, skip to boss, straight to
   any boss or the Wardens), a boss fight's Next phase (`Sim.devNextPhase`: Ocellus a phase at a
-  time), and an act that isn't out yet (`ActDef.released`). Without it the dev server plays as
+  time), a map of places' Next place (`Sim.moveToPlace`), a floor piece's drop, a prop's poses,
+  and an act that isn't out yet (`ActDef.released`). Without it the dev server plays as
   players will, the tunnel included.
 - `await frameProbe.sample(60)` gives a frame's triangles, draws and CPU time. Compare those rather
   than the frame rate: headless runs on a software rasterizer.

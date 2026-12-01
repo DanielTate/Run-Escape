@@ -416,7 +416,7 @@ export function offMarks(
 
 // Inside the boss's square, off its edges
 export function inSquare(sim: Sim): (x: number, y: number) => boolean {
-    const square = sim.map.bossArena;
+    const square = sim.bossSquare;
     return (x, y) =>
         !square ||
         (x > square.baseX + 0.6 &&
@@ -816,7 +816,7 @@ export function kindleMove(sim: Sim, boss: Enemy): Point | undefined {
         return { x: (player.x - boss.x) / away, y: (player.y - boss.y) / away };
     }
     // The room's middle, where there's room to step either way
-    const square = sim.map.bossArena;
+    const square = sim.bossSquare;
     const middle = square
         ? { x: square.baseX + square.size / 2, y: square.baseY + square.size / 2 - 2 }
         : { x: boss.x, y: boss.y - 11 };

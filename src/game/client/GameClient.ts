@@ -949,6 +949,9 @@ export class GameClient implements GameFrameHandler {
     private cameraGround: number | undefined;
     // How far the camera's leaning towards a boss that asks for it (BOSS_LEAN)
     private cameraLean = { x: 0, y: 0 };
+    // The place of a map of several the camera was last on (Sim.placeIndex): moved, it cuts there,
+    // rather than easing its height and lean across the void
+    private cameraPlace = 0;
     // Where a raid boss's head was on the screen (getRaidRoomLean), and the boss bar's bottom
     private readonly leanPoint: ScreenPoint = { x: 0, y: 0, visible: false };
     private bossBarBottom?: { y: number; at: number };
@@ -1568,6 +1571,24 @@ export class GameClient implements GameFrameHandler {
         if (this.devTools && !this.coopRun) {
             this.sim?.devNextPhase();
             this.updateHud(true);
+        }
+    }
+
+    // Dev only: the fight on to the next of its map's places (ArenaFeatures.places, Sim.moveToPlace),
+    // round to the first after the last
+    devNextPlace(): void {
+        const sim = this.sim;
+        const places = sim?.map.features?.places;
+        if (this.devTools && !this.coopRun && sim && places) {
+            sim.moveToPlace(places[(sim.placeIndex + 1) % places.length].id);
+            this.updateHud(true);
+        }
+    }
+
+    // Dev only: a prop that acts into one of its poses (MapPropDef poses), to watch it
+    devPropPose(id: string, pose: string): void {
+        if (this.devTools && !this.coopRun) {
+            this.sim?.setPropPose(id, pose);
         }
     }
 
@@ -2935,6 +2956,7 @@ export class GameClient implements GameFrameHandler {
         this.grid.exactGround = map.scaperune === true;
         this.cameraGround = undefined;
         this.cameraLean = { x: 0, y: 0 };
+        this.cameraPlace = 0;
         this.renderer.setBrightness(map.brightness ?? 1);
         this.shownBrightness = map.brightness ?? 1;
         this.renderer.setWash(undefined);
@@ -4183,6 +4205,12 @@ export class GameClient implements GameFrameHandler {
             alpha,
             this.view.localPlayerPose,
         );
+        // The fight moved to another of its map's places (ArenaFeatures.places): cut, don't ease
+        const cut = sim.placeIndex !== this.cameraPlace;
+        if (cut) {
+            this.cameraPlace = sim.placeIndex;
+            this.cameraGround = undefined;
+        }
         // Aim at the player's chest, not their feet
         let ground = this.grid.getHeight(px, py) / 128;
         if (sim.map.scaperune) {
@@ -4191,7 +4219,7 @@ export class GameClient implements GameFrameHandler {
             this.cameraGround = ground;
         }
         const lean = this.getRaidRoomLean(sim, now) ?? this.getBossLean(sim, px, py);
-        const ease = 1 - Math.exp(-deltaTimeMs / BOSS_LEAN_EASE);
+        const ease = cut ? 1 : 1 - Math.exp(-deltaTimeMs / BOSS_LEAN_EASE);
         this.cameraLean.x += (lean.x - this.cameraLean.x) * ease;
         this.cameraLean.y += (lean.y - this.cameraLean.y) * ease;
         const pan = this.getIntroPan(sim, px, py, alpha);

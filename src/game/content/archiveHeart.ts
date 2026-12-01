@@ -5,6 +5,7 @@ import {
     ArchiveSeam,
 } from "../scaperune/maps/archiveHeart";
 import { ARCHIVE_STRAIGHT_BANDS } from "../scaperune/maps/archiveSlices";
+import { ARCHIVE_ROOM_CHARS, RIFT_CHARS } from "../scaperune/maps/ocellusArchive";
 import { FLOOR_SKINS } from "./floorSkins";
 import {
     ANCHOR_ICON,
@@ -13,6 +14,8 @@ import {
     ARTEFACT_ICONS,
     ARTEFACT_LOCS,
     COLLAPSE_IDS,
+    GUARDIAN_NPC,
+    GUARDIAN_SEQS,
     OCELLUS_ID,
     OCELLUS_NPCS,
     OCELLUS_SEQS,
@@ -22,6 +25,7 @@ import {
 import type {
     ArenaArtefactDef,
     ArenaFeatures,
+    ArenaPlaceDef,
     BossAttackDef,
     EnemyDef,
     FightAbilityDef,
@@ -32,6 +36,7 @@ import type {
     FloorSkinDef,
     FloorTileRuleDef,
     LightingDef,
+    MapPropDef,
 } from "./types";
 import { createWardensFloor } from "./wardensFloor";
 
@@ -56,11 +61,51 @@ const worldMiddle = (tile: { x: number; y: number }) => {
     return { x: w.x + 0.5, y: w.y + 0.5 };
 };
 
-export const ARCHIVE_HEART_SPAWN = worldMiddle(ARCHIVE_HEART.start);
+// The fight begins in the Archive (the map's ocellusArchive.ts), at its bridge's south end, and
+// moves to the Vault (the Heart's arena) as phase 3 begins (docs/design/ocellus.md, 16)
+const ROOM = ARCHIVE_HEART.archive;
+export const ARCHIVE_HEART_SPAWN = worldMiddle(ROOM.start);
+// The Vault's Heart, and the Archive's centre (where the Guardian is)
 export const ARCHIVE_HEART_MIDDLE = worldMiddle(ARCHIVE_HEART.middle);
-// Tiles south of him the player stands as his intro ends: on the platform, two in from its south
+export const ARCHIVE_ROOM_MIDDLE = worldMiddle(ROOM.middle);
+// Tiles south of him the player stands as his intro ends: in the Archive, two in from its south
 // rim, so the bridge can fall behind them
-export const OCELLUS_START_DISTANCE = ARCHIVE_HEART.middle.y - ARCHIVE_HEART.platform.y0 - 2;
+export const OCELLUS_START_DISTANCE = ROOM.middle.y - ROOM.platform.y0 - 2;
+
+// The map's three places (ArenaFeatures.places), far apart: the Archive (phases 1 and 2), the
+// Rift (the chase's path, a placeholder: H3 builds it) and the Vault (phases 3 and 4), each its
+// floor's group of the same name
+const square = (r: { x0: number; y0: number; x1: number; y1: number }) => ({
+    baseX: ARCHIVE_HEART.origin.x + r.x0,
+    baseY: ARCHIVE_HEART.origin.y + r.y0,
+    size: r.x1 - r.x0 + 1,
+});
+export const OCELLUS_PLACES: ArenaPlaceDef[] = [
+    {
+        id: "archive",
+        name: "the Archive",
+        rise: ARCHIVE_ROOM_MIDDLE,
+        bossArena: square(ROOM.platform),
+        arrive: ARCHIVE_HEART_SPAWN,
+        group: "archive",
+    },
+    {
+        id: "rift",
+        name: "the Rift",
+        rise: worldMiddle(ARCHIVE_HEART.rift.end),
+        bossArena: square(ARCHIVE_HEART.rift.box),
+        arrive: worldMiddle(ARCHIVE_HEART.rift.start),
+        group: "rift",
+    },
+    {
+        id: "vault",
+        name: "the Vault",
+        rise: ARCHIVE_HEART_MIDDLE,
+        bossArena: square(ARCHIVE_HEART.platform),
+        arrive: worldMiddle(ARCHIVE_HEART.vaultArrive),
+        group: "vault",
+    },
+];
 
 // The gates, a pair on each diagonal (rim and island), each its loc's tile and its mouth, the
 // tile walked into, in world tiles. Dormant: what they do is the portals' step (design 11.1).
@@ -171,7 +216,8 @@ export const OCELLUS_ARTEFACTS: ArenaArtefactDef[] = [
 // there in phase 2), the gates, and the islands' artefacts (none on hard mode: he's read the
 // islands before you came)
 export const ARCHIVE_HEART_FEATURES: ArenaFeatures = {
-    rise: ARCHIVE_HEART_MIDDLE,
+    rise: ARCHIVE_ROOM_MIDDLE,
+    places: OCELLUS_PLACES,
     gates: ARCHIVE_PORTALS,
     artefacts: {
         list: OCELLUS_ARTEFACTS,
@@ -179,6 +225,28 @@ export const ARCHIVE_HEART_FEATURES: ArenaFeatures = {
         shout: "The Archive is mine to read.",
         // The soul fragment's going back into you: Guthix's green, taken in
         takenSpotAnim: OCELLUS_SPOTS.soulRegain,
+    },
+};
+
+// The Archive Guardian (content/ocellus.ts), over the Archive's centre through phases 1 and 2: a
+// prop that acts (MapPropDef poses), not a target. H1 has it fly there, posed by a dev; H2 gives
+// it its havoc (docs/design/ocellus.md, 16.2), pinned to the ground by the Blade
+export const OCELLUS_GUARDIAN_PROP: MapPropDef = {
+    id: "guardian",
+    npcId: GUARDIAN_NPC,
+    seq: GUARDIAN_SEQS.fly,
+    ...ARCHIVE_ROOM_MIDDLE,
+    place: "archive",
+    poses: {
+        fly: { seq: GUARDIAN_SEQS.fly },
+        land: { seq: GUARDIAN_SEQS.land, then: "ground" },
+        ground: { seq: GUARDIAN_SEQS.ground },
+        takeOff: { seq: GUARDIAN_SEQS.takeOff, then: "fly" },
+        special: { seq: GUARDIAN_SEQS.special, then: "fly" },
+        enraged: { seq: GUARDIAN_SEQS.enraged, then: "fly" },
+        spawn: { seq: GUARDIAN_SEQS.spawn, then: "fly" },
+        death: { seq: GUARDIAN_SEQS.death, then: "dead" },
+        dead: { seq: GUARDIAN_SEQS.dead },
     },
 };
 
@@ -199,7 +267,18 @@ const recolour = (to: number[]): [number, number][] => TILE_COLOURS.map((c, i) =
 // The ruins' pillar (TFA_PILLAR01)
 const RUIN_PILLAR = 63200;
 
-const SKIN = { tile: 0, dark: 1, rose: 2, heart: 3, stone: 4, bridge: 5, plain: 6, ruin: 7 };
+const SKIN = {
+    tile: 0,
+    dark: 1,
+    rose: 2,
+    heart: 3,
+    stone: 4,
+    bridge: 5,
+    plain: 6,
+    ruin: 7,
+    ruin2: 8,
+    ruin3: 9,
+};
 const SKINS: FloorSkinDef[] = [
     FLOOR_SKINS.archiveTile,
     { ...FLOOR_SKINS.archiveTile, recolor: recolour(DARK_COLOURS) },
@@ -218,9 +297,68 @@ const SKINS: FloorSkinDef[] = [
     // A ruin: the Archive's pillar (TFA_PILLAR, 63200, 752 triangles), four tiles up and six down
     // into the void, standing on a quadrant's slices (no tile under it: the slice is the floor)
     { loc: RUIN_PILLAR },
+    // and the Archive's others (TFA_WALLKIT_ARCHIVE01_PILLAR02_FALLOFF02 and 03, 784 each)
+    { loc: RUIN_PILLAR + 1 },
+    { loc: RUIN_PILLAR + 2 },
 ];
 
 const chars = (...list: string[]) => ({ kind: "chars" as const, chars: list.join("") });
+// A box of arena tiles as the floor's own (FloorShapeDef rect)
+const floorRect = (r: { x0: number; y0: number; x1: number; y1: number }) => ({
+    kind: "rect" as const,
+    x0: r.x0 - ARCHIVE_HEART.box.x0,
+    y0: r.y0 - ARCHIVE_HEART.box.y0,
+    x1: r.x1 - ARCHIVE_HEART.box.x0,
+    y1: r.y1 - ARCHIVE_HEART.box.y0,
+});
+
+// The Archive's own (the map's ocellusArchive.ts), its groups a_ the Vault's names: the centre
+// (the Guardian's, never to fall), the ring of our tiles round it, each quadrant (its slices and
+// its aprons) and straight, a piece each that can fall on its own (phase 2's collapse), and its
+// pillars, which stop shots and lines (the Guardian's beam) and stand when the floor round them
+// goes. The Rift's islands, each its own group, in the order they're crossed.
+const R = ARCHIVE_ROOM_CHARS;
+const ARCHIVE_ROOM_TILES: FloorTileRuleDef[] = [
+    {
+        where: chars(R.centre),
+        skin: SKIN.heart,
+        slab: [5, 5],
+        turn: 0,
+        type: "solid",
+        group: "a_centre",
+    },
+    { where: chars(R.core), group: "a_core" },
+    ...CORNERS.flatMap((c): FloorTileRuleDef[] => [
+        { where: chars(R.quadrant[c], R.slice[c]), group: `a_quadrant_${c}` },
+        { where: chars(R.slice[c]), group: `a_slice_${c}`, type: "reinforced" },
+        ...[...R.slice[c]].map(
+            (ch, part): FloorTileRuleDef => ({ where: chars(ch), group: `a_slice_${c}_${part}` }),
+        ),
+    ]),
+    ...SEAMS.flatMap((s): FloorTileRuleDef[] => [
+        { where: chars(R.straight[s]), group: `a_straight_${s}`, type: "reinforced" },
+        ...[...R.straight[s]].map(
+            (ch, band): FloorTileRuleDef => ({
+                where: chars(ch),
+                group: `a_straight_${s}_${band}`,
+            }),
+        ),
+    ]),
+    {
+        where: chars(R.pillar),
+        skin: [
+            { skin: SKIN.ruin, weight: 1 },
+            { skin: SKIN.ruin2, weight: 1 },
+            { skin: SKIN.ruin3, weight: 1 },
+        ],
+        type: "pillar",
+        turn: "random",
+        group: "a_pillars",
+    },
+    ...[...RIFT_CHARS].map(
+        (ch, i): FloorTileRuleDef => ({ where: chars(ch), skin: SKIN.bridge, group: `rift_${i}` }),
+    ),
+];
 
 // Every tile, then what's special, then the groups the fight acts on (FloorActionDef): the Heart,
 // each quadrant (its slices and its tiles of our own), seam (its straight and its tiles of our
@@ -297,8 +435,14 @@ const TILES: FloorTileRuleDef[] = [
         // floor round it goes
         { where: chars(ARCHIVE_CHARS.ruin[c]), skin: SKIN.ruin, type: "pillar", turn: 0 },
     ]),
-    // The way in, which falls behind you as his intro ends, for good
+    // The way in, which falls behind you as his intro ends, for good (the Archive's, and the
+    // Vault's, which nobody walks now)
     { where: chars(ARCHIVE_CHARS.bridge), skin: SKIN.bridge, group: "bridge", rebuild: 0 },
+    ...ARCHIVE_ROOM_TILES,
+    // The places, each a group of all its tiles (OCELLUS_PLACES)
+    { where: floorRect(ARCHIVE_HEART.vaultBox), group: "vault" },
+    { where: floorRect(ROOM.box), group: "archive" },
+    { where: floorRect(ARCHIVE_HEART.rift.box), group: "rift" },
 ];
 
 // The lower Archive (FloorDef.below): the roots of Guthix (ROOT_GUTHIXIAN01_LARGE01, 02, 300
@@ -436,6 +580,15 @@ export const ARCHIVE_HEART_LIGHTING: LightingDef = {
             intensity: 0.7,
             pulse: { amount: 0.3, seconds: 4 },
         })),
+        // The Archive: its four braziers, and the Guthixian green over its centre
+        ...ROOM.braziers.map((b) => ({ ...worldMiddle(b), ...BRAZIER_LIGHT, radius: 6 })),
+        {
+            ...ARCHIVE_ROOM_MIDDLE,
+            radius: 5,
+            color: 0x9cf08a,
+            intensity: 0.7,
+            pulse: { amount: 0.25, seconds: 3 },
+        },
     ],
     player: { radius: 3, color: 0xfff0d8, intensity: 0.5 },
 };
@@ -1237,20 +1390,22 @@ export const OCELLUS_ENEMIES: EnemyDef[] = [
                             spotAnim: OCELLUS_SPOTS.reachTransform,
                             impact: { shake: 0.4 },
                         },
-                        gates: true,
+                        // In the Archive, which has no islands: the gates are the Vault's, from
+                        // phase 3
                         stands: OCELLUS_BLADE_ID,
                         hands: [
                             { attack: "The Hand" },
                             { attack: "The Hand", turn: 180, below: 0.63 },
                         ],
-                        devours: ISLANDS_DEVOURED,
                     },
                     // The Sundering: the root arm grows, he takes up the Blade, and its first
                     // swing drops the seams (they shake from 1.6 s and fall as he changes); two
                     // islands go with them. He walks after you from now.
+                    // In the Vault from here (H1: at once; the chase, H3, comes between)
                     {
                         until: 0.14,
                         status: "Unbound",
+                        place: "vault",
                         tempo: UNBOUND_TEMPO,
                         // Ascension from here, as in OSRS: he takes up the Blade
                         music: "Ascension",

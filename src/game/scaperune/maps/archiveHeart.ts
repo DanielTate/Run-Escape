@@ -11,6 +11,15 @@ import {
     ARCHIVE_STRAIGHT_BANDS,
     ArchiveKitLoc,
 } from "./archiveSlices";
+import {
+    ARCHIVE_RIFT,
+    ARCHIVE_ROOM,
+    ARCHIVE_ROOM_UNITS,
+    ARCHIVE_WALL_LOCS,
+    archivePlacesCharAt,
+    archiveRoomLocs,
+    archiveRoomPieces,
+} from "./ocellusArchive";
 import { digFloorPit } from "./wardensFloor";
 
 // The Archive's Heart: where Ocellus fights to take Guthix's place (content/ocellus.ts,
@@ -39,11 +48,16 @@ import { digFloorPit } from "./wardensFloor";
 // Arena tiles below are the arena square's own, 0 to 63 from its south-west corner, which is what
 // ARCHIVE_HEART exports. The grid has a square of void round it.
 
+// Three places far apart in one map (docs/design/ocellus.md, 16): the Vault (this file's arena, the
+// Heart's) in the first square, the Rift's path in the two north of it, and the Archive
+// (ocellusArchive.ts) in the next, with a square of void round them all
 const MAP_X = 90;
 const MAP_Y = 80;
-const SQUARES = 3;
+const SQUARES_X = 3;
+const SQUARES_Y = 6;
 const MARGIN = 1;
-const SIZE = SQUARES * MAP_SQUARE_SIZE;
+const SIZE_X = SQUARES_X * MAP_SQUARE_SIZE;
+const SIZE_Y = SQUARES_Y * MAP_SQUARE_SIZE;
 // The grid tile of arena tile 0,0
 const A = MARGIN * MAP_SQUARE_SIZE;
 
@@ -183,17 +197,30 @@ const PLATFORM: Rect = {
 const BRIDGE: Rect = { x0: MID - 1, y0: PLATFORM.y0 - 10, x1: MID + 1, y1: PLATFORM.y0 - 1 };
 // The islands' near corner, out on the diagonal
 const ISLAND_NEAR = MID + RIM_DIAGONAL + ISLAND_GAP;
-// The floor's box, both ends in: the islands, the bridge and the platform, with a tile of void
-// round them for what stands at their edges
-const BOX: Rect = {
+// The Vault's floor box, both ends in: the islands, the bridge and the platform, with a tile of
+// void round them for what stands at their edges
+const VAULT_BOX: Rect = {
     x0: 2 * MID - ISLAND_NEAR - ISLAND,
     y0: Math.min(BRIDGE.y0, 2 * MID - ISLAND_NEAR - ISLAND + 1) - 1,
     x1: ISLAND_NEAR + ISLAND,
     y1: ISLAND_NEAR + ISLAND,
 };
 
-// The player starts at the bridge's south end; Ocellus stands on the Heart
+// The floor's box: the Vault's, the Rift's and the Archive's (ocellusArchive.ts), and the void
+// between them
+const BOX: Rect = {
+    x0: Math.min(VAULT_BOX.x0, ARCHIVE_ROOM.box.x0, ARCHIVE_RIFT.box.x0),
+    y0: VAULT_BOX.y0,
+    x1: Math.max(VAULT_BOX.x1, ARCHIVE_ROOM.box.x1, ARCHIVE_RIFT.box.x1),
+    y1: ARCHIVE_ROOM.box.y1,
+};
+
+// The Vault's bridge's south end (its own start: the fight begins in the Archive); Ocellus stands
+// on the Heart
 const START: Tile = { x: MID, y: BRIDGE.y0 + 2 };
+// Where the player's put on the Vault as the fight moves there: on its south-west quadrant's
+// slices, south of the Heart (not on the south straight: phase 3's Sundering drops it at once)
+const VAULT_ARRIVE: Tile = { x: MID - 4, y: MID - 8 };
 
 const inRect = ({ x0, y0, x1, y1 }: Rect, x: number, y: number) =>
     x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -275,7 +302,15 @@ function apronAt(dx: number, dy: number): { corner: ArchiveCorner; seam: Archive
     return undefined;
 }
 
+// A tile of the map's floor: the Vault's in its box, the Rift's and the Archive's in theirs
 function charAt(x: number, y: number): string {
+    if (!inRect(VAULT_BOX, x, y)) {
+        return archivePlacesCharAt(x, y);
+    }
+    return vaultCharAt(x, y);
+}
+
+function vaultCharAt(x: number, y: number): string {
     const dx = x - MID;
     const dy = y - MID;
     if (inRect(BRIDGE, x, y)) {
@@ -346,6 +381,10 @@ function levelAt(
     const ch = charAt(x, y);
     if (ch === ARCHIVE_CHARS.void || Object.values(ARCHIVE_CHARS.island).includes(ch)) {
         return undefined;
+    }
+    // The Archive and the Rift: one level, the Vault's plateau's
+    if (!inRect(VAULT_BOX, x, y)) {
+        return { height: LEVEL.plateau };
     }
     if (Object.values(ARCHIVE_CHARS.scenery).includes(ch)) {
         return undefined;
@@ -567,9 +606,17 @@ export const ARCHIVE_HEART = {
     plateau: PLATEAU,
     ruinAt: RUIN_AT,
     islandRaise: ISLAND_RAISE,
-    // The real Archive's slices and straights over their tiles, and what goes as one
-    pieces: PIECES,
-    units: UNITS,
+    // The real Archive's slices and straights over their tiles, and what goes as one: the
+    // Vault's, then the Archive's
+    pieces: [...PIECES, ...archiveRoomPieces(LEVEL.plateau)],
+    units: [...UNITS, ...ARCHIVE_ROOM_UNITS],
+    // The Vault's own box, and where the fight puts the player as it moves there
+    vaultBox: VAULT_BOX,
+    vaultArrive: VAULT_ARRIVE,
+    // The other two places (ocellusArchive.ts): the Archive, where the fight begins, and the
+    // Rift's path from it
+    archive: ARCHIVE_ROOM,
+    rift: ARCHIVE_RIFT,
 };
 
 // MapDef.bossArena, in world tiles
@@ -602,6 +649,11 @@ export const SOLID_LOCS: Solid[] = [
     [ROOTS[1], 1, 1],
     [GATE, 2, 1],
     [BRAZIER_FLAME, 1, 1],
+    // The Archive's walls (ocellusArchive.ts), over the void
+    [ARCHIVE_WALL_LOCS.skull, 9, 5],
+    [ARCHIVE_WALL_LOCS.corner, 8, 8],
+    [ARCHIVE_WALL_LOCS.filler, 7, 4],
+    [ARCHIVE_WALL_LOCS.fillerMirrored, 7, 4],
 ];
 // Nothing stands on the void that's walked through
 export const WALK_THROUGH: number[] = [];
@@ -686,6 +738,13 @@ function raiseGround(
     }
 }
 
+// The Archive's walls and braziers (ocellusArchive.ts), over the void round it
+function placeArchive(ground: Ground): void {
+    for (const [id, type, rotation, x, y] of archiveRoomLocs()) {
+        place(ground, id, type, rotation, x, y);
+    }
+}
+
 // The islands stand at heights of their own, with the void round them and their gates
 function raiseIslands(ground: Ground): void {
     for (const { name, sx, sy } of CORNERS) {
@@ -718,12 +777,40 @@ const ISLAND_REGIONS: SealRegion[] = CORNERS.map(({ name, sx, sy }) => {
         maxSealed: 0,
     };
 });
-const REGIONS = [PLATFORM_REGION, ...ISLAND_REGIONS];
+// The Archive, walked from its start (the map's), and the Rift's path from its first island
+const ARCHIVE_REGION: SealRegion = {
+    name: "the Archive",
+    rect: {
+        x0: A + ARCHIVE_ROOM.box.x0,
+        y0: A + ARCHIVE_ROOM.box.y0,
+        x1: A + ARCHIVE_ROOM.box.x1,
+        y1: A + ARCHIVE_ROOM.box.y1,
+    },
+    from: grid(ARCHIVE_ROOM.start),
+    maxSealed: 0,
+};
+const RIFT_REGION: SealRegion = {
+    name: "the Rift",
+    rect: {
+        x0: A + ARCHIVE_RIFT.box.x0,
+        y0: A + ARCHIVE_RIFT.box.y0,
+        x1: A + ARCHIVE_RIFT.box.x1,
+        y1: A + ARCHIVE_RIFT.box.y1,
+    },
+    from: grid(ARCHIVE_RIFT.start),
+    maxSealed: 0,
+};
+const REGIONS = [PLATFORM_REGION, ...ISLAND_REGIONS, ARCHIVE_REGION, RIFT_REGION];
 
 // Where the game puts the player and him, and every gate's mouth, all of which must be open and
 // reachable in their own region
 const POINTS: MapPoint[] = [
-    { name: "the start", ...grid(START), region: PLATFORM_REGION.name },
+    { name: "the start", ...grid(ARCHIVE_ROOM.start), region: ARCHIVE_REGION.name },
+    { name: "the Archive's centre", ...grid(ARCHIVE_ROOM.middle), region: ARCHIVE_REGION.name },
+    { name: "the Rift's start", ...grid(ARCHIVE_RIFT.start), region: RIFT_REGION.name },
+    { name: "the Rift's end", ...grid(ARCHIVE_RIFT.end), region: RIFT_REGION.name },
+    { name: "the Vault's bridge", ...grid(START), region: PLATFORM_REGION.name },
+    { name: "the Vault's arrival", ...grid(VAULT_ARRIVE), region: PLATFORM_REGION.name },
     { name: "the Heart", ...grid(ARCHIVE_HEART.middle), region: PLATFORM_REGION.name },
     ...ARCHIVE_HEART.gates.flatMap((pair, i) => [
         {
@@ -751,9 +838,9 @@ export function countArchiveTiles(): Record<string, number> {
 }
 
 export function buildArchiveHeart(context: BuildContext): GeneratedMap {
-    const ground = new Ground(SIZE, SIZE);
-    for (let y = 0; y <= SIZE; y++) {
-        for (let x = 0; x <= SIZE; x++) {
+    const ground = new Ground(SIZE_X, SIZE_Y);
+    for (let y = 0; y <= SIZE_Y; y++) {
+        for (let x = 0; x <= SIZE_X; x++) {
             ground.setHeight(x, y, FLOOR_HEIGHT);
         }
     }
@@ -766,8 +853,8 @@ export function buildArchiveHeart(context: BuildContext): GeneratedMap {
     // of the grid has no floor and is blocked
     const { flags: deck } = ground.grid.levels[1];
     const { flags } = ground.level0;
-    for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < SIZE_Y; y++) {
+        for (let x = 0; x < SIZE_X; x++) {
             const i = ground.tile(x, y);
             if (!inBox(x, y)) {
                 flags[i] |= TILE_BLOCKED;
@@ -782,6 +869,7 @@ export function buildArchiveHeart(context: BuildContext): GeneratedMap {
     placeIslands(ground);
     placeRoots(ground);
     placeGates(ground);
+    placeArchive(ground);
     raiseIslands(ground);
     const sealed = sealFrom(ground.grid, context.locs, REGIONS, {
         outside: "block",
@@ -791,7 +879,7 @@ export function buildArchiveHeart(context: BuildContext): GeneratedMap {
     return {
         grid: ground.grid,
         footprint: ground.footprint,
-        roadTiles: new Uint8Array(SIZE * SIZE),
+        roadTiles: new Uint8Array(SIZE_X * SIZE_Y),
         lines: [],
         buildings: [],
         landmarks: [],
@@ -809,14 +897,15 @@ export function buildArchiveHeart(context: BuildContext): GeneratedMap {
 
 export const ARCHIVE_HEART_RECIPE: MapRecipe = {
     id: "ocellus",
-    // Clear of the Owl's Court (82 to 84, 76 to 78), Vardhelm (84 to 88, 80 to 85) and the
-    // depth test (85 to 88, 92 to 95): see CLAUDE.md's traps
+    // x 90 to 92, y 80 to 85: clear of the Owl's Court (82 to 84, 76 to 78), Vardhelm (84 to 88,
+    // 80 to 85), the Ascension range (94 on, 80) and the wall sheet (92 on, 94 on): see
+    // CLAUDE.md's traps
     mapX: MAP_X,
     mapY: MAP_Y,
-    squaresX: SQUARES,
-    squaresY: SQUARES,
+    squaresX: SQUARES_X,
+    squaresY: SQUARES_Y,
     margin: MARGIN,
-    spawn: grid(START),
+    spawn: grid(ARCHIVE_ROOM.start),
     build: (context) => buildArchiveHeart(context).grid,
     detail: buildArchiveHeart,
     regions: REGIONS,

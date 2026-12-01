@@ -212,6 +212,7 @@ import {
 import { TROPHIES, TrophyDef, isEveryTimeTrophy } from "../content/trophies";
 import {
     AkkhaDef,
+    ArenaPlaceDef,
     ArenaStatue,
     ArtefactBoon,
     BlessingDef,
@@ -2015,6 +2016,11 @@ export class Sim {
     // Portals open or opening: a map's gates (ArenaFeatures.gates) and bosses' rifts
     // (BossAttackDef.rift)
     portals: Portal[] = [];
+    // Which of the map's places the fight's in (ArenaFeatures.places, by index): the first till it
+    // moves (moveToPlace)
+    placeIndex = 0;
+    // The poses the map's props that act are in (MapPropDef poses), by id, and when each was set
+    propPoses = new Map<string, { pose: string; tick: number }>();
     // A boss's hands turning (BossAttackDef.hand), and its discharges' rings going out
     // (BossAttackDef.discharge)
     hands: BossHand[] = [];
@@ -4832,7 +4838,7 @@ export class Sim {
         inArena = false,
     ): Enemy[] {
         // In the map's boss square, nearer the player (RunEventDef inArena)
-        const square = inArena ? this.map.bossArena : undefined;
+        const square = inArena ? this.bossSquare : undefined;
         const points = this.bossSpawnPoints(
             def,
             bossCopies(this.heroes.length, this.hardBosses),
@@ -6643,9 +6649,83 @@ export class Sim {
 
     // ---- Boss fights: entrances, phases, patterns ----
 
+    // The place on the map the fight's in now (ArenaFeatures.places), if it has places
+    get place(): ArenaPlaceDef | undefined {
+        return this.map.features?.places?.[this.placeIndex];
+    }
+
+    // The boss's square as MapDef.bossArena has it: the place's the fight's in, or the map's
+    get bossSquare(): MapDef["bossArena"] {
+        return this.place?.bossArena ?? this.map.bossArena;
+    }
+
+    // The fight moves to another of the map's places (ArenaFeatures.places, by id; BossPhasesDef
+    // place): every hero to its arrival, side by side, the bosses to its middle (or its boss spot),
+    // what's in the air and on the ground of the last place's attacks gone. The view cuts its
+    // camera there (GameClient, by placeIndex) rather than panning across the void. False if
+    // there's no such place or it's there already.
+    moveToPlace(id: string): boolean {
+        const places = this.map.features?.places;
+        const index = places?.findIndex((place) => place.id === id) ?? -1;
+        if (!places || index < 0 || index === this.placeIndex) {
+            return false;
+        }
+        const place = places[index];
+        this.placeIndex = index;
+        this.clearBossAttacks();
+        this.enemyProjectiles = [];
+        this.projectiles = [];
+        const up = this.heroes;
+        up.forEach((hero, i) => {
+            const one = hero.player;
+            const along = (i - (up.length - 1) / 2) * 1.5;
+            one.x = one.prevX = place.arrive.x + along;
+            one.y = one.prevY = place.arrive.y;
+            one.moving = false;
+            hero.glideX = hero.glideY = 0;
+        });
+        for (const thrall of this.thralls) {
+            thrall.x = thrall.prevX = place.arrive.x;
+            thrall.y = thrall.prevY = place.arrive.y - 1;
+        }
+        const at = place.boss ?? place.rise;
+        for (const enemy of this.enemies) {
+            if (enemy.boss && !enemy.dead) {
+                enemy.x = enemy.prevX = at.x;
+                enemy.y = enemy.prevY = at.y;
+                // mid-jump or thrown through the air in the last place: not now
+                enemy.jump = undefined;
+                enemy.flung = undefined;
+                const state = enemy.bossState;
+                if (state) {
+                    state.windup = undefined;
+                    state.chain = undefined;
+                    state.follow = undefined;
+                    // mid-step round the last place's rim, or back to its middle: not there now
+                    state.leap = undefined;
+                    state.dash = undefined;
+                    if (state.home) {
+                        state.home = { x: at.x, y: at.y };
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    // A prop that acts (MapPropDef poses) into one of its poses, from now; false if it hasn't it
+    setPropPose(id: string, pose: string): boolean {
+        const prop = this.map.props?.find((p) => p.id === id);
+        if (!prop?.poses?.[pose]) {
+            return false;
+        }
+        this.propPoses.set(id, { pose, tick: this.tick });
+        return true;
+    }
+
     // The square a boss's fight goes by: the map's if it names one, or all of it
     get bossArena(): { minX: number; minY: number; maxX: number; maxY: number } {
-        const square = this.map.bossArena;
+        const square = this.bossSquare;
         if (square) {
             return {
                 minX: square.baseX,
@@ -13610,7 +13690,7 @@ export class Sim {
 
     // Where a boss rises, if the map says (ArenaFeatures.rise, or the spot of the lair it's in)
     get riseSpot(): { x: number; y: number } | undefined {
-        return this.map.features?.rise ?? this.lair?.def.at;
+        return this.place?.rise ?? this.map.features?.rise ?? this.lair?.def.at;
     }
 
     // Whether the map has a square of its own that bosses are fought in (MapDef.bossArena, or
@@ -19335,6 +19415,7 @@ export class Sim {
     get arenaMiddle(): { x: number; y: number } {
         const arena = this.bossArena;
         return (
+            this.place?.rise ??
             this.map.features?.rise ?? {
                 x: (arena.minX + arena.maxX) / 2,
                 y: (arena.minY + arena.maxY) / 2,
@@ -19365,6 +19446,10 @@ export class Sim {
         // On its feet from now (BossPhasesDef walk)
         if (phase.walk !== undefined) {
             boss.speed = phase.walk / TICKS_PER_SECOND;
+        }
+        // Fought somewhere else on the map from now (ArenaFeatures.places)
+        if (phase.place !== undefined && index > 0) {
+            this.moveToPlace(phase.place);
         }
         this.setGates(phase.gates === true);
         // What its threshold does to the floor, and the islands it takes at once
@@ -20525,9 +20610,14 @@ export class Sim {
         }
         const disc = rings.radii[0];
         const keep = new Set(rings.keepLost.flatMap((name) => [...this.floorGroup(name)]));
+        // Of the place the fight's in, on a map of several (ArenaFeatures.places): the others are
+        // far off, and left as they are
+        const group = this.place?.group;
+        const here = group === undefined ? undefined : this.floorGroup(group);
+        const ours = (i: number) => floor.layout.mask[i] && (!here || here.has(i));
         let farthest = disc;
         for (let i = 0; i < floor.layout.mask.length; i++) {
-            if (floor.layout.mask[i]) {
+            if (ours(i)) {
                 farthest = Math.max(farthest, this.tileAway(i));
             }
         }
@@ -20536,7 +20626,7 @@ export class Sim {
         const back: number[] = [];
         const timeOf = new Map<number, number>();
         for (let i = 0; i < floor.layout.mask.length; i++) {
-            if (!floor.layout.mask[i]) {
+            if (!ours(i)) {
                 continue;
             }
             const away = this.tileAway(i);
@@ -22257,7 +22347,7 @@ export class Sim {
     ): { x: number; y: number } | undefined {
         const player = this.player;
         const arena = this.bossArena;
-        const rise = this.map.features?.rise;
+        const rise = this.place?.rise ?? this.map.features?.rise;
         const middleX = rise?.x ?? (arena.minX + arena.maxX) / 2;
         const middleY = rise?.y ?? (arena.minY + arena.maxY) / 2;
         const was = fm.atan2(enemy.y - middleY, enemy.x - middleX);

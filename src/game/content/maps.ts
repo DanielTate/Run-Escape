@@ -24,6 +24,7 @@ import {
     ARCHIVE_HEART_LIGHTING,
     ARCHIVE_HEART_SPAWN,
     OCELLUS_ANCHOR,
+    OCELLUS_GUARDIAN_PROP,
     OCELLUS_HITPOINTS,
 } from "./archiveHeart";
 import { CHARACTERS } from "./characters";
@@ -862,6 +863,8 @@ export const MAPS: MapDef[] = [
         victoryText: "Ocellus falls, and the Archive is kept.",
         bossArena: ARCHIVE_HEART_BOSS_ARENA,
         features: ARCHIVE_HEART_FEATURES,
+        // The Archive Guardian over the Archive's centre
+        props: [OCELLUS_GUARDIAN_PROP],
         // Its floor is the game's to draw and take away (content/archiveHeart.ts)
         floor: ARCHIVE_HEART_FLOOR,
         lighting: ARCHIVE_HEART_LIGHTING,

@@ -36,8 +36,9 @@ const SHIPPED_HASHES: Record<string, string> = {
     // The raid's squares under the quest's id: the same build
     beneath_cursed_sands: "5c8af37f8d7dd69e1ba682d4b3910d780a2f5a5be76e62e556eba8cd3700d722",
     battle_for_varrock: "437af27aa0cd7ad401d4f91f7aea4e726064c7fa436bccc50c2b49357b165d66",
-    // Ocellus's Archive's Heart: the platform, islands and bridge over its pit, and their scenery
-    ocellus: "dcafbefa1b1e86de9b7e9bd81c1b686dd8a1a503cbecadde4c61478d65835d74",
+    // Ocellus's map: the Vault (the Archive's Heart: its platform, islands and bridge over its
+    // pit), the Rift's islands and the Archive's round room, far apart, and their scenery
+    ocellus: "7c18610b230b39398711d572e2b9813837cd997932be3d8055c0d2f5b9994345",
 };
 
 const check = !!process.env.CHECK;

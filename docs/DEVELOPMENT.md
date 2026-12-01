@@ -2011,7 +2011,10 @@ adventurers' effects. `EnemyDef.minionAttacks` lets a summoned (non-boss) enemy 
   such as a person standing guard (Vardhelm's two knights at the keep's door) or someone playing
   a skeletal animation (Yama on his throne). They're baked as the map's travelled to
   (`GameAssets.loadProps`), each NPC once, with what every map plays on it, as the slim cache
-  keeps them (with the pets): a model has one key, whichever map baked it.
+  keeps them (with the pets): a model has one key, whichever map baked it. A prop that acts has
+  an `id` and `poses` (each an animation, played once into its `then` or looped), and the sim
+  says which it's in (`Sim.setPropPose`, `propPoses`): Ocellus's Archive Guardian. `place`
+  draws it only while the fight's in that place of a map of several (`ArenaFeatures.places`).
 - **`MapDef.cinematic`** (`CinematicDef`): an opening cinematic, played as a run starts on the
   map (`GameClient.enterRun`), not on a retry (`startRun(mapId, false)`). It's data: a `cast` of
   NPCs posed like props (`CinematicActorDef`; `prop` stands one in for a map prop while it plays,

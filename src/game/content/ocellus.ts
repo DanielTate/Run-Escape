@@ -232,3 +232,38 @@ export const ARTEFACT_ICONS = {
     fresnelCasing: 603,
     chainlinks: 22414,
 };
+
+// The Archive Guardian (NpcID ARCHIVE_GUARDIAN, the raid's first boss), at the Archive's centre
+// through phases 1 and 2 (docs/design/ocellus.md, 16): size 5, scale 156, every animation of its
+// skeletal (AnimationID TFA_GUARDIAN_*): flying idle, idle on the ground, coming down and going
+// back up, its death and the pose it's left in, its special and its enrage (the Hyper Beam)
+export const GUARDIAN_NPC = 16660;
+export const GUARDIAN_SEQS = {
+    fly: 14745,
+    ground: 14746,
+    land: 14747,
+    takeOff: 14748,
+    death: 14749,
+    swoosh: 14750,
+    range: 14751,
+    melee: 14752,
+    special: 14753,
+    enraged: 14754,
+    spawn: 14755,
+    dead: 14758,
+};
+// Its spot animations (SpotanimID VFX_ARCHIVE_GUARDIAN_*, all on skeletal animations too): its
+// ranged attack's spot, hit and projectile, the dust as it lands and takes off, its enrage (the
+// Hyper Beam's charge), its special, its spawn's two, and the tentacles' intro
+export const GUARDIAN_SPOTS = {
+    rangedSpot: 4199,
+    rangedHit: 4200,
+    rangedProjectile: 4201,
+    land: 4202,
+    takeOff: 4203,
+    enraged: 4204,
+    special: 4205,
+    spawn: 4206,
+    spawnEnd: 4207,
+    tentacles: 4208,
+};

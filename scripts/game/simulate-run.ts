@@ -953,7 +953,7 @@ function fightMove(sim: Sim): { x: number; y: number } | undefined {
         // person reads them (BossAttackDef.line, square, wave, boomerang): the near side, unless
         // that's into the square's edge
         const windup = state.windup;
-        const square = sim.map.bossArena;
+        const square = sim.bossSquare;
         // Phosani's and Zachariah's fights are read as they always were: bullets before a lunge, no
         // orbs of their own, and the near side of a strip whatever the square says (their squares
         // are smaller than the floor they're fought on). Later fights get everything below.
@@ -1186,7 +1186,7 @@ function fightMove(sim: Sim): { x: number; y: number } | undefined {
     }
     // A fight in parts: back from the square's edges before they're a corner to be caught in,
     // away from the boss as it goes, as a person keeps room to step either way
-    const square = sim.map.bossArena;
+    const square = sim.bossSquare;
     if (dodges && sim.map.stages && square) {
         const mx = square.baseX + square.size / 2 - player.x;
         const my = square.baseY + square.size / 2 - player.y;
