@@ -28,8 +28,11 @@ export type StuckEpisode = {
     atSeconds: number;
     seconds: number;
     cause: StuckCause;
-    // How far it was from the nearest hero, in tiles
+    // How far it was from the nearest hero, in tiles, and where that hero stood: the way the
+    // enemy was trying to go
     distance: number;
+    heroX?: number;
+    heroY?: number;
 };
 
 export type StuckWatchOptions = {
@@ -126,6 +129,7 @@ export class StuckWatch {
                     seconds: (sim.tick - anchor.tick) / TICKS_PER_SECOND,
                     cause,
                     distance: round(distance),
+                    ...this.nearestHero(sim, enemy),
                 };
                 this.episodes.push(anchor.episode);
             }
@@ -181,6 +185,19 @@ export class StuckWatch {
 
     // Tiles from its edge to the nearest standing hero's, or Infinity with nobody up. A shooter
     // that's in range has got where it's going.
+    private nearestHero(sim: Sim, enemy: Enemy): { heroX?: number; heroY?: number } {
+        let best: { heroX?: number; heroY?: number } = {};
+        let bestSq = Infinity;
+        for (const hero of sim.heroes) {
+            const d = (hero.player.x - enemy.x) ** 2 + (hero.player.y - enemy.y) ** 2;
+            if (sim.isUp(hero) && d < bestSq) {
+                bestSq = d;
+                best = { heroX: round(hero.player.x), heroY: round(hero.player.y) };
+            }
+        }
+        return best;
+    }
+
     private heroGap(sim: Sim, enemy: Enemy): number {
         let best = Infinity;
         for (const hero of sim.heroes) {

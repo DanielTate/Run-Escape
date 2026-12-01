@@ -157,3 +157,15 @@ Agreed before any were written:
   of enemies a run to scenery, worst a Feral Vampyre by the fence at 5238, 4366, and a Blood spawn
   pinned 55 s at 5166, 4378; Barrows loses about 1,770 s a run, worst crypt spiders and ghouls at
   3550, 3278 and Loar Shades at 3510, 3322. Those are the places to look at next.
+- 2026-12-02: **Barrows' hotspots: enemies the flow field can't see.** Each stuck episode now says
+  where the nearest hero stood. At the two worst spots (3510, 3322 and 3550, 3278) every enemy was
+  pressed on the same line of scenery for minutes, the hero standing still 15 to 25 tiles away in
+  a walled passage. `scripts/dev/flow-reach.ts` shows why: the flow field from the hero doesn't
+  reach them, though they do connect, 118 and 94 steps round. That's past the field's 48 tiles
+  (`FLOW_FIELD_SIZE` 96 across: the "Enemies only path 48 tiles" trap in
+  `src/game/scaperune/CLAUDE.md`), so they take the fallback in the enemy step, straight at the
+  hero, into the wall. It isn't their size (0.35 to 0.45 tiles), and isn't room 3's or room 4's
+  cause unless those are the same: check them with `flow-reach.ts` too. Ways to fix it are
+  section 4's, with one more that fits this exactly: an enemy the field doesn't reach is
+  relocated (`Sim.relocate`, as one too far away already is) after a few seconds, or the field
+  grows (its cost goes as its area).

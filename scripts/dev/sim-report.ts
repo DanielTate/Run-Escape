@@ -49,6 +49,8 @@ type MapReport = {
     rows: { character: string; summary: Summary }[];
     runs: (Run & { map: string })[];
     hotspots: { monsters: Hotspot[]; bot: Hotspot[] };
+    // Every enemy's stuck episode and the bot's pinned tiles, each with its run
+    stuck: Pick<StuckReport, "monsters" | "bot">;
 };
 
 async function main(): Promise<void> {
@@ -97,6 +99,7 @@ async function main(): Promise<void> {
                     })),
                     runs: runs.map((run) => ({ map, ...run })),
                     hotspots: stuck.hotspots(),
+                    stuck: { monsters: stuck.monsters, bot: stuck.bot },
                 };
             }),
         );

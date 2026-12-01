@@ -2797,6 +2797,10 @@ scripts/dev/sim-report.ts --maps barrows     everything the balance bot's runs d
                                          ± its standard error), what killed it, how long it and the
                                          enemies were stuck on scenery and where (hotspots), --json
                                          for agents; writes the hotspots for the dev menu
+scripts/dev/flow-reach.ts barrows 3518 3335 3508 3322   why an enemy can't get to the hero (hero
+                                         x y, enemy x y, as a sim-report stuck episode gives them):
+                                         whether the flow field reaches it, whether they connect at
+                                         all and how far round, and the tiles between (--json)
 scripts/dev/compare-bots.ts --maps barrows   the balance bot at another commit (--ref, the release
                                          branch by default) against this checkout's, same seeds:
                                          by map and adventurer, wins, survival, kills, drops, what
