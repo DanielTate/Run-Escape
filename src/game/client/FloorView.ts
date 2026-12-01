@@ -10,6 +10,8 @@ import type {
     FloorCue,
     FloorDef,
     FloorMaterialFxDef,
+    FloorPieceDef,
+    FloorPieceLocDef,
     FloorSkinDef,
 } from "../content/types";
 import {
@@ -28,6 +30,7 @@ import {
     getFloorCrackKey,
     getFloorLidKey,
     getFloorPieceKey,
+    getFloorPieceLocKey,
     getFloorSkinKey,
 } from "./GameAssets";
 
@@ -249,6 +252,21 @@ const COLLAPSE_BUCKET = 25;
 const COLLAPSE_AFTER = 120;
 const COLLAPSE_LIFT = 0.02;
 // What floats in the void (FloorDef.drift): how far it bobs, in tiles, and how slowly
+// A big piece of floor (FloorDef.pieces) trembling through its warning before it breaks: how far
+// it rattles (tiles), and how dark it goes by the end
+const PIECE_RATTLE = 0.035;
+const PIECE_DARKEN = 0.25;
+
+// Dev only: the pieces' parts drawn over them, tinted, to see how they line up
+const PIECE_TINTS = [0xff7070, 0x70ff70, 0x7090ff];
+function piecesLift(): number | undefined {
+    if (!import.meta.env?.DEV || typeof window === "undefined") {
+        return undefined;
+    }
+    const lift = (window as unknown as { __piecesLift?: number }).__piecesLift;
+    return typeof lift === "number" ? lift : undefined;
+}
+
 const DRIFT_BOB = 0.18;
 const DRIFT_RATE = 0.12;
 
@@ -372,6 +390,11 @@ export class FloorView {
         phase: number;
     }[] = [];
 
+    // The tiles the floor's big pieces cover (FloorDef.pieces), not drawn as tiles; worked out
+    // once a floor
+    private piecesFor?: FloorDef;
+    private pieceMask?: Uint8Array;
+
     constructor(private readonly assets: GameAssets) {}
 
     private effect(spotAnim: number | undefined): Effect | undefined {
@@ -422,9 +445,11 @@ export class FloorView {
         // whisker, so a phone draws a moving floor of paving as tops (FloorDef.onGround)
         const onGround = def.onGround === true;
         this.onGround = onGround;
+        const covered = this.covered(floor);
         for (let i = 0; i < floor.riseAt.length; i++) {
-            // What isn't floor is the pit's; a slab's drawn from its south-west tile, as one
-            if (!layout.mask[i] || layout.anchor[i] !== i) {
+            // What isn't floor is the pit's; a slab's drawn from its south-west tile, as one; and a
+            // tile under a big piece is the piece's to draw
+            if (!layout.mask[i] || layout.anchor[i] !== i || covered?.[i]) {
                 continue;
             }
             const col = i % floor.sizeX;
@@ -765,6 +790,9 @@ export class FloorView {
             }
         }
         this.drawUnder(actors, sim, floor, slab, rising, tick);
+        if (def.pieces) {
+            this.drawPieces(actors, sim, floor, def.pieces, now);
+        }
         if (def.collapse) {
             this.drawCollapse(actors, sim, floor, def.collapse, now);
         }
@@ -941,6 +969,135 @@ export class FloorView {
             }
         }
         this.reset();
+    }
+
+    // The tiles under the floor's big pieces (FloorDef.pieces), once a floor
+    private covered(floor: ArenaFloor): Uint8Array | undefined {
+        const def = floor.def;
+        if (!def.pieces) {
+            return undefined;
+        }
+        if (this.piecesFor !== def || !this.pieceMask) {
+            const mask = new Uint8Array(floor.layout.mask.length);
+            for (const piece of def.pieces) {
+                for (const i of floor.layout.groups.get(piece.group) ?? []) {
+                    mask[i] = 1;
+                }
+            }
+            this.piecesFor = def;
+            this.pieceMask = mask;
+        }
+        return this.pieceMask;
+    }
+
+    // The floor's big pieces (FloorPieceDef): whole while none of their tiles is going; then each
+    // part over its own tiles, whole, trembling or on its warning, and breaking away on its fall
+    // as its tiles go
+    private drawPieces(
+        actors: ActorRenderer,
+        sim: Sim,
+        floor: ArenaFloor,
+        pieces: FloorPieceDef[],
+        now: number,
+    ): void {
+        const { layout, dropWarnAt, dropAt } = floor;
+        const tick = Math.floor(now);
+        const options = this.options;
+        // Whether a tile's warned or gone, and not back
+        const going = (i: number) => dropWarnAt[i] !== -1 && dropWarnAt[i] <= tick;
+        for (const piece of pieces) {
+            const tiles = layout.groups.get(piece.group) ?? [];
+            const ground =
+                sim.grid.getHeight(floor.x0 + 0.5, floor.y0 + 0.5) / 128 - (piece.height ?? 0);
+            if (!tiles.some(going)) {
+                this.reset();
+                for (const at of piece.whole) {
+                    this.drawPieceLoc(actors, at, undefined, 0, ground);
+                }
+                // Dev only: each part lifted this many tiles over the whole, tinted, to see how
+                // they line up (window.__piecesLift)
+                const lift = piecesLift();
+                if (lift !== undefined) {
+                    piece.parts.forEach((part, n) => {
+                        options.tint = PIECE_TINTS[n % PIECE_TINTS.length];
+                        const at = part.warn ?? part.fall;
+                        this.drawPieceLoc(actors, at, at.seq, 0, ground - lift);
+                    });
+                    this.reset();
+                }
+                continue;
+            }
+            for (const part of piece.parts) {
+                let warn = Infinity;
+                let drop = Infinity;
+                for (const i of layout.groups.get(part.group) ?? []) {
+                    if (going(i)) {
+                        warn = Math.min(warn, dropWarnAt[i]);
+                        drop = Math.min(drop, dropAt[i]);
+                    }
+                }
+                const fall = part.fall;
+                this.reset();
+                if (warn === Infinity) {
+                    this.drawPieceLoc(actors, fall, fall.seq, 0, ground);
+                    continue;
+                }
+                const start = drop - fall.at * TICKS_PER_SECOND;
+                if (now >= start) {
+                    this.drawPieceLoc(actors, fall, fall.seq, now - start, ground, true);
+                    continue;
+                }
+                // Its warning: its own (a straight's cracking), timed to end as it falls, or
+                // trembling and darkening
+                const t = Math.max(0, Math.min(1, (now - warn) / Math.max(1, start - warn)));
+                if (part.warn?.seq !== undefined) {
+                    const model = this.assets.get(
+                        getFloorPieceLocKey(part.warn.loc, part.warn.seq),
+                    );
+                    const anim = model?.getAnim(part.warn.seq);
+                    const from = Math.max(warn, start - (anim?.totalTicks ?? 0));
+                    this.drawPieceLoc(actors, part.warn, part.warn.seq, now - from, ground);
+                    continue;
+                }
+                const rattle = Math.abs(Math.sin(now * 0.55 + part.fall.x)) * PIECE_RATTLE * t;
+                options.tint = this.shade(Math.round(255 * (1 - PIECE_DARKEN * t)), 1);
+                this.drawPieceLoc(actors, fall, fall.seq, 0, ground - rattle);
+            }
+        }
+        this.reset();
+    }
+
+    // A big piece's loc, at its footprint's middle, on its seq this many ticks in (held at its
+    // last frame, or not drawn once it's played if once)
+    private drawPieceLoc(
+        actors: ActorRenderer,
+        at: FloorPieceLocDef,
+        seq: number | undefined,
+        ticks: number,
+        ground: number,
+        once = false,
+    ): void {
+        const model = this.assets.get(getFloorPieceLocKey(at.loc, seq));
+        if (!model) {
+            return;
+        }
+        const anim = seq !== undefined ? model.getAnim(seq) : model.anims[0];
+        if (once && ticks >= anim.totalTicks) {
+            return;
+        }
+        const turn = (at.turn ?? 0) & 3;
+        const w = at.size[turn & 1];
+        const h = at.size[(turn + 1) & 1];
+        actors.draw(
+            model,
+            anim,
+            anim.getFrame(ticks, false),
+            at.x + w / 2,
+            ground,
+            at.y + h / 2,
+            turn * 512,
+            this.options,
+        );
     }
 
     // What floats in the void round the floor (FloorDef.drift), each piece bobbing on its own beat

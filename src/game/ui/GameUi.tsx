@@ -4171,6 +4171,19 @@ function DevGodButton({ client }: { client: GameClient }): JSX.Element | null {
                     Next phase (dev)
                 </button>
             )}
+            {/* A floor's big pieces (FloorDef.pieces), each falling on its own */}
+            {client.sim?.floor?.def.pieces?.map(
+                (piece, i) =>
+                    piece.fall && (
+                        <button
+                            key={i}
+                            className="ui-button ui-button-small"
+                            onClick={() => client.devDropPiece(i)}
+                        >
+                            Drop {piece.name ?? piece.group} (dev)
+                        </button>
+                    ),
+            )}
         </>
     );
 }

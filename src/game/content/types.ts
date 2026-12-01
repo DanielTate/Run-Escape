@@ -3984,6 +3984,13 @@ export type FloorDef = {
     // How it breaks up as it falls, the Fractured Archive's way (FloorCollapseDef,
     // client/FloorView.ts): drawn only, the floor's rules are the same without it
     collapse?: FloorCollapseDef;
+    // Big pieces of scenery that are the floor's look over some of its groups (FloorPieceDef,
+    // client/FloorView.ts): the real Archive's slices and straights. Drawn only: the tiles they
+    // cover aren't drawn, and the floor's rules are the same without them
+    pieces?: FloorPieceDef[];
+    // The pieces' faces wholly more than this many tiles under the floor left out (the slices'
+    // rock hangs 12 tiles down), for a phone
+    piecesCut?: number;
     // The light under the floor, in its cracks as tiles tremble and far below (0xRRGGBB)
     glow?: number;
     // How a pattern shows every tile it'll hit from the moment it starts, unless it says
@@ -4029,6 +4036,40 @@ export type FloorCollapseDef = {
     debris?: number[];
     near: number;
     most: number;
+};
+
+// A piece of the floor that's one big model over a group of its tiles (FloorDef.pieces), as the
+// Fractured Archive's floor is its slices and straights, drawn by client/FloorView.ts from the
+// floor's own falls (the sim never reads it). Its tiles (group) aren't drawn as tiles: whole is
+// drawn while none of them is going. Once one is, parts are drawn instead, each over its own
+// tiles (its group): while they're warned, its warning loc on its seq (held at its last frame),
+// starting so it ends as its fall loc starts; then its fall loc on its seq once, starting at
+// seconds before its tiles go, so they go as it's seen to break away; gone once that's played.
+// A part whose tiles aren't going yet is its fall loc at its first frame, whole.
+// Locs are at world tiles, their footprint's south-west corner as the map places one, turned
+// quarter turns (as a map's loc: its size, unturned, swapped on odd turns), at the group's height.
+export type FloorPieceDef = {
+    group: string;
+    // Tiles up (or down) it's drawn, over the floor's base: its tiles' height
+    height?: number;
+    whole: FloorPieceLocDef[];
+    parts: FloorPiecePartDef[];
+    // What a dev button does to make it fall (?devtools), and its name there
+    fall?: FloorActionDef[];
+    name?: string;
+};
+export type FloorPieceLocDef = {
+    loc: number;
+    size: [x: number, y: number];
+    x: number;
+    y: number;
+    turn?: number;
+    seq?: number;
+};
+export type FloorPiecePartDef = {
+    group: string;
+    warn?: FloorPieceLocDef;
+    fall: FloorPieceLocDef & { seq: number; at: number };
 };
 
 export type FloorBeatDef = {

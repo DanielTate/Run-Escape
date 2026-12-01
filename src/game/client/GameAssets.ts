@@ -3,6 +3,7 @@ import {
     ActorBakeInput,
     ActorBakeResult,
     BakeRequest,
+    LocBakeRequest,
     NpcBakeRequest,
     PlayerBakeRequest,
 } from "../../mapviewer/webgl/actor/ActorBakeTypes";
@@ -748,6 +749,11 @@ export function getFloorCrackKey(locId: number): string {
     return "floorcrack:" + locId;
 }
 
+// A big piece of a floor (FloorDef.pieces): a loc, still or on one animation
+export function getFloorPieceLocKey(locId: number, seq?: number): string {
+    return "floorpieceloc:" + locId + (seq !== undefined ? ":" + seq : "");
+}
+
 // A floor's tile skin (FloorDef.skins): what it's baked from is all there is to it
 export function getFloorSkinKey(skin: FloorSkinDef): string {
     const { spotAnim, loc, model, recolor, retexture, scale } = skin;
@@ -868,7 +874,7 @@ function getRequestBody(request: BakeRequest): string {
             return request.key;
         case "loc":
             // A statue's (seqs) isn't plain scenery
-            return `loc:${request.locId}:${request.animated ? 1 : 0}${request.seqs ? ":" + request.seqs.join(",") : ""}`;
+            return `loc:${request.locId}:${request.animated ? 1 : 0}${request.seqs ? ":" + request.seqs.join(",") : ""}${request.cutBelow !== undefined ? ":cut" + request.cutBelow : ""}`;
     }
 }
 
@@ -1187,6 +1193,30 @@ export class GameAssets {
             for (const locId of map.floor?.collapse?.cracks ?? []) {
                 requests.push({ kind: "loc", key: getFloorCrackKey(locId), locId, animated: true });
             }
+            // Its big pieces (FloorDef.pieces), whole and on the animations they break on
+            const pieceLocs = new Map<string, LocBakeRequest>();
+            for (const piece of map.floor?.pieces ?? []) {
+                for (const at of [
+                    ...piece.whole,
+                    ...piece.parts.flatMap((part) => [part.warn, part.fall]),
+                ]) {
+                    if (at) {
+                        const key = getFloorPieceLocKey(at.loc, at.seq);
+                        pieceLocs.set(key, {
+                            kind: "loc",
+                            key,
+                            locId: at.loc,
+                            seqs: at.seq !== undefined ? [at.seq] : undefined,
+                            // what's deep under it left out (FloorDef.piecesCut, tiles)
+                            cutBelow:
+                                map.floor?.piecesCut !== undefined
+                                    ? Math.round(map.floor.piecesCut * 128)
+                                    : undefined,
+                        });
+                    }
+                }
+            }
+            requests.push(...pieceLocs.values());
             for (const skin of map.floor?.skins ?? []) {
                 requests.push(getFloorSkinRequest(skin), getFloorSkinRequest(skin, true));
             }

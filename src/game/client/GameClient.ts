@@ -1571,6 +1571,16 @@ export class GameClient implements GameFrameHandler {
         }
     }
 
+    // Dev only: one of the floor's big pieces falls (FloorPieceDef.fall), to watch it break
+    devDropPiece(index: number): void {
+        const piece = this.sim?.floor?.def.pieces?.[index];
+        if (this.devTools && !this.coopRun && piece?.fall) {
+            for (const action of piece.fall) {
+                this.sim!.floorAct(action);
+            }
+        }
+    }
+
     // Dev only: to the Wardens, with the best of everything or as the run is (Sim.devToWardens)
     devToWardens(kit = true): void {
         if (this.devTools && !this.coopRun) {

@@ -131,6 +131,36 @@ function topOnly(model: Model): Model {
     return copy;
 }
 
+// A model with its faces below a height hidden (LocBakeRequest.cutBelow), as the cache hides one, on
+// a copy: those whose every corner is lower than below (model units, down), in its unposed model,
+// so every frame of it hides the same faces
+function cutFaces(rest: Model, below: number): Uint8Array {
+    const hide = new Uint8Array(rest.faceCount);
+    const vy = rest.verticesY;
+    for (let f = 0; f < rest.faceCount; f++) {
+        if (
+            vy[rest.indices1[f]] > below &&
+            vy[rest.indices2[f]] > below &&
+            vy[rest.indices3[f]] > below
+        ) {
+            hide[f] = 1;
+        }
+    }
+    return hide;
+}
+
+function hideFaces(model: Model, hide: Uint8Array): Model {
+    const colors = model.faceColors3.slice();
+    for (let f = 0; f < Math.min(colors.length, hide.length); f++) {
+        if (hide[f]) {
+            colors[f] = -2;
+        }
+    }
+    const copy: Model = Object.assign(Object.create(Object.getPrototypeOf(model)), model);
+    copy.faceColors3 = colors;
+    return copy;
+}
+
 function getModelReach(model: Model): number {
     let reach = 0;
     for (let i = 0; i < model.verticesCount; i++) {
@@ -539,6 +569,19 @@ export class ActorBakeLoader implements RenderDataLoader<ActorBakeInput, ActorBa
                         return model;
                     };
                     const seqIds = request.seqs ?? (request.animated ? [locType.seqId] : []);
+                    // Its faces deep below the floor left out (a floor piece's rock underneath)
+                    const cutBelow = request.cutBelow;
+                    if (cutBelow !== undefined) {
+                        const rest = getModel(-1, 0);
+                        const hide = rest instanceof Model ? cutFaces(rest, cutBelow) : undefined;
+                        const whole = getModel;
+                        const cut: ModelSource = (seqId, frame) => {
+                            const model = whole(seqId, frame);
+                            return hide && model instanceof Model ? hideFaces(model, hide) : model;
+                        };
+                        sets.push(bakeSet(state, frames, request.key, cut, seqIds));
+                        break;
+                    }
                     sets.push(bakeSet(state, frames, request.key, getModel, seqIds));
                     break;
                 }
