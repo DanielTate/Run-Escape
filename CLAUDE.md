@@ -17,163 +17,163 @@ go stale. Add anything that cost you time to work out.
 
 ## Where things are
 
-| Looking for                                            | Go to                                                                   |
-| ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| How the code is laid out, scripts, URL flags, hosting  | `docs/DEVELOPMENT.md`                                                   |
-| The Windows and Linux apps, game updates, releases     | `docs/DEVELOPMENT.md`, Desktop                                          |
-| The Android app, its bundled game and release signing  | `android/`, `scripts/android/`, `docs/DEVELOPMENT.md`, Android          |
-| The app's main process and update code                 | `desktop/`                                                              |
-| The app keeping to the website's build                 | `desktop/siteUpdate.ts`, `docs/DEVELOPMENT.md` (Following the website)  |
-| The Android app keeping to it, and serving it          | `android/.../SiteGames.java`, `SiteUpdater.java`, `GamePathHandler`     |
-| The release workflow                                   | `.github/workflows/release.yml`                                         |
-| The checks on a pull request                           | `.github/workflows/check.yml`                                           |
-| What review looks for, before you open a pull request  | `docs/PR-REVIEW.md`                                                     |
-| What's in the game, map by map                         | `docs/GAMEPLAY.md`                                                      |
-| Getting it running, controls, cache version            | `README.md`                                                             |
-| What changed in each version                           | `CHANGELOG.md`                                                          |
-| How to add a weapon, enemy, map and so on              | `.claude/rules/adding-content.md`                                       |
-| Languages, and the text in each one                    | `src/game/i18n/`, its `locales/<lang>/*.json`                           |
-| Weapons, enemies, items, maps, shop (plain data)       | `src/game/content/`                                                     |
-| Weapon damage controls                                 | `docs/BALANCE.md`                                                       |
-| The game itself: tick, combat, spawning, levels        | `src/game/core/Sim.ts`                                                  |
-| Level up choices, and when a weapon can evolve         | `src/game/core/Upgrades.ts`                                             |
-| Evolution recipes, for the UI                          | `src/game/content/evolutions.ts`                                        |
-| Hard mode's numbers (each map's are on its `MapDef`)   | `src/game/content/hard.ts`                                              |
-| A run's invocations, hard mode's preset, coin bonuses  | `content/invocations.ts` (`RUN_SET`), `maps.ts` (`takesInvocations`)    |
-| Relics: tiers, picks, each one's rule on its hero      | `content/relics.ts`, `Sim.ts` (Relics), `ui/Relics.tsx`                 |
-| Co-op's numbers: the party's scaling, boss copies      | `src/game/content/coop.ts`                                              |
-| Caskets and the inventory                              | `src/game/core/Loot.ts`                                                 |
-| Phosani's Nightmare, the one-fight map (its arena too) | `src/game/content/phosani.ts`, `scaperune/maps/sisterhoodSanctuary.ts`  |
-| Her fight: its design and playtest record              | `docs/design/phosanis-nightmare.md`                                     |
-| Thanksgiving Harvest: its enemies, turkeys, the Avian  | `content/thanksgivingenemies.ts`, `TurkeyDay.ts`, `characters.ts`       |
-| Justiciar Zachariah, the Owl's Court (and its arena)   | `src/game/content/zachariah.ts`, `scaperune/maps/owlsCourt.ts`          |
-| His fight's design and its numbers                     | `docs/design/justiciar-zachariah.md`                                    |
-| Yama's generals in Varrock, and its demon hordes       | `content/xarth.ts`, `kril.ts`, `varrockHordes.ts`                       |
-| The generals' design and what the bot found            | `docs/design/varrock-generals.md`                                       |
-| The Battle for Varrock: burnt Varrock, to explore      | `content/fun/maps.ts`, `scaperune/maps/battleForVarrock.ts`             |
-| A map's opening cinematic (`MapDef.cinematic`)         | `client/Cinematic.ts`, `CinematicView.ts`, `vardhelmOpening.ts`         |
-| A boss's cinematic as it wakes (`LairDef.opening`)     | `fun/yamaWakes.ts`, `Sim.stepLair`, `GameClient.startLairOpening`       |
-| A lair's seal going out (`requires.unsealing`)         | `fun/palaceUnsealed.ts`, `Sim.stepLockedLair`, `drawLairSeal`           |
-| A map's objective on the HUD (`MapDef.objectives`)     | `GameClient.getObjectiveView`, `GameUi.tsx` (`BossBar`)                 |
-| The shot editor for cinematics (`?director=<map id>`)  | `client/CinematicDirector.ts`, `ui/DirectorPanel.tsx`                   |
-| Recording a cinematic as a trailer MP4 (ffmpeg)        | `client/TrailerRecorder.ts`, `scripts/dev/trailer-server.ts`            |
-| Yama's fight in burnt Varrock, and its design          | `content/yama.ts`, `docs/design/yama.md`                                |
-| Bosses asleep on a map to walk round (`MapDef.lairs`)  | `Sim.stepLair`, `docs/DEVELOPMENT.md` (A hero of their own)             |
-| Burning a real place to ruins (any town)               | `src/game/scaperune/ruins.ts`, `rs/config/loctype/LocOverrides.ts`      |
-| Zachariah as the player: his model and his buttons     | `src/game/content/justiciarKit.ts`, `Sim.useKitAbility`                 |
-| Blessings in place of items, level by level (Varrock)  | `content/blessings.ts`, `Sim.bless`, `client/BlessingViews.ts`          |
-| A floor that rises and falls away (the Wardens')       | `core/ArenaFloor.ts`, `content/wardensFloor.ts`, `client/FloorView.ts`  |
-| Act II: its maps, steps and its tab on the map screen  | `content/acts.ts`, `ui/GameUi.tsx` (`ActPage`)                          |
-| An act still to come, hidden (`ActDef.released`)       | `content/acts.ts` (`isActOut`), `content/maps.ts` (`isCharacterOut`)    |
-| A map's rule (`MapDef.rule`), roots, how they're drawn | `core/rules/`, `client/RootsView.ts`                                    |
-| The Stranglewood: its enemies, bosses, roots, arena    | `content/stranglewood.ts`, `scaperune/maps/stranglewood.ts`             |
-| The Lassar Undercity: its enemies, bosses, the realm   | `content/lassar.ts`, `scaperune/maps/lassarUndercity.ts`                |
-| A map of two worlds (the realm), its twin on screen    | `core/rules/RealmRule.ts`, `Sim.turnWorld`, `MapManager.twin`           |
-| Ghorrock: its enemies, bosses, the yard and its cold   | `content/ghorrock.ts`, `scaperune/maps/ghorrock.ts`                     |
-| The cold: braziers, embers, vents, each player's cold  | `core/rules/ColdRule.ts`, `Sim.stepCold`, `GameView.drawCold`           |
-| The effect mask: tile effects on any map (ice)         | `core/world/EffectMask.ts`                                              |
-| The Scar: its enemies, bosses, the drained sea         | `content/scar.ts`, `scaperune/maps/scar.ts`                             |
-| A dimmed light, the only light, a boss's debris        | `PlayerEffectDef` dim, `EnemyDef.onlyLight`, `BossAttackDef.debris`     |
-| Remixes: Act II rules on older maps, stacked, records  | `content/remixes.ts`, `core/rules/remix.ts`, `RuleSet` in `RunRule.ts`  |
-| The Soulreaper axe: souls, Harvest, its pieces         | `WeaponDef.souls`, `Sim.harvest`, `UnlockTask` pieces                   |
-| Adventurers' traits (Timber!, Shatter and the rest)    | `CharacterDef.trait` in `content/types.ts`, `fellTree` in `Sim.ts`      |
-| Awakened Vardorvis: his fight, Chop, his captors       | `content/vardorvis.ts`, `docs/design/awakened-vardorvis.md`             |
-| The Awakened Whisperer: Blackstone, siphon, screech    | `content/whisperer.ts`, `docs/design/awakened-whisperer.md`             |
-| Awakened Duke Sucellus: his room, Kindle, the cold     | `content/duke.ts`, `scaperune/maps/dukesRoom.ts`, `awakened-duke.md`    |
-| The Awakened Leviathan: Shadow, the wreck, the torrent | `content/leviathan.ts`, `docs/design/awakened-leviathan.md`             |
-| Fighting pets (Butch, the Wisp, Baron, Lil'viathan)    | `PetDef.power` in `content/pets.ts`, `Sim.stepPets`                     |
-| An act's ending: told once, its card, the save         | `ActDef.ending`, `takeActEnding` in `save.ts`, `ActEndingModal`         |
-| The Forgotten Four gauntlet: climb, camp, records      | `content/gauntlet.ts`, `core/gauntlet.ts`, `ui/Gauntlet.tsx`            |
-| Awakened invasions: who invades, their pockets         | `content/invasions.ts`, `invaders.ts`, `core/rules/invasion.ts`         |
-| Awakener's orbs on a final boss, the weekly Vault      | `AWAKENED` in `Sim.ts`, `canAwaken`, `vault.ts`, `ui/Vault.tsx`         |
-| A floor's preview page and checks (`?floorpreview`)    | `ui/FloorPreview.tsx`, `core/floorLint.ts`                              |
-| The dev menu (F9, dev server only) and its tools       | `src/game/dev/` (`DevMode.ts`), `docs/DEVELOPMENT.md` (The dev menu)    |
-| Enemies stuck on scenery: the tool, findings, options  | `scripts/dev/stuck-monsters.ts`, `docs/plans/stuck-monsters.md`         |
-| Everything the sims did, in one table (and hotspots)   | `scripts/dev/sim-report.ts`, `STUCK=1` (`scripts/game/stuckReport.ts`)  |
-| Comparing two versions of the bot, same seeds          | `scripts/dev/compare-bots.ts`, `docs/DEVELOPMENT.md` (Changing the bot) |
-| How deep or high a map can go, and backdrop recipes    | `docs/design/map-depth.md`                                              |
-| Act II, the Fallen Empire: the campaign's design       | `docs/design/act-2-fallen-empire.md`                                    |
-| Lights, the dark, aiming at what's lit, lanterns       | `docs/DEVELOPMENT.md`, Lights; `content/lights.ts`, `SceneLights.ts`    |
-| NPCs standing on a map as scenery (`MapDef.props`)     | `GameView.drawProp`, `GameAssets.loadProps`, `docs/DEVELOPMENT.md`      |
-| Random events: who turns up, what they do              | `src/game/content/randomEvents.ts`                                      |
-| Pets: which trophies follow you, and how               | `src/game/content/pets.ts`, `client/PetFollowers.ts`                    |
-| Daily and weekly quests: the pools, picks, progress    | `content/periodicQuests.ts`, `core/periodicQuests.ts`, `QuestScreen`    |
-| Combat Achievements: tasks, tiers, coins, rewards      | `src/game/content/combatTasks.ts`                                       |
-| What follows a run's Combat Achievements               | `src/game/core/CombatTracker.ts`                                        |
-| The Wardrobe: body, outfit, its store of pieces        | `content/wardrobe.ts`, `ui/WardrobeScreen.tsx`, `docs/DEVELOPMENT.md`   |
-| The store's pieces and kits, from the cache            | `scripts/cache/cosmetics.ts` (writes `content/cosmeticItems.ts`)        |
-| The Customisable max cape: its parts and presets       | `content/maxCape.ts`, `PlayerAppearance.recolors`, `recolorAtOnce`      |
-| Collection log drops, sources and map rewards          | `src/game/content/trophies.ts`, `src/game/core/Sim.ts`                  |
-| The Collection log's tabs, entries and its screen      | `content/collectionLog.ts`, `ui/CollectionLogScreen.tsx`                |
-| The Monster diary: stats, spawns, models and lore      | `content/monsterDiary.ts`, `monsterLore/`, `ui/MonsterDiaryScreen.tsx`  |
-| Cards: the album, the Card shop, foils, platinum       | `content/cards.ts`, `core/cards.ts`, `ui/CardsScreen.tsx`, `Sim.ts`     |
-| A pack's Preview: its tabs, odds and info popover      | `ui/PackPreview.tsx`, `core/cardOdds.ts`                                |
-| Cards only: its runs, tab, pets and what it needs      | `core/cardRuns.ts`, `ui/CardNeeds.tsx`, `GameUi.tsx` (CardsOnlyTabs)    |
-| A weapon's metals as cards, and how far they level     | `content/cards.ts` (weaponTiers), `Upgrades.ts` (cardLevelCap)          |
-| The card generator: PNG cards drawn from the cache     | `scripts/cards/` (its README), `renderItemModel` in `ItemIconLoader`    |
-| A cape's emblem and other decals behind their cloth    | `src/rs/model/player/liftDecals.ts`, `docs/DEVELOPMENT.md`              |
-| A player in layers: a cape over armour poking through  | `actor/actor.vert.glsl` (`seenFromBehind`), `docs/DEVELOPMENT.md`       |
-| Wooden bases under Karamja's and Barrows' plants       | `src/mapviewer/webgl/loc/PlantBarriers.ts`                              |
-| Save data and migrations                               | `src/game/core/save.ts`                                                 |
-| One tab saving, newer saves, unreadable ones           | `docs/DEVELOPMENT.md`, Saves                                            |
-| The title's reminder to export the save                | `src/game/ui/exportReminder.ts`, `docs/DEVELOPMENT.md` Saves            |
-| Cloud save in the game: syncing, the choice, Settings  | `client/CloudSave.ts`, `ui/CloudSave.tsx`, `docs/DEVELOPMENT.md` Saves  |
-| Run flow, camera, input, the HUD's data                | `src/game/client/GameClient.ts`                                         |
-| Scenery left out of the title screen (its bushes)      | `GameClient.ts` (`TITLE_HIDDEN_LOCS`), `SdMapLoaderInput.hiddenLocs`    |
-| The damage panel: each weapon's DPS during a run       | `src/game/client/DamageMeter.ts`                                        |
-| A long special's count on its HUD slot (Tumeken's)     | `GameClient.getSpecialCounts`, `GameUi.tsx` (`SpecialCount`)            |
-| 3D actors, swooshes, hitsplats                         | `src/game/client/GameView.ts`                                           |
-| Actors' frames, baked as positions on a shared mesh    | `actor/ActorBakeFrames.ts`, `actor.vert.glsl`, `check-actor-frames.ts`  |
-| Touch screens: the stick, its buttons, phone layouts   | `docs/DEVELOPMENT.md`, Touch screens                                    |
-| A phone's run setup and co-op room: cards, whole lists | `GameUi.tsx` (`PhoneSetup`), `CoopScreen.tsx`, `ui/usePhoneLayout.ts`   |
-| Controllers: which pad, its buttons, menus' highlight  | `docs/DEVELOPMENT.md`, Controllers                                      |
-| The game on a phone's home screen (PWA)                | `docs/DEVELOPMENT.md`, Touch screens                                    |
-| React screens and the HUD                              | `src/game/ui/GameUi.tsx`                                                |
-| The pause menu's tabs, and the results' (`TabBar`)     | `ui/GameUi.tsx` (`PauseModal`), `ui/TabBar.tsx`                         |
-| The pause menu's settings: sections, cards, volume     | `GameUi.tsx` (`PauseSettings`), `ui/volume.ts`                          |
-| Results screens (the classic one)                      | `src/game/ui/results/`, `docs/DEVELOPMENT.md`                           |
-| Damage by type and kills by monster (Combat tabs)      | `content/damageKinds.ts`, `ui/CombatBreakdown.tsx`                      |
-| Monsters' portraits: how each is framed                | `content/portraits.json`, `ui/EnemyHead.tsx`, `NpcHeadLoader`           |
-| Hover and hold descriptions: HUD, bag, Armoury         | `src/game/ui/DescriptionButton.tsx`                                     |
-| The Armoury's Weapons and Passives tabs                | `src/game/ui/LoadoutCatalogue.tsx`                                      |
-| Menus' Esc and Enter, windows' focus, confirmations    | `ui/menuKeys.ts`, `ui/useDialog.ts`, `ui/ConfirmDialog.tsx`             |
-| Weapon stat lines on cards, pause and tooltips         | `src/game/content/weaponStats.ts`                                       |
-| The icon beside each stat line, in any language        | `content/statIcons.ts`, `ui/StatLine.tsx`, `StatText` in `stats.ts`     |
-| How the player stands and runs with each weapon        | `src/game/content/stances.ts`                                           |
-| Stat names and types                                   | `src/game/content/stats.ts`, `types.ts`                                 |
-| Balance bot                                            | `scripts/game/simulate-run.ts`                                          |
-| The bot's steering, and its picks (shared, see below)  | `scripts/game/botSteer.ts`, `src/game/dev/autoPick.ts`                  |
-| How both bots read a boss's shapes                     | `scripts/game/bossReads.ts`                                             |
-| Weapon attack benchmark                                | `scripts/game/measure-weapon-dps.ts`                                    |
-| Co-op: how it works, hosting its relay                 | `docs/DEVELOPMENT.md` (Co-op)                                           |
-| Co-op relay server                                     | `server/coop-relay.mjs`                                                 |
-| The relays' checks on a run's frames                   | `server/coop-checks.mjs`                                                |
-| The relays' rows in the collector, for runs they flag  | `server/analytics/README.md` (Run checks)                               |
-| The same relay on Cloudflare, and its setup            | `server/cloudflare/`                                                    |
-| Run stats: a run's report, its collector, the viewer   | `client/RunAnalytics.ts`, `server/analytics/`                           |
-| Crash reports to Sentry (the website's build only)     | `src/errorReporting.ts`, `docs/DEVELOPMENT.md` (Crash reports)          |
-| Cloud saves' Worker: sync codes, revisions, backups    | `server/cloud-saves/`                                                   |
-| Co-op lockstep and rooms; the lobby UI                 | `src/game/client/coop/`, `ui/CoopScreen`                                |
-| The lobby's Menu: Skills, Settings, back to the room   | `GameClient.openMenu`, `backToRoom`, `CoopScreen.tsx` (`LobbyMenu`)     |
-| A run's setup bar, solo and co-op, and its mode switch | `GameUi.css` (`ui-setup-bar`), `GameUi.tsx` (`ModeSwitch`)              |
-| Co-op flags: where players are from                    | `docs/DEVELOPMENT.md` (Co-op, Flags)                                    |
-| Co-op chat: the relays pass it on, the game keeps it   | `client/coop/chat.ts`, `server/coop-chat.mjs`, `ui/CoopChat.tsx`        |
-| Finding ids in the cache                               | `scripts/cache/`                                                        |
-| Moving to a newer cache, and what changed in it        | `docs/DEVELOPMENT.md` (A newer cache), `compare-caches.ts`              |
-| The slim cache's chunks, and how the game loads them   | `src/rs/cache/ChunkedCache.ts`, `docs/DEVELOPMENT.md` (Hosting)         |
-| The full cache's download: parts, resuming, keeping it | `src/rs/cache/CacheFiles.ts`, `docs/DEVELOPMENT.md` (Hosting)           |
-| What the slim cache loads, and what it reuses          | `scripts/cache/slim-plan.ts`, `docs/DEVELOPMENT.md` (Hosting)           |
-| ScapeRune: making maps that aren't in OSRS             | `src/game/scaperune/CLAUDE.md`                                          |
-| Raids: rooms, points, chests, teleporters, expert      | `src/game/content/raids.ts`                                             |
-| The Theatre of Blood's bosses                          | `src/game/content/theatre.ts`                                           |
-| The Tombs of Amascut (a raid, behind its quest)        | `docs/design/tombs-of-amascut.md`, `content/invocations.ts`             |
-| The Tombs' bot, and its sim of puzzle rooms and bosses | `scripts/game/tombsBot.ts`, `scripts/game/simulate-tombs.ts`            |
-| The Scabaras room's puzzle helper, and what unlocks it | `content/scabarasHelper.ts`, `GameView.drawScabarasHelper`              |
-| Beneath Cursed Sands, the Tombs' quest (a boss fight)  | `content/cursedSands.ts`, `scaperune/maps/cursedSandsEntrances.ts`      |
-| Its fights' design: four parts, each kept once won     | `docs/design/beneath-cursed-sands.md`                                   |
-| What a frame costs, and what's culled                  | `docs/DEVELOPMENT.md`, `scripts/dev/`                                   |
-| Which enemies are baked when (the Tombs room by room)  | `content/mapEnemies.ts`, `GameAssets.loadEnemies`, `npcLooks.ts`        |
-| Frame cap, lost graphics, the HUD's two stores         | `docs/DEVELOPMENT.md`, Keeping it light                                 |
+| Looking for                                            | Go to                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| How the code is laid out, scripts, URL flags, hosting  | `docs/DEVELOPMENT.md`                                                  |
+| The Windows and Linux apps, game updates, releases     | `docs/DEVELOPMENT.md`, Desktop                                         |
+| The Android app, its bundled game and release signing  | `android/`, `scripts/android/`, `docs/DEVELOPMENT.md`, Android         |
+| The app's main process and update code                 | `desktop/`                                                             |
+| The app keeping to the website's build                 | `desktop/siteUpdate.ts`, `docs/DEVELOPMENT.md` (Following the website) |
+| The Android app keeping to it, and serving it          | `android/.../SiteGames.java`, `SiteUpdater.java`, `GamePathHandler`    |
+| The release workflow                                   | `.github/workflows/release.yml`                                        |
+| The checks on a pull request                           | `.github/workflows/check.yml`                                          |
+| What review looks for, before you open a pull request  | `docs/PR-REVIEW.md`                                                    |
+| What's in the game, map by map                         | `docs/GAMEPLAY.md`                                                     |
+| Getting it running, controls, cache version            | `README.md`                                                            |
+| What changed in each version                           | `CHANGELOG.md`                                                         |
+| How to add a weapon, enemy, map and so on              | `.claude/rules/adding-content.md`                                      |
+| Languages, and the text in each one                    | `src/game/i18n/`, its `locales/<lang>/*.json`                          |
+| Weapons, enemies, items, maps, shop (plain data)       | `src/game/content/`                                                    |
+| Weapon damage controls                                 | `docs/BALANCE.md`                                                      |
+| The game itself: tick, combat, spawning, levels        | `src/game/core/Sim.ts`                                                 |
+| Level up choices, and when a weapon can evolve         | `src/game/core/Upgrades.ts`                                            |
+| Evolution recipes, for the UI                          | `src/game/content/evolutions.ts`                                       |
+| Hard mode's numbers (each map's are on its `MapDef`)   | `src/game/content/hard.ts`                                             |
+| A run's invocations, hard mode's preset, coin bonuses  | `content/invocations.ts` (`RUN_SET`), `maps.ts` (`takesInvocations`)   |
+| Relics: tiers, picks, each one's rule on its hero      | `content/relics.ts`, `Sim.ts` (Relics), `ui/Relics.tsx`                |
+| Co-op's numbers: the party's scaling, boss copies      | `src/game/content/coop.ts`                                             |
+| Caskets and the inventory                              | `src/game/core/Loot.ts`                                                |
+| Phosani's Nightmare, the one-fight map (its arena too) | `src/game/content/phosani.ts`, `scaperune/maps/sisterhoodSanctuary.ts` |
+| Her fight: its design and playtest record              | `docs/design/phosanis-nightmare.md`                                    |
+| Thanksgiving Harvest: its enemies, turkeys, the Avian  | `content/thanksgivingenemies.ts`, `TurkeyDay.ts`, `characters.ts`      |
+| Justiciar Zachariah, the Owl's Court (and its arena)   | `src/game/content/zachariah.ts`, `scaperune/maps/owlsCourt.ts`         |
+| His fight's design and its numbers                     | `docs/design/justiciar-zachariah.md`                                   |
+| Yama's generals in Varrock, and its demon hordes       | `content/xarth.ts`, `kril.ts`, `varrockHordes.ts`                      |
+| The generals' design and what the bot found            | `docs/design/varrock-generals.md`                                      |
+| The Battle for Varrock: burnt Varrock, to explore      | `content/fun/maps.ts`, `scaperune/maps/battleForVarrock.ts`            |
+| A map's opening cinematic (`MapDef.cinematic`)         | `client/Cinematic.ts`, `CinematicView.ts`, `vardhelmOpening.ts`        |
+| A boss's cinematic as it wakes (`LairDef.opening`)     | `fun/yamaWakes.ts`, `Sim.stepLair`, `GameClient.startLairOpening`      |
+| A lair's seal going out (`requires.unsealing`)         | `fun/palaceUnsealed.ts`, `Sim.stepLockedLair`, `drawLairSeal`          |
+| A map's objective on the HUD (`MapDef.objectives`)     | `GameClient.getObjectiveView`, `GameUi.tsx` (`BossBar`)                |
+| The shot editor for cinematics (`?director=<map id>`)  | `client/CinematicDirector.ts`, `ui/DirectorPanel.tsx`                  |
+| Recording a cinematic as a trailer MP4 (ffmpeg)        | `client/TrailerRecorder.ts`, `scripts/dev/trailer-server.ts`           |
+| Yama's fight in burnt Varrock, and its design          | `content/yama.ts`, `docs/design/yama.md`                               |
+| Bosses asleep on a map to walk round (`MapDef.lairs`)  | `Sim.stepLair`, `docs/DEVELOPMENT.md` (A hero of their own)            |
+| Burning a real place to ruins (any town)               | `src/game/scaperune/ruins.ts`, `rs/config/loctype/LocOverrides.ts`     |
+| Zachariah as the player: his model and his buttons     | `src/game/content/justiciarKit.ts`, `Sim.useKitAbility`                |
+| Blessings in place of items, level by level (Varrock)  | `content/blessings.ts`, `Sim.bless`, `client/BlessingViews.ts`         |
+| A floor that rises and falls away (the Wardens')       | `core/ArenaFloor.ts`, `content/wardensFloor.ts`, `client/FloorView.ts` |
+| Act II: its maps, steps and its tab on the map screen  | `content/acts.ts`, `ui/GameUi.tsx` (`ActPage`)                         |
+| An act still to come, hidden (`ActDef.released`)       | `content/acts.ts` (`isActOut`), `content/maps.ts` (`isCharacterOut`)   |
+| A map's rule (`MapDef.rule`), roots, how they're drawn | `core/rules/`, `client/RootsView.ts`                                   |
+| The Stranglewood: its enemies, bosses, roots, arena    | `content/stranglewood.ts`, `scaperune/maps/stranglewood.ts`            |
+| The Lassar Undercity: its enemies, bosses, the realm   | `content/lassar.ts`, `scaperune/maps/lassarUndercity.ts`               |
+| A map of two worlds (the realm), its twin on screen    | `core/rules/RealmRule.ts`, `Sim.turnWorld`, `MapManager.twin`          |
+| Ghorrock: its enemies, bosses, the yard and its cold   | `content/ghorrock.ts`, `scaperune/maps/ghorrock.ts`                    |
+| The cold: braziers, embers, vents, each player's cold  | `core/rules/ColdRule.ts`, `Sim.stepCold`, `GameView.drawCold`          |
+| The effect mask: tile effects on any map (ice)         | `core/world/EffectMask.ts`                                             |
+| The Scar: its enemies, bosses, the drained sea         | `content/scar.ts`, `scaperune/maps/scar.ts`                            |
+| A dimmed light, the only light, a boss's debris        | `PlayerEffectDef` dim, `EnemyDef.onlyLight`, `BossAttackDef.debris`    |
+| Remixes: Act II rules on older maps, stacked, records  | `content/remixes.ts`, `core/rules/remix.ts`, `RuleSet` in `RunRule.ts` |
+| The Soulreaper axe: souls, Harvest, its pieces         | `WeaponDef.souls`, `Sim.harvest`, `UnlockTask` pieces                  |
+| Adventurers' traits (Timber!, Shatter and the rest)    | `CharacterDef.trait` in `content/types.ts`, `fellTree` in `Sim.ts`     |
+| Awakened Vardorvis: his fight, Chop, his captors       | `content/vardorvis.ts`, `docs/design/awakened-vardorvis.md`            |
+| The Awakened Whisperer: Blackstone, siphon, screech    | `content/whisperer.ts`, `docs/design/awakened-whisperer.md`            |
+| Awakened Duke Sucellus: his room, Kindle, the cold     | `content/duke.ts`, `scaperune/maps/dukesRoom.ts`, `awakened-duke.md`   |
+| The Awakened Leviathan: Shadow, the wreck, the torrent | `content/leviathan.ts`, `docs/design/awakened-leviathan.md`            |
+| Fighting pets (Butch, the Wisp, Baron, Lil'viathan)    | `PetDef.power` in `content/pets.ts`, `Sim.stepPets`                    |
+| An act's ending: told once, its card, the save         | `ActDef.ending`, `takeActEnding` in `save.ts`, `ActEndingModal`        |
+| The Forgotten Four gauntlet: climb, camp, records      | `content/gauntlet.ts`, `core/gauntlet.ts`, `ui/Gauntlet.tsx`           |
+| Awakened invasions: who invades, their pockets         | `content/invasions.ts`, `invaders.ts`, `core/rules/invasion.ts`        |
+| Awakener's orbs on a final boss, the weekly Vault      | `AWAKENED` in `Sim.ts`, `canAwaken`, `vault.ts`, `ui/Vault.tsx`        |
+| A floor's preview page and checks (`?floorpreview`)    | `ui/FloorPreview.tsx`, `core/floorLint.ts`                             |
+| The dev menu (F9, dev server only) and its tools       | `src/game/dev/` (`DevMode.ts`), `docs/DEVELOPMENT.md` (The dev menu)   |
+| Enemies stuck on scenery: the tool, findings, options  | `scripts/dev/stuck-monsters.ts`, `docs/plans/stuck-monsters.md`        |
+| Everything the sims did, in one table (and hotspots)   | `scripts/dev/sim-report.ts`, `STUCK=1` in `stuckReport.ts`             |
+| Comparing two versions of the bot, same seeds          | `scripts/dev/compare-bots.ts`, `DEVELOPMENT.md` (Changing the bot)     |
+| How deep or high a map can go, and backdrop recipes    | `docs/design/map-depth.md`                                             |
+| Act II, the Fallen Empire: the campaign's design       | `docs/design/act-2-fallen-empire.md`                                   |
+| Lights, the dark, aiming at what's lit, lanterns       | `docs/DEVELOPMENT.md`, Lights; `content/lights.ts`, `SceneLights.ts`   |
+| NPCs standing on a map as scenery (`MapDef.props`)     | `GameView.drawProp`, `GameAssets.loadProps`, `docs/DEVELOPMENT.md`     |
+| Random events: who turns up, what they do              | `src/game/content/randomEvents.ts`                                     |
+| Pets: which trophies follow you, and how               | `src/game/content/pets.ts`, `client/PetFollowers.ts`                   |
+| Daily and weekly quests: the pools, picks, progress    | `content/periodicQuests.ts`, `core/periodicQuests.ts`, `QuestScreen`   |
+| Combat Achievements: tasks, tiers, coins, rewards      | `src/game/content/combatTasks.ts`                                      |
+| What follows a run's Combat Achievements               | `src/game/core/CombatTracker.ts`                                       |
+| The Wardrobe: body, outfit, its store of pieces        | `content/wardrobe.ts`, `ui/WardrobeScreen.tsx`, `docs/DEVELOPMENT.md`  |
+| The store's pieces and kits, from the cache            | `scripts/cache/cosmetics.ts` (writes `content/cosmeticItems.ts`)       |
+| The Customisable max cape: its parts and presets       | `content/maxCape.ts`, `PlayerAppearance.recolors`, `recolorAtOnce`     |
+| Collection log drops, sources and map rewards          | `src/game/content/trophies.ts`, `src/game/core/Sim.ts`                 |
+| The Collection log's tabs, entries and its screen      | `content/collectionLog.ts`, `ui/CollectionLogScreen.tsx`               |
+| The Monster diary: stats, spawns, models and lore      | `content/monsterDiary.ts`, `monsterLore/`, `ui/MonsterDiaryScreen.tsx` |
+| Cards: the album, the Card shop, foils, platinum       | `content/cards.ts`, `core/cards.ts`, `ui/CardsScreen.tsx`, `Sim.ts`    |
+| A pack's Preview: its tabs, odds and info popover      | `ui/PackPreview.tsx`, `core/cardOdds.ts`                               |
+| Cards only: its runs, tab, pets and what it needs      | `core/cardRuns.ts`, `ui/CardNeeds.tsx`, `GameUi.tsx` (CardsOnlyTabs)   |
+| A weapon's metals as cards, and how far they level     | `content/cards.ts` (weaponTiers), `Upgrades.ts` (cardLevelCap)         |
+| The card generator: PNG cards drawn from the cache     | `scripts/cards/` (its README), `renderItemModel` in `ItemIconLoader`   |
+| A cape's emblem and other decals behind their cloth    | `src/rs/model/player/liftDecals.ts`, `docs/DEVELOPMENT.md`             |
+| A player in layers: a cape over armour poking through  | `actor/actor.vert.glsl` (`seenFromBehind`), `docs/DEVELOPMENT.md`      |
+| Wooden bases under Karamja's and Barrows' plants       | `src/mapviewer/webgl/loc/PlantBarriers.ts`                             |
+| Save data and migrations                               | `src/game/core/save.ts`                                                |
+| One tab saving, newer saves, unreadable ones           | `docs/DEVELOPMENT.md`, Saves                                           |
+| The title's reminder to export the save                | `src/game/ui/exportReminder.ts`, `docs/DEVELOPMENT.md` Saves           |
+| Cloud save in the game: syncing, the choice, Settings  | `client/CloudSave.ts`, `ui/CloudSave.tsx`, `docs/DEVELOPMENT.md` Saves |
+| Run flow, camera, input, the HUD's data                | `src/game/client/GameClient.ts`                                        |
+| Scenery left out of the title screen (its bushes)      | `GameClient.ts` (`TITLE_HIDDEN_LOCS`), `SdMapLoaderInput.hiddenLocs`   |
+| The damage panel: each weapon's DPS during a run       | `src/game/client/DamageMeter.ts`                                       |
+| A long special's count on its HUD slot (Tumeken's)     | `GameClient.getSpecialCounts`, `GameUi.tsx` (`SpecialCount`)           |
+| 3D actors, swooshes, hitsplats                         | `src/game/client/GameView.ts`                                          |
+| Actors' frames, baked as positions on a shared mesh    | `actor/ActorBakeFrames.ts`, `actor.vert.glsl`, `check-actor-frames.ts` |
+| Touch screens: the stick, its buttons, phone layouts   | `docs/DEVELOPMENT.md`, Touch screens                                   |
+| A phone's run setup and co-op room: cards, whole lists | `GameUi.tsx` (`PhoneSetup`), `CoopScreen.tsx`, `ui/usePhoneLayout.ts`  |
+| Controllers: which pad, its buttons, menus' highlight  | `docs/DEVELOPMENT.md`, Controllers                                     |
+| The game on a phone's home screen (PWA)                | `docs/DEVELOPMENT.md`, Touch screens                                   |
+| React screens and the HUD                              | `src/game/ui/GameUi.tsx`                                               |
+| The pause menu's tabs, and the results' (`TabBar`)     | `ui/GameUi.tsx` (`PauseModal`), `ui/TabBar.tsx`                        |
+| The pause menu's settings: sections, cards, volume     | `GameUi.tsx` (`PauseSettings`), `ui/volume.ts`                         |
+| Results screens (the classic one)                      | `src/game/ui/results/`, `docs/DEVELOPMENT.md`                          |
+| Damage by type and kills by monster (Combat tabs)      | `content/damageKinds.ts`, `ui/CombatBreakdown.tsx`                     |
+| Monsters' portraits: how each is framed                | `content/portraits.json`, `ui/EnemyHead.tsx`, `NpcHeadLoader`          |
+| Hover and hold descriptions: HUD, bag, Armoury         | `src/game/ui/DescriptionButton.tsx`                                    |
+| The Armoury's Weapons and Passives tabs                | `src/game/ui/LoadoutCatalogue.tsx`                                     |
+| Menus' Esc and Enter, windows' focus, confirmations    | `ui/menuKeys.ts`, `ui/useDialog.ts`, `ui/ConfirmDialog.tsx`            |
+| Weapon stat lines on cards, pause and tooltips         | `src/game/content/weaponStats.ts`                                      |
+| The icon beside each stat line, in any language        | `content/statIcons.ts`, `ui/StatLine.tsx`, `StatText` in `stats.ts`    |
+| How the player stands and runs with each weapon        | `src/game/content/stances.ts`                                          |
+| Stat names and types                                   | `src/game/content/stats.ts`, `types.ts`                                |
+| Balance bot                                            | `scripts/game/simulate-run.ts`                                         |
+| The bot's steering, and its picks (shared, see below)  | `scripts/game/botSteer.ts`, `src/game/dev/autoPick.ts`                 |
+| How both bots read a boss's shapes                     | `scripts/game/bossReads.ts`                                            |
+| Weapon attack benchmark                                | `scripts/game/measure-weapon-dps.ts`                                   |
+| Co-op: how it works, hosting its relay                 | `docs/DEVELOPMENT.md` (Co-op)                                          |
+| Co-op relay server                                     | `server/coop-relay.mjs`                                                |
+| The relays' checks on a run's frames                   | `server/coop-checks.mjs`                                               |
+| The relays' rows in the collector, for runs they flag  | `server/analytics/README.md` (Run checks)                              |
+| The same relay on Cloudflare, and its setup            | `server/cloudflare/`                                                   |
+| Run stats: a run's report, its collector, the viewer   | `client/RunAnalytics.ts`, `server/analytics/`                          |
+| Crash reports to Sentry (the website's build only)     | `src/errorReporting.ts`, `docs/DEVELOPMENT.md` (Crash reports)         |
+| Cloud saves' Worker: sync codes, revisions, backups    | `server/cloud-saves/`                                                  |
+| Co-op lockstep and rooms; the lobby UI                 | `src/game/client/coop/`, `ui/CoopScreen`                               |
+| The lobby's Menu: Skills, Settings, back to the room   | `GameClient.openMenu`, `backToRoom`, `CoopScreen.tsx` (`LobbyMenu`)    |
+| A run's setup bar, solo and co-op, and its mode switch | `GameUi.css` (`ui-setup-bar`), `GameUi.tsx` (`ModeSwitch`)             |
+| Co-op flags: where players are from                    | `docs/DEVELOPMENT.md` (Co-op, Flags)                                   |
+| Co-op chat: the relays pass it on, the game keeps it   | `client/coop/chat.ts`, `server/coop-chat.mjs`, `ui/CoopChat.tsx`       |
+| Finding ids in the cache                               | `scripts/cache/`                                                       |
+| Moving to a newer cache, and what changed in it        | `docs/DEVELOPMENT.md` (A newer cache), `compare-caches.ts`             |
+| The slim cache's chunks, and how the game loads them   | `src/rs/cache/ChunkedCache.ts`, `docs/DEVELOPMENT.md` (Hosting)        |
+| The full cache's download: parts, resuming, keeping it | `src/rs/cache/CacheFiles.ts`, `docs/DEVELOPMENT.md` (Hosting)          |
+| What the slim cache loads, and what it reuses          | `scripts/cache/slim-plan.ts`, `docs/DEVELOPMENT.md` (Hosting)          |
+| ScapeRune: making maps that aren't in OSRS             | `src/game/scaperune/CLAUDE.md`                                         |
+| Raids: rooms, points, chests, teleporters, expert      | `src/game/content/raids.ts`                                            |
+| The Theatre of Blood's bosses                          | `src/game/content/theatre.ts`                                          |
+| The Tombs of Amascut (a raid, behind its quest)        | `docs/design/tombs-of-amascut.md`, `content/invocations.ts`            |
+| The Tombs' bot, and its sim of puzzle rooms and bosses | `scripts/game/tombsBot.ts`, `scripts/game/simulate-tombs.ts`           |
+| The Scabaras room's puzzle helper, and what unlocks it | `content/scabarasHelper.ts`, `GameView.drawScabarasHelper`             |
+| Beneath Cursed Sands, the Tombs' quest (a boss fight)  | `content/cursedSands.ts`, `scaperune/maps/cursedSandsEntrances.ts`     |
+| Its fights' design: four parts, each kept once won     | `docs/design/beneath-cursed-sands.md`                                  |
+| What a frame costs, and what's culled                  | `docs/DEVELOPMENT.md`, `scripts/dev/`                                  |
+| Which enemies are baked when (the Tombs room by room)  | `content/mapEnemies.ts`, `GameAssets.loadEnemies`, `npcLooks.ts`       |
+| Frame cap, lost graphics, the HUD's two stores         | `docs/DEVELOPMENT.md`, Keeping it light                                |
 
 `src/game/core/` has no DOM or rendering. The UI reads from `GameClient` and `GameStore`, and never
 changes the sim directly.
