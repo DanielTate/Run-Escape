@@ -4189,6 +4189,23 @@ function DevGodButton({ client }: { client: GameClient }): JSX.Element | null {
                     </button>
                 )),
             )}
+            {/* A boss's hazard actor's attacks (BossHazardActorDef: the Guardian's), each now */}
+            {client.sim?.hazardActor?.def.phases
+                .flatMap((phase) => phase.attacks.map((a) => a.attack))
+                .concat(
+                    client.sim.shownBoss?.def.boss?.phases?.phases
+                        .map((p) => p.collapse?.attack)
+                        .filter((a): a is string => a !== undefined) ?? [],
+                )
+                .map((name) => (
+                    <button
+                        key={name}
+                        className="ui-button ui-button-small"
+                        onClick={() => client.devHazardAttack(name)}
+                    >
+                        {name} (dev)
+                    </button>
+                ))}
             {/* A floor's big pieces (FloorDef.pieces), each falling on its own */}
             {client.sim?.floor?.def.pieces?.map(
                 (piece, i) =>

@@ -267,3 +267,7 @@ export const GUARDIAN_SPOTS = {
     spawnEnd: 4207,
     tentacles: 4208,
 };
+// Its mushrooms (TFA_GUARDIAN_MUSHROOM_SPAWN: the mushroom popping up, 14756), and the fairy
+// mushroom's icon for the slow their spores leave
+export const GUARDIAN_MUSHROOM = 62578;
+export const FAIRY_MUSHROOM = 25102;

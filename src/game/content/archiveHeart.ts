@@ -14,8 +14,11 @@ import {
     ARTEFACT_ICONS,
     ARTEFACT_LOCS,
     COLLAPSE_IDS,
+    FAIRY_MUSHROOM,
+    GUARDIAN_MUSHROOM,
     GUARDIAN_NPC,
     GUARDIAN_SEQS,
+    GUARDIAN_SPOTS,
     OCELLUS_ID,
     OCELLUS_NPCS,
     OCELLUS_SEQS,
@@ -27,6 +30,8 @@ import type {
     ArenaFeatures,
     ArenaPlaceDef,
     BossAttackDef,
+    BossCollapseDef,
+    BossHazardActorDef,
     EnemyDef,
     FightAbilityDef,
     FloorActionDef,
@@ -1144,6 +1149,183 @@ const THE_BEAM: BossAttackDef = {
     message: "Off the Blade's beam!",
 };
 
+// ---- The Archive Guardian's havoc (the design's 16.2) ----
+//
+// Over the Archive's centre through phases 1 and 2, not a target (a prop that acts, its attacks
+// marked as his): flying, it focuses its Hyper Beam on you every 12 s, and between beams pops
+// mushrooms up round you; pinned by the Blade, roots crack the floor round it and it thrashes as
+// the Archive falls apart. Its clocks stand still while he kneels or is stunned.
+
+const HYPER_BEAM_DAMAGE = 20;
+const MUSHROOM_DAMAGE = 6;
+const VINES_DAMAGE = 8;
+const THRASH_DAMAGE = 5;
+// The Guardian over the centre: its beam starts at the centre piece's edge (so never at him
+// under it), and its eye is about this high
+const GUARDIAN_EDGE = 2.5;
+const GUARDIAN_EYE = 4;
+
+// Hyper Beam: "The Guardian focuses on you". A thin red line from it to you, following you 1.4 s,
+// then held 0.6 s, its strip shown (1.4 across): off it, 0.7 and the Archivist's 0.35, 0.26 s at
+// his pace, under the hold less a reaction. Then it fires to the rim, stopped by a pillar or by
+// Ocellus: he takes 6% of his hitpoints and his guard drops 2 s. The tiles it crosses crack, fall
+// 3 s later and are back 10 s after (the floor's, as his earth's). Its charge is its enrage's
+// (4204, the charge round its eye, before the cache's own beam, which isn't stopped by pillars:
+// ours is drawn, BossFightView), its pose its enrage's.
+const HYPER_BEAM: BossAttackDef = {
+    name: "Hyper Beam",
+    kind: "ground",
+    damage: HYPER_BEAM_DAMAGE,
+    windup: 2,
+    cooldown: 0,
+    range: 999,
+    weight: 0,
+    phases: [],
+    ground: { spots: [], radius: 0.7 },
+    beam: {
+        lock: 1.4,
+        hold: 0.6,
+        from: GUARDIAN_EDGE,
+        reach: SPOKE_REACH,
+        width: 1.4,
+        boss: { share: 0.06, open: EXPENDED },
+        pose: "enraged",
+        charge: { spotAnim: GUARDIAN_SPOTS.enraged, from: 140, to: 240 },
+        message: "The Guardian focuses on you: off its line, or behind a pillar!",
+    },
+    impactSpotAnim: GUARDIAN_SPOTS.rangedHit,
+    impact: { shake: 0.3 },
+};
+
+// Mushrooms: three pop up round you (TFA_GUARDIAN_MUSHROOM_SPAWN, its pop played once), 1 tile
+// round each, one over where you stand, bursting 3 s later: 6, and your run slowed 2 s. Walk out.
+const MUSHROOMS: BossAttackDef = {
+    name: "Mushrooms",
+    kind: "ground",
+    damage: MUSHROOM_DAMAGE,
+    windup: 3,
+    cooldown: 0,
+    range: 999,
+    weight: 0,
+    phases: [],
+    ground: {
+        spots: [{ shape: "ring", count: 3, distance: 1, around: "player" }],
+        radius: 1,
+        locId: GUARDIAN_MUSHROOM,
+        once: true,
+        asIs: true,
+        alpha: 1,
+        fit: 1.4,
+        edge: true,
+    },
+    impactSpotAnim: GUARDIAN_SPOTS.rangedHit,
+    effect: {
+        kind: "drowsy",
+        id: "guardian_spores",
+        name: "Spores: slowed",
+        iconObjId: FAIRY_MUSHROOM,
+        moveSpeed: -0.35,
+        bossInterval: 1,
+        seconds: 2,
+    },
+};
+
+// Vines: pinned, its roots crack the floor round the centre, 2 to 4 squares of 3 by 3 (one by
+// you when you're near), glowing 1.2 s, then up (its spawn's vines): 8. From a square's middle,
+// 1.85 to be out of it, 0.46 s, under 1.2 less a reaction. Keep off the centre, or step out.
+const VINES: BossAttackDef = {
+    name: "Vines",
+    kind: "ground",
+    damage: VINES_DAMAGE,
+    windup: 1.2,
+    cooldown: 0,
+    range: 999,
+    weight: 0,
+    phases: [],
+    ground: {
+        spots: [{ shape: "middle", count: 2, most: 4, near: 3.5, far: 7, square: 3 }],
+        radius: 1.5,
+        spotAnim: GUARDIAN_SPOTS.spawn,
+        alpha: 1,
+        edge: true,
+    },
+    // and as they hit, the vines standing a moment (its spawn's end)
+    impactSpotAnim: GUARDIAN_SPOTS.spawnEnd,
+    impact: { shake: 0.1 },
+};
+
+// Thrash: as a piece of the Archive falls, it heaves against the Blade, and a shockwave goes out
+// from the centre, 1 thick, 5 tiles a second, to 9 out, with gaps (one where each hand will be,
+// as the Discharge's); its way and gaps shown 1 s first. In a gap, or beyond 9, it passes you.
+const THRASH: BossAttackDef = {
+    name: "Thrash",
+    kind: "ground",
+    damage: THRASH_DAMAGE,
+    windup: 1,
+    cooldown: 0,
+    range: 999,
+    weight: 0,
+    phases: [],
+    ground: { spots: [], radius: 0 },
+    discharge: { from: GUARDIAN_EDGE, to: 9, speed: 5, width: 1, gaps: 4, gapWidth: 40 },
+    impact: { shake: 0.25 },
+    message: "The Guardian thrashes: into a gap of its shockwave, or beyond it!",
+};
+
+// The Guardian (OCELLUS_GUARDIAN_PROP): flying over the centre in phase 1, pinned there by the
+// Blade in phase 2, gone from phase 3 (the fight's in the Vault). As phase 2's threshold begins,
+// the Blade falls out of the sky (0.8 s in, over 0.7 s, from 14 tiles up) onto it, and it's
+// slammed down (14747, then 14746 held), the root fire round it (4281)
+const ARCHIVE_GUARDIAN: BossHazardActorDef = {
+    name: "The Archive Guardian",
+    prop: OCELLUS_GUARDIAN_PROP.id!,
+    eye: GUARDIAN_EYE,
+    phases: [
+        {
+            phase: 1,
+            state: "flying",
+            pose: "fly",
+            attacks: [
+                { attack: HYPER_BEAM.name, interval: 12, delay: 6 },
+                { attack: MUSHROOMS.name, interval: 12, delay: 12, pose: "special" },
+            ],
+        },
+        {
+            phase: 2,
+            state: "pinned",
+            pose: "ground",
+            attacks: [{ attack: VINES.name, interval: 10, delay: 4 }],
+        },
+    ],
+    pin: {
+        phase: 2,
+        fall: 0.8,
+        drop: 0.7,
+        height: 14,
+        pose: "land",
+        spotAnims: [OCELLUS_SPOTS.rootFire],
+        shake: 0.6,
+        message: "The Blade falls from the sky and pins the Guardian!",
+    },
+};
+
+// Phase 2's collapse (BossPhasesDef collapse): the Archive trembling, and a quadrant or straight
+// going every 15 s (from 8 s in), its real collapse and its warning (the floor's 3 s, a
+// straight's outer bands later), sooner as his hitpoints go: four of the eight, about half, by
+// the phase's end. The Guardian thrashes as each goes (its ring out as the piece falls).
+const ARCHIVE_COLLAPSE: BossCollapseDef = {
+    pieces: [...CORNERS.map((c) => `a_slice_${c}`), ...SEAMS.map((s) => `a_straight_${s}`)],
+    first: 10,
+    every: 16,
+    apart: 8,
+    most: 4,
+    attack: THRASH.name,
+    attackAt: 2,
+    shake: 0.08,
+    shakeEvery: 4,
+    message: "The Archive's falling apart!",
+};
+
 const ATTACKS: BossAttackDef[] = [
     EARTH,
     WATER,
@@ -1165,6 +1347,10 @@ const ATTACKS: BossAttackDef[] = [
     VOID_AUGMENTER,
     VOID_CHAINS,
     THE_BEAM,
+    HYPER_BEAM,
+    MUSHROOMS,
+    VINES,
+    THRASH,
 ];
 
 // The Anchor (MapDef.fight.ability): the Guthixian anchor thrown down where you stand, every 10 s,
@@ -1338,6 +1524,8 @@ export const OCELLUS_ENEMIES: EnemyDef[] = [
                 lean: { share: 0.45, max: 5, phone: 3.5 },
                 dark: [8, 4, 18],
             },
+            // The Archive Guardian's havoc in phases 1 and 2 (the design's 16.2)
+            hazardActor: ARCHIVE_GUARDIAN,
             // The Hooded Figure on the Heart (16672: his own model) becomes him as you come in
             intro: {
                 seconds: 5,
@@ -1376,7 +1564,8 @@ export const OCELLUS_ENEMIES: EnemyDef[] = [
                             walkSeq: OCELLUS_SEQS.keeperWalk,
                         },
                     },
-                    // He reaches into the Heart, and the Blade comes up out of it; the gates light
+                    // He reaches for the Blade, and it falls out of the sky onto the Guardian,
+                    // pinning it to the centre (ARCHIVE_GUARDIAN pin): he can't pull it out
                     {
                         until: 0.5,
                         status: "The Blade",
@@ -1393,9 +1582,12 @@ export const OCELLUS_ENEMIES: EnemyDef[] = [
                         // In the Archive, which has no islands: the gates are the Vault's, from
                         // phase 3
                         stands: OCELLUS_BLADE_ID,
+                        // Off the pinned Guardian (5 across), not beside the Blade in it
+                        standsBeside: GUARDIAN_EDGE + 1.5 + 0.3,
+                        collapse: ARCHIVE_COLLAPSE,
                         hands: [
                             { attack: "The Hand" },
-                            { attack: "The Hand", turn: 180, below: 0.63 },
+                            { attack: "The Hand", turn: 180, below: 0.58 },
                         ],
                     },
                     // The Sundering: the root arm grows, he takes up the Blade, and its first
@@ -1515,7 +1707,7 @@ export const OCELLUS_ENEMIES: EnemyDef[] = [
             fling: 3,
             shout: "It is mine!",
             spotAnim: OCELLUS_SPOTS.rootFire,
-            message: "The Blade refuses him!",
+            message: "He can't pull the Blade out of the Guardian!",
             seq: OCELLUS_SEQS.expend,
         },
     },

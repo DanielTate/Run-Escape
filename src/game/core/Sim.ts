@@ -220,6 +220,7 @@ import {
     BoltProcDef,
     BossAmbientDef,
     BossAttackDef,
+    BossCollapseDef,
     BossDef,
     BossPhasesDef,
     BulletPatternDef,
@@ -351,6 +352,7 @@ import {
     GroundFire,
     GroundHazard,
     GroundPool,
+    HazardActor,
     Lair,
     LairPillar,
     LeftLight,
@@ -385,6 +387,7 @@ import {
     EFFECT_ICE,
     EFFECT_SLOW,
     TYPE_FRAGILE,
+    TYPE_PILLAR,
 } from "./floorLayout";
 import { fm } from "./fmath";
 import { gazeOccluders, hiddenFrom } from "./gazeSight";
@@ -488,6 +491,14 @@ const OBLITERATE_SHAKE = 0.5;
 const LIFT_SECONDS = 0.6;
 // A charge's boss (EnemyDef.charge) thrown off it, over these seconds
 const CHARGE_FLING_SECONDS = 0.6;
+// A hazard actor's beam fired, its pose goes back to its phase's this long after (ticks)
+const HAZARD_POSE_BACK_TICKS = 40;
+// A person's reaction (s), and the Archivist's pace (tiles a second), for what a collapse leaves
+// time to walk off (BossCollapseDef)
+const COLLAPSE_REACT = 0.25;
+const COLLAPSE_PACE = 4;
+// The camera's shake as a piece of a collapse begins to go
+const COLLAPSE_SHAKE = 0.3;
 const RIM_CHANCE = 1.2;
 // How far back a ground attack's trail can reach (GroundPatternDef spots "trail"): each hero's
 // last this many seconds of where they stood are kept
@@ -2020,7 +2031,13 @@ export class Sim {
     // moves (moveToPlace)
     placeIndex = 0;
     // The poses the map's props that act are in (MapPropDef poses), by id, and when each was set
-    propPoses = new Map<string, { pose: string; tick: number }>();
+    // yaw: turned that way (the Guardian to whom it focuses on), rather than as the prop says
+    propPoses = new Map<string, { pose: string; tick: number; yaw?: number }>();
+    // A boss's hazard actor (BossHazardActorDef: Ocellus's Archive Guardian), once its boss is up
+    hazardActor?: HazardActor;
+    // Its beams that hit its boss, and the pieces its places' collapses took (for the bots' counts)
+    beamsOnBoss = 0;
+    collapses = 0;
     // A boss's hands turning (BossAttackDef.hand), and its discharges' rings going out
     // (BossAttackDef.discharge)
     hands: BossHand[] = [];
@@ -2040,6 +2057,8 @@ export class Sim {
     // bots' counts and the tests: heroes through gates, bolts through rifts, charges full,
     // islands devoured
     private readonly floorGroups = new Map<string, Set<number>>();
+    // Whether the map has props that act (MapPropDef poses): a boss's hazard actor's looked for
+    private readonly actsProps: boolean;
     private chargesStood = false;
     portalsTaken = 0;
     boltsThroughRifts = 0;
@@ -2488,6 +2507,7 @@ export class Sim {
         this.enemyHash = new SpatialHash(2, this.grid);
         this.pileHash = new SpatialHash(PILE_RADIUS, this.grid);
         this.map = getMap(options.mapId ?? "lumbridge");
+        this.actsProps = this.map.props?.some((prop) => prop.poses) ?? false;
         this.gauntlet = cleanGauntletFight(this.map.fight ? options.gauntlet : undefined);
         this.secondWindLeft = this.blessed("second_wind");
         const ability = this.map.fight?.ability;
@@ -4330,6 +4350,7 @@ export class Sim {
             this.stepCharges();
         }
         this.stepEnemyProjectiles();
+        this.stepHazardActor();
         this.stepBossFight();
         this.stepGoldenSheep();
         this.stepFloor();
@@ -6714,13 +6735,444 @@ export class Sim {
     }
 
     // A prop that acts (MapPropDef poses) into one of its poses, from now; false if it hasn't it
-    setPropPose(id: string, pose: string): boolean {
+    // from: so many ticks into it (a long animation's middle); yaw: turned that way
+    setPropPose(id: string, pose: string, from = 0, yaw?: number): boolean {
         const prop = this.map.props?.find((p) => p.id === id);
         if (!prop?.poses?.[pose]) {
             return false;
         }
-        this.propPoses.set(id, { pose, tick: this.tick });
+        const was = this.propPoses.get(id);
+        this.propPoses.set(id, {
+            pose,
+            tick: this.tick - from,
+            ...((yaw ?? was?.yaw) !== undefined && { yaw: yaw ?? was?.yaw }),
+        });
         return true;
+    }
+
+    // ---- A boss's hazard actor (BossHazardActorDef: Ocellus's Archive Guardian) ----
+
+    // Its clocks, its beam, and the Blade falling onto it, once its boss is up: where its boss's
+    // phase has it, and only while the fight's in its prop's place
+    private stepHazardActor(): void {
+        let actor = this.hazardActor;
+        if (!actor) {
+            if (!this.actsProps) {
+                return;
+            }
+            const boss = this.enemies.find(
+                (e) => e.boss && !e.dead && e.def.boss?.hazardActor && e.bossState?.phase,
+            );
+            if (!boss) {
+                return;
+            }
+            const def = boss.def.boss!.hazardActor!;
+            const prop = this.map.props?.find((p) => p.id === def.prop);
+            const at = prop ?? this.arenaMiddle;
+            actor = this.hazardActor = {
+                def,
+                bossUid: boss.uid,
+                x: at.x,
+                y: at.y,
+                state: "flying",
+                phase: -1,
+                next: [],
+                yaw: prop?.yaw ?? 0,
+            };
+        }
+        if (actor.state === "gone") {
+            return;
+        }
+        const boss = this.enemies.find((e) => e.uid === actor.bossUid);
+        const phase = boss?.bossState?.phase;
+        if (!boss || boss.dead || !phase) {
+            this.hazardActorGone(actor);
+            return;
+        }
+        const def = actor.def;
+        if (phase.index !== actor.phase) {
+            this.hazardActorPhase(actor, boss, phase);
+            if ((actor.state as HazardActor["state"]) === "gone") {
+                return;
+            }
+        }
+        this.stepHazardPin(actor, boss);
+        // Only where its prop is (ArenaFeatures.places)
+        const prop = this.map.props?.find((p) => p.id === def.prop);
+        if (prop?.place !== undefined && this.place && this.place.id !== prop.place) {
+            return;
+        }
+        if (actor.focus) {
+            this.stepHazardFocus(actor, boss, actor.focus);
+        }
+        // Back to its phase's pose once its beam's done
+        const now = def.phases.find((p) => p.phase === phase.index + 1);
+        if (actor.beam && now && this.tick === actor.beam.firedTick + HAZARD_POSE_BACK_TICKS) {
+            this.setPropPose(def.prop, now.pose, 0, actor.yaw);
+        }
+        // Its clocks stand still while its boss kneels or is stunned, or it's still being pinned
+        const held =
+            actor.quiet ||
+            this.intro !== undefined ||
+            phase.pauseEnd !== undefined ||
+            phase.stage !== "hp" ||
+            this.isStunned(boss) ||
+            (actor.pin !== undefined && !actor.pin.landed);
+        if (held || !now) {
+            for (let i = 0; i < actor.next.length; i++) {
+                actor.next[i]++;
+            }
+            return;
+        }
+        now.attacks.forEach((ambient, i) => {
+            if (this.tick < actor.next[i] || this.runOver) {
+                return;
+            }
+            actor.next[i] = this.tick + secondsToTicks(ambient.interval);
+            const attack = boss.def.boss!.attacks.find((a) => a.name === ambient.attack);
+            // A beam while it's focusing already: a moment later
+            if (!attack || (attack.beam && actor.focus)) {
+                actor.next[i] = this.tick + TICKS_PER_SECOND;
+                return;
+            }
+            if (ambient.pose !== undefined) {
+                this.setPropPose(def.prop, ambient.pose, 0, actor.yaw);
+            }
+            this.startHazardAttack(actor, boss, attack);
+        });
+    }
+
+    // Into its boss's next phase: its clocks from that phase's start (after its threshold), the
+    // Blade falling onto it if that's this phase's, or gone if it's in none of them
+    private hazardActorPhase(actor: HazardActor, boss: Enemy, phase: BossPhase): void {
+        const def = actor.def;
+        actor.phase = phase.index;
+        // What it was focusing on is lost, its held strip with it
+        actor.focus = undefined;
+        if (this.hazards.some((h) => h.attack.beam)) {
+            this.hazards = this.hazards.filter((h) => !h.attack.beam);
+        }
+        const now = def.phases.find((p) => p.phase === phase.index + 1);
+        if (!now) {
+            this.hazardActorGone(actor);
+            return;
+        }
+        const from = phase.pauseEnd ?? this.tick;
+        actor.next = now.attacks.map((a) => from + secondsToTicks(a.delay ?? 0));
+        const pin = def.pin;
+        if (pin && pin.phase === phase.index + 1 && phase.pauseEnd !== undefined) {
+            const fallTick = this.tick + secondsToTicks(pin.fall);
+            const landTick = fallTick + secondsToTicks(pin.drop);
+            actor.pin = { fallTick, landTick, landed: false };
+            // What stands for its boss (the Blade) falls out of the sky onto it, rather than
+            // coming up out of the floor
+            const stood = this.enemies.find((e) => e.chargeOf === boss && !e.dead);
+            if (stood) {
+                stood.dropIn = { startTick: fallTick, endTick: landTick, height: pin.height };
+                const spawn = stood.def.spawnSpotAnim;
+                this.effects = this.effects.filter(
+                    (e) =>
+                        !(
+                            e.spotAnim === spawn &&
+                            e.startTick === this.tick &&
+                            e.x === stood.x &&
+                            e.y === stood.y
+                        ),
+                );
+            }
+            return;
+        }
+        actor.state = now.state;
+        this.setPropPose(def.prop, now.pose, 0, actor.yaw);
+    }
+
+    private hazardActorGone(actor: HazardActor): void {
+        actor.state = "gone";
+        actor.focus = undefined;
+        actor.next = [];
+    }
+
+    // The Blade falling onto it (BossHazardActorDef.pin): slammed to the ground as it lands
+    private stepHazardPin(actor: HazardActor, boss: Enemy): void {
+        const pin = actor.pin;
+        const def = actor.def.pin;
+        if (!pin || !def || pin.landed || this.tick < pin.landTick) {
+            return;
+        }
+        pin.landed = true;
+        actor.state = "pinned";
+        actor.focus = undefined;
+        this.setPropPose(actor.def.prop, def.pose, 0, actor.yaw);
+        for (const spotAnim of def.spotAnims ?? []) {
+            this.addEffect(spotAnim, actor.x, actor.y, 0, STOOD_SPOT_TICKS);
+        }
+        if (def.shake !== undefined) {
+            this.emit({ type: "bossImpact", x: actor.x, y: actor.y, shake: def.shake });
+        }
+        if (def.message) {
+            this.emit({ type: "notice", message: def.message });
+        }
+        const stood = this.enemies.find((e) => e.chargeOf === boss && !e.dead);
+        if (stood) {
+            stood.dropIn = undefined;
+        }
+    }
+
+    // One of its attacks, from where it is: a beam to focus, a ring to go out from the arena's
+    // middle after its windup (shown till then), or marks on the ground, each its boss's
+    private startHazardAttack(actor: HazardActor, boss: Enemy, attack: BossAttackDef): void {
+        const target = this.nearestHero(actor.x, actor.y).player;
+        const beam = attack.beam;
+        if (beam) {
+            const to = this.aimFrom(actor, target);
+            actor.yaw = yawFromVector(to.dirX, to.dirY);
+            actor.focus = {
+                attack,
+                startTick: this.tick,
+                lockTick: this.tick + secondsToTicks(beam.lock),
+                fireTick: this.tick + secondsToTicks(beam.lock + beam.hold),
+                dirX: to.dirX,
+                dirY: to.dirY,
+                length: this.beamLength(actor, to.dirX, to.dirY, beam),
+            };
+            if (beam.pose !== undefined) {
+                this.setPropPose(actor.def.prop, beam.pose, beam.charge?.from ?? 0, actor.yaw);
+            }
+            const charge = beam.charge;
+            if (charge) {
+                const effect = this.addEffect(
+                    charge.spotAnim,
+                    actor.x,
+                    actor.y,
+                    0,
+                    charge.to - charge.from,
+                );
+                if (effect) {
+                    effect.startTick -= charge.from;
+                    effect.yaw = actor.yaw;
+                }
+            }
+            if (beam.message) {
+                this.emit({ type: "notice", message: beam.message });
+            }
+            this.emit({
+                type: "bossAttack",
+                enemyId: boss.def.id,
+                sound: attack.windupSound ?? -1,
+                x: actor.x,
+                y: actor.y,
+            });
+            return;
+        }
+        const discharge = attack.discharge;
+        if (discharge) {
+            const at = this.arenaMiddle;
+            const startTick = this.tick + secondsToTicks(attack.windup);
+            this.discharges.push({
+                enemyUid: boss.uid,
+                attack,
+                x: at.x,
+                y: at.y,
+                gaps: this.dischargeGaps(boss, attack, startTick),
+                warnTick: this.tick,
+                startTick,
+                endTick:
+                    startTick +
+                    Math.ceil(
+                        ((discharge.to - discharge.from) / discharge.speed) * TICKS_PER_SECOND,
+                    ),
+                hit: [],
+            });
+        } else if (attack.ground) {
+            this.markGround(boss, attack, this.tick + secondsToTicks(attack.windup), actor);
+        }
+        if (attack.message) {
+            this.emit({ type: "notice", message: attack.message });
+        }
+        this.emit({
+            type: "bossAttack",
+            enemyId: boss.def.id,
+            sound: attack.windupSound ?? -1,
+            x: actor.x,
+            y: actor.y,
+        });
+    }
+
+    // One of its attacks begun now, by name (its boss's), as something else calls for it (the
+    // collapse's Thrash): false if it can't (gone, or no such attack)
+    hazardActorAttack(name: string): boolean {
+        const actor = this.hazardActor;
+        const boss = actor && this.enemies.find((e) => e.uid === actor.bossUid && !e.dead);
+        const attack = boss?.def.boss?.attacks.find((a) => a.name === name);
+        if (!actor || actor.state === "gone" || actor.quiet || !boss || !attack) {
+            return false;
+        }
+        this.startHazardAttack(actor, boss, attack);
+        return true;
+    }
+
+    // Which way from it to a player, as a unit step (south when they're right on it)
+    private aimFrom(at: { x: number; y: number }, to: { x: number; y: number }) {
+        const dx = to.x - at.x;
+        const dy = to.y - at.y;
+        const length = fm.hypot(dx, dy);
+        return length < 0.01 ? { dirX: 0, dirY: -1 } : { dirX: dx / length, dirY: dy / length };
+    }
+
+    // How far its beam reaches from it along a way: to its reach or the floor's edge, or the
+    // first pillar (GroundPatternDef spokes' spokeLength), and not out over floor that's gone for
+    // good (the Archive's bridge)
+    beamLength(
+        at: { x: number; y: number },
+        dirX: number,
+        dirY: number,
+        beam: NonNullable<BossAttackDef["beam"]>,
+    ): number {
+        const most = this.spokeLength(at.x, at.y, dirX, dirY, beam.reach);
+        const floor = this.floor;
+        if (!floor) {
+            return most;
+        }
+        for (let d = beam.from; d <= most; d += SPOKE_STEP) {
+            const i = floor.index(Math.floor(at.x + dirX * d), Math.floor(at.y + dirY * d));
+            if (i >= 0 && floor.lost[i]) {
+                return Math.max(beam.from, d - SPOKE_STEP);
+            }
+        }
+        return most;
+    }
+
+    // Focusing: following the player till it locks, its strip shown from then, firing as it lands
+    private stepHazardFocus(
+        actor: HazardActor,
+        boss: Enemy,
+        focus: NonNullable<HazardActor["focus"]>,
+    ): void {
+        const beam = focus.attack.beam!;
+        if (this.tick < focus.lockTick) {
+            const target = this.nearestHero(actor.x, actor.y).player;
+            const to = this.aimFrom(actor, target);
+            focus.dirX = to.dirX;
+            focus.dirY = to.dirY;
+            focus.length = this.beamLength(actor, to.dirX, to.dirY, beam);
+            actor.yaw = yawFromVector(to.dirX, to.dirY);
+            const posed = this.propPoses.get(actor.def.prop);
+            if (posed) {
+                posed.yaw = actor.yaw;
+            }
+            return;
+        }
+        if (this.tick === focus.lockTick) {
+            // Held still: its strip, from its start out, landing as it fires
+            this.hazards.push({
+                uid: this.nextUid++,
+                enemyUid: boss.uid,
+                enemyId: boss.def.id,
+                attack: focus.attack,
+                x: actor.x + focus.dirX * beam.from,
+                y: actor.y + focus.dirY * beam.from,
+                radius: beam.width / 2,
+                damage: this.getBossDamage(boss, focus.attack),
+                startTick: this.tick,
+                landTick: focus.fireTick,
+                endTick: focus.fireTick,
+                armed: false,
+                fuseTick: -1,
+                grabEnd: 0,
+                hit: [],
+                lingerEnd: -1,
+                nextHurt: -1,
+                strip: {
+                    dirX: focus.dirX,
+                    dirY: focus.dirY,
+                    length: Math.max(0, focus.length - beam.from),
+                },
+            });
+            return;
+        }
+        if (this.tick < focus.fireTick) {
+            return;
+        }
+        actor.focus = undefined;
+        this.fireBeam(actor, boss, focus);
+    }
+
+    // It fires: stopped by its boss in its way (hit, and his guard down), the tiles it crosses
+    // cracking to fall, where it ends thrown up. Its strip (stepHazards) lands this tick, cut
+    // where it stops.
+    private fireBeam(
+        actor: HazardActor,
+        boss: Enemy,
+        focus: NonNullable<HazardActor["focus"]>,
+    ): void {
+        const beam = focus.attack.beam!;
+        const { dirX, dirY } = focus;
+        let length = focus.length;
+        let hitBoss = false;
+        const along = (boss.x - actor.x) * dirX + (boss.y - actor.y) * dirY;
+        const side = Math.abs((boss.x - actor.x) * -dirY + (boss.y - actor.y) * dirX);
+        const reach = beam.width / 2 + boss.radius;
+        if (beam.boss && along >= beam.from && side < reach) {
+            const into = along - Math.sqrt(Math.max(0, reach * reach - side * side));
+            if (into < length) {
+                length = Math.max(beam.from, into);
+                hitBoss = !boss.dead && !this.isStunned(boss);
+            }
+        }
+        const strip = this.hazards.find(
+            (h) => h.attack === focus.attack && h.landTick === this.tick && h.strip,
+        );
+        if (strip?.strip) {
+            strip.strip.length = Math.max(0, length - beam.from);
+        }
+        if (hitBoss && beam.boss) {
+            const source = this.damageSource;
+            this.damageSource = "other";
+            this.damageEnemy(
+                boss,
+                Math.round(boss.maxHp * beam.boss.share),
+                0,
+                actor.x,
+                actor.y,
+                0,
+            );
+            this.damageSource = source;
+            this.dropGuard(boss, beam.boss.open, false, focus.attack.name);
+            this.beamsOnBoss++;
+        }
+        // The tiles it crosses crack, to fall on the floor's warning
+        const floor = this.floor;
+        if (floor) {
+            let last = -1;
+            const half = beam.width / 2;
+            for (let d = beam.from; d <= length; d += SPOKE_STEP) {
+                const tileX = Math.floor(actor.x + dirX * d);
+                const tileY = Math.floor(actor.y + dirY * d);
+                const i = floor.index(tileX, tileY);
+                if (i < 0 || i === last) {
+                    continue;
+                }
+                last = i;
+                const across = (tileX + 0.5 - actor.x) * -dirY + (tileY + 0.5 - actor.y) * dirX;
+                if (Math.abs(across) <= half) {
+                    this.floorAct({ kind: "dropUnder" }, { x: tileX + 0.5, y: tileY + 0.5 });
+                }
+            }
+        }
+        actor.beam = { dirX, dirY, from: beam.from, length, firedTick: this.tick, boss: hitBoss };
+        const endX = actor.x + dirX * length;
+        const endY = actor.y + dirY * length;
+        if (focus.attack.impactSpotAnim !== undefined) {
+            this.addEffect(focus.attack.impactSpotAnim, endX, endY, 0, 40);
+        }
+        this.showImpact(focus.attack.impact, endX, endY);
+        this.emit({
+            type: "bossAttack",
+            enemyId: boss.def.id,
+            sound: focus.attack.sound ?? -1,
+            x: actor.x,
+            y: actor.y,
+        });
     }
 
     // The square a boss's fight goes by: the map's if it names one, or all of it
@@ -14158,6 +14610,9 @@ export class Sim {
         this.hands = [];
         this.discharges = [];
         this.fragments = [];
+        if (this.hazardActor) {
+            this.hazardActor.focus = undefined;
+        }
         this.portals = this.portals.filter((portal) => portal.kind === "gate");
         const current = this.hero;
         for (const hero of this.heroes) {
@@ -14336,6 +14791,16 @@ export class Sim {
                 case "tile":
                     add(Math.floor(player.x) + 0.5, Math.floor(player.y) + 0.5);
                     break;
+                case "middle": {
+                    const square =
+                        spots.square !== undefined
+                            ? { half: spots.square / 2, start: this.tick, land: landTick }
+                            : undefined;
+                    for (const spot of this.marksRound(spots, ground.radius)) {
+                        add(spot.x, spot.y, square);
+                    }
+                    break;
+                }
                 case "rule":
                     // Where the map's rule has laid its stuff near them (roots erupting)
                     for (const spot of this.rule?.pickSpots(
@@ -14486,6 +14951,48 @@ export class Sim {
                 }
             }
         }
+    }
+
+    // Marks round the place's middle (GroundPatternDef spots' middle): count to most, near to far
+    // out, each on a tile's middle on standing floor, clear of each other (by their size); the
+    // first beside the nearest player when they're within reach of it
+    private marksRound(
+        spots: Extract<GroundPatternDef["spots"][number], { shape: "middle" }>,
+        radius: number,
+    ): { x: number; y: number }[] {
+        const middle = this.arenaMiddle;
+        const floor = this.floor;
+        const size = spots.square ?? radius * 2;
+        const count = spots.count + this.rng.int(spots.most - spots.count + 1);
+        const placed: { x: number; y: number }[] = [];
+        const player = this.nearestHero(middle.x, middle.y).player;
+        const near = fm.hypot(player.x - middle.x, player.y - middle.y);
+        const holds = (x: number, y: number) => {
+            const i = floor ? floor.index(Math.floor(x), Math.floor(y)) : 0;
+            return !floor || floor.isStanding(i);
+        };
+        for (let k = 0; k < count; k++) {
+            for (let attempt = 0; attempt < SCATTER_ATTEMPTS; attempt++) {
+                let angle = this.rng.range(0, Math.PI * 2);
+                let distance = this.rng.range(spots.near, spots.far);
+                // The first on the nearest player's side, at their distance, when they're close
+                if (k === 0 && attempt < SCATTER_ATTEMPTS / 2 && near <= spots.far + size / 2) {
+                    angle = fm.atan2(player.y - middle.y, player.x - middle.x);
+                    angle += this.rng.range(-0.3, 0.3);
+                    distance = Math.max(spots.near, Math.min(spots.far, near));
+                }
+                const x = Math.floor(middle.x + fm.cos(angle) * distance) + 0.5;
+                const y = Math.floor(middle.y + fm.sin(angle) * distance) + 0.5;
+                if (
+                    holds(x, y) &&
+                    placed.every((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) >= size)
+                ) {
+                    placed.push({ x, y });
+                    break;
+                }
+            }
+        }
+        return placed;
     }
 
     // How far a spoke runs out from a point the way it says (GroundPatternDef spokes): to the last
@@ -14895,6 +15402,7 @@ export class Sim {
         }
         if (phase.stage === "hp") {
             this.stepHandsDue(boss, phase);
+            this.stepCollapse(boss, phase);
             this.stepDevour(boss, phase);
             this.stepVoidRings(boss, phase);
             this.stepLift(boss);
@@ -19476,7 +19984,7 @@ export class Sim {
                 let uy = near.y - stood.y;
                 const length = fm.hypot(ux, uy);
                 [ux, uy] = length < 0.01 ? [0, 1] : [ux / length, uy / length];
-                const beside = stood.radius + boss.radius + 0.4;
+                const beside = phase.standsBeside ?? stood.radius + boss.radius + 0.4;
                 boss.x = boss.prevX = stood.x + ux * beside;
                 boss.y = boss.prevY = stood.y + uy * beside;
                 boss.yaw = yawFromVector(-ux, -uy);
@@ -19601,7 +20109,8 @@ export class Sim {
             }
             ux /= length;
             uy /= length;
-            const beside = enemy.radius + boss.radius + 0.2;
+            const kept = state.phase && boss.def.boss?.phases?.phases[state.phase.index];
+            const beside = kept?.standsBeside ?? enemy.radius + boss.radius + 0.2;
             const fromX = enemy.x + ux * beside;
             const fromY = enemy.y + uy * beside;
             let toX = fromX;
@@ -19829,7 +20338,7 @@ export class Sim {
     // How far out a discharge's ring is at tick
     dischargeRadius(discharge: BossDischarge, tick = this.tick): number {
         const def = discharge.attack.discharge!;
-        return def.from + (def.speed * (tick - discharge.startTick)) / TICKS_PER_SECOND;
+        return def.from + (def.speed * Math.max(0, tick - discharge.startTick)) / TICKS_PER_SECOND;
     }
 
     // Whether a circle radius round x, y is wholly in one of a discharge's gaps
@@ -19864,7 +20373,8 @@ export class Sim {
         this.discharges = this.discharges.filter((discharge) => discharge.endTick > this.tick);
         for (const discharge of this.discharges) {
             const boss = this.enemies.find((e) => e.uid === discharge.enemyUid);
-            if (!boss || boss.dead) {
+            // Still only shown (a hazard actor's, warnTick)
+            if (!boss || boss.dead || this.tick < discharge.startTick) {
                 continue;
             }
             const def = discharge.attack.discharge!;
@@ -21262,6 +21772,188 @@ export class Sim {
     }
 
     // A phase's islands (BossPhasesDef devours): a hero on one too long, it starts to go
+    // Its place falling apart (BossPhasesDef collapse): the room trembling, and a piece of its floor
+    // going every so often, sooner as his hitpoints go, never while he kneels
+    private stepCollapse(boss: Enemy, phase: BossPhase): void {
+        const def = boss.def.boss?.phases?.phases[phase.index]?.collapse;
+        if (!def || !this.floor || phase.pauseEnd !== undefined || this.intro) {
+            return;
+        }
+        const tick = this.tick;
+        const middle = this.arenaMiddle;
+        phase.collapsed ??= 0;
+        phase.collapseNext ??= tick + secondsToTicks(def.first);
+        phase.shakeNext ??= tick + secondsToTicks(def.shakeEvery ?? 0);
+        if (def.shake !== undefined && def.shakeEvery !== undefined && tick >= phase.shakeNext) {
+            phase.shakeNext = tick + secondsToTicks(def.shakeEvery);
+            this.emit({ type: "bossImpact", x: middle.x, y: middle.y, shake: def.shake });
+        }
+        if (phase.collapseAttack !== undefined && tick >= phase.collapseAttack) {
+            phase.collapseAttack = undefined;
+            if (def.attack) {
+                this.hazardActorAttack(def.attack);
+            }
+        }
+        if (phase.collapsed >= def.most) {
+            return;
+        }
+        // As much of its pieces gone as of the phase's hitpoints, half a piece ahead
+        const phases = boss.def.boss!.phases!.phases;
+        const top = phase.index > 0 ? (phases[phase.index - 1].until ?? 1) : 1;
+        const bottom = phases[phase.index].until ?? 0;
+        const share = top > bottom ? (top - boss.hp / boss.maxHp) / (top - bottom) : 0;
+        const due = Math.floor(share * def.most + 0.5);
+        const soon =
+            phase.collapsed < due &&
+            tick >= (phase.collapseLast ?? -Infinity) + secondsToTicks(def.apart);
+        if (tick < phase.collapseNext && !soon) {
+            return;
+        }
+        const piece = this.collapsePick(boss, def);
+        if (!piece) {
+            // Nothing that can go now: a moment later
+            phase.collapseNext = tick + TICKS_PER_SECOND;
+            return;
+        }
+        for (const action of piece.fall) {
+            this.floorAct(action);
+        }
+        if (piece.cut.length > 0) {
+            this.floor.doom(piece.cut, tick, tick + secondsToTicks(this.floor.def.drop.warn), true);
+        }
+        if (def.message && phase.collapsed === 0) {
+            this.emit({ type: "notice", message: def.message });
+        }
+        phase.collapsed++;
+        phase.collapseLast = tick;
+        phase.collapseNext = tick + secondsToTicks(def.every);
+        phase.collapseAttack = def.attack ? tick + secondsToTicks(def.attackAt ?? 0) : undefined;
+        this.collapses++;
+        this.emit({ type: "bossImpact", x: middle.x, y: middle.y, shake: COLLAPSE_SHAKE });
+    }
+
+    // Which of a collapse's pieces goes next (BossCollapseDef), with the floor its fall would leave
+    // cut off from the place's middle (to go with it): never one that cuts the nearest player off,
+    // nor one they couldn't walk off in its warning with a reaction to spare; of the rest, the one
+    // they're on, then the one their boss is over, then the nearest them
+    collapsePick(
+        boss: Enemy,
+        def: BossCollapseDef,
+    ): { group: string; fall: FloorActionDef[]; cut: number[] } | undefined {
+        const floor = this.floor;
+        if (!floor) {
+            return undefined;
+        }
+        const layout = floor.layout;
+        const middle = this.arenaMiddle;
+        const seed = floor.index(Math.floor(middle.x), Math.floor(middle.y));
+        const place = this.place?.group ? this.floorGroup(this.place.group) : undefined;
+        // There for good: floor, not a pillar, not lost (a tile that's fallen to come back counts)
+        const present = (i: number) =>
+            i >= 0 && layout.mask[i] === 1 && !floor.lost[i] && layout.type[i] !== TYPE_PILLAR;
+        const player = this.nearestHero(middle.x, middle.y).player;
+        const at = floor.index(Math.floor(player.x), Math.floor(player.y));
+        const bossAt = floor.index(Math.floor(boss.x), Math.floor(boss.y));
+        const warn = floor.def.drop.warn;
+        let best: { group: string; fall: FloorActionDef[]; cut: number[] } | undefined;
+        let bestScore = Infinity;
+        for (const name of def.pieces) {
+            const piece = floor.def.pieces?.find((p) => p.group === name);
+            if (!piece?.fall) {
+                continue;
+            }
+            const tiles = new Set<number>();
+            for (const action of piece.fall) {
+                if (action.kind === "drop") {
+                    for (const i of this.floorGroup(action.group)) {
+                        if (present(i)) {
+                            tiles.add(i);
+                        }
+                    }
+                }
+            }
+            if (tiles.size === 0 || tiles.has(seed)) {
+                continue;
+            }
+            const reached = this.floodFloor(
+                seed,
+                (i) => present(i) && !tiles.has(i) && (!place || place.has(i)),
+            );
+            const cut: number[] = [];
+            for (const i of place ?? []) {
+                if (present(i) && !tiles.has(i) && reached[i] === 0) {
+                    cut.push(i);
+                }
+            }
+            if (at >= 0 && present(at) && !tiles.has(at) && reached[at] === 0) {
+                continue;
+            }
+            const on = tiles.has(at);
+            if (on) {
+                // To the nearest floor that stays, as the crow flies, a reaction first
+                let away = Infinity;
+                for (const i of place ?? []) {
+                    if (reached[i] === 1) {
+                        const tile = floor.tileOf(i);
+                        away = Math.min(
+                            away,
+                            fm.hypot(tile.x + 0.5 - player.x, tile.y + 0.5 - player.y),
+                        );
+                    }
+                }
+                if (COLLAPSE_REACT + away / COLLAPSE_PACE > warn - COLLAPSE_REACT) {
+                    continue;
+                }
+            }
+            const centre = this.groupMiddle(name);
+            const score =
+                (on ? 0 : tiles.has(bossAt) ? 1 : 2) +
+                fm.hypot(centre.x - player.x, centre.y - player.y) / 40 +
+                this.rng.range(0, 0.2);
+            if (score < bestScore) {
+                bestScore = score;
+                best = { group: name, fall: piece.fall, cut };
+            }
+        }
+        return best;
+    }
+
+    // The floor's tiles reached from seed (4-way) through those open says, marked 1 (by index)
+    private floodFloor(seed: number, open: (i: number) => boolean): Uint8Array {
+        const floor = this.floor!;
+        const count = floor.layout.mask.length;
+        const reached = new Uint8Array(count);
+        if (!open(seed)) {
+            return reached;
+        }
+        const sizeX = floor.sizeX;
+        const queue = new Int32Array(count);
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = seed;
+        reached[seed] = 1;
+        while (head < tail) {
+            const i = queue[head++];
+            const x = i % sizeX;
+            for (let k = 0; k < 4; k++) {
+                const j = k === 0 ? i - 1 : k === 1 ? i + 1 : k === 2 ? i - sizeX : i + sizeX;
+                if (
+                    j < 0 ||
+                    j >= count ||
+                    (k === 0 && x === 0) ||
+                    (k === 1 && x === sizeX - 1) ||
+                    reached[j] === 1 ||
+                    !open(j)
+                ) {
+                    continue;
+                }
+                reached[j] = 1;
+                queue[tail++] = j;
+            }
+        }
+        return reached;
+    }
+
     private stepDevour(boss: Enemy, phase: BossPhase): void {
         const devours = boss.def.boss!.phases!.phases[phase.index].devours;
         const floor = this.floor;

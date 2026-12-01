@@ -2302,6 +2302,9 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
                       `${sim.stonesShattered} stone tiles shattered, ${sim.beamHealed} siphoned ` +
                       `(${sim.beamBlocked} s stood in), ${sim.ringsTaken} rings taken, ` +
                       `${sim.ringsBack} back, ${sim.dragDowns} drag-downs` +
+                      (sim.map.props?.some((prop) => prop.poses)
+                          ? `, ${sim.beamsOnBoss} beams on him, ${sim.collapses} pieces collapsed`
+                          : "") +
                       (sim.artefacts.length > 0
                           ? `, artefacts ${
                                 sim.artefacts

@@ -1484,6 +1484,22 @@ function ocellusDanger(
             return true;
         }
     }
+    // The Guardian focusing on you (its Hyper Beam): off its line as it follows, so it locks
+    // where you can step from, or behind a pillar that stops it
+    const focus = sim.hazardActor?.focus;
+    if (focus) {
+        const actor = sim.hazardActor!;
+        const beam = focus.attack.beam!;
+        const along = (x - actor.x) * focus.dirX + (y - actor.y) * focus.dirY;
+        const side = Math.abs((x - actor.x) * -focus.dirY + (y - actor.y) * focus.dirX);
+        if (
+            along > beam.from - radius &&
+            along < focus.length + radius &&
+            side < beam.width / 2 + radius + margin
+        ) {
+            return true;
+        }
+    }
     const windup = boss.bossState?.windup;
     if (windup?.attack.kind === "blast") {
         const reach = (windup.attack.radius ?? 1) + radius + margin;
@@ -1531,7 +1547,14 @@ function ocellusDanger(
             continue;
         }
         const live = hazard.landTick >= sim.tick || hazard.lingerEnd > sim.tick;
-        if (live && Math.hypot(x - hazard.x, y - hazard.y) < hazard.radius + radius + margin) {
+        const half = hazard.half;
+        if (
+            live &&
+            (half !== undefined
+                ? Math.abs(x - hazard.x) < half + radius + margin &&
+                  Math.abs(y - hazard.y) < half + radius + margin
+                : Math.hypot(x - hazard.x, y - hazard.y) < hazard.radius + radius + margin)
+        ) {
             return true;
         }
     }
@@ -1581,6 +1604,88 @@ function walkHolds(sim: Sim, x: number, y: number): boolean {
     }
     return true;
 }
+
+// On a line (the Guardian's beam, focusing on you or held; one of his spokes): straight off it
+// sideways, on the side you're already on (a person doesn't dither from side to side), or the
+// other if that's blocked; undefined if neither way's clear
+function lineDodge(sim: Sim, boss: Enemy): Point | undefined {
+    const player = sim.player;
+    let line: { x: number; y: number; dirX: number; dirY: number; key: number } | undefined;
+    const focus = sim.hazardActor?.focus;
+    if (focus) {
+        const actor = sim.hazardActor!;
+        line = {
+            x: actor.x,
+            y: actor.y,
+            dirX: focus.dirX,
+            dirY: focus.dirY,
+            key: -focus.startTick,
+        };
+    }
+    for (const hazard of sim.hazards) {
+        const strip = hazard.strip;
+        if (!strip || hazard.endTick === -1 || hazard.landTick < sim.tick) {
+            continue;
+        }
+        const along = (player.x - hazard.x) * strip.dirX + (player.y - hazard.y) * strip.dirY;
+        const side = Math.abs(
+            (player.x - hazard.x) * -strip.dirY + (player.y - hazard.y) * strip.dirX,
+        );
+        if (!focus && along > -1 && along < strip.length + 1 && side < hazard.radius + 1) {
+            line = {
+                x: hazard.x,
+                y: hazard.y,
+                dirX: strip.dirX,
+                dirY: strip.dirY,
+                key: hazard.cast ?? hazard.uid,
+            };
+            break;
+        }
+    }
+    if (!line) {
+        return undefined;
+    }
+    const nx = -line.dirY;
+    const ny = line.dirX;
+    const off = (player.x - line.x) * nx + (player.y - line.y) * ny;
+    // How far a way sideways keeps to floor that holds, out of a hand's way and off him
+    const room = (s: number, most: number) => {
+        let d = 0;
+        for (let step = 0.6; step <= most; step += 0.6) {
+            const x = player.x + nx * s * step;
+            const y = player.y + ny * s * step;
+            if (
+                !floorHolds(sim, x, y) ||
+                handDanger(sim, x, y, 0.2) ||
+                Math.hypot(x - boss.x, y - boss.y) < boss.radius + player.radius + 0.2
+            ) {
+                break;
+            }
+            d = step;
+        }
+        return d;
+    };
+    // A side chosen once for the line, the roomier (the one you're on, as between), and kept while
+    // the line follows (it'd catch up the other way)
+    if (dodging?.key !== line.key) {
+        const lean = Math.abs(off) > 0.05 ? Math.sign(off) : 1;
+        const sign = room(lean, 2.4) + 0.3 >= room(-lean, 2.4) ? lean : -lean;
+        dodging = { key: line.key, sign };
+    }
+    const half = focus ? focus.attack.beam!.width / 2 : 0.8;
+    const clearOf = Math.abs(off) > half + player.radius + 0.15;
+    if (room(dodging.sign, 0.6) > 0) {
+        return { x: nx * dodging.sign, y: ny * dodging.sign };
+    }
+    // Blocked: clear already, stay; or the other way, kept from now
+    if (clearOf) {
+        return { x: 0, y: 0 };
+    }
+    dodging.sign = -dodging.sign;
+    return room(dodging.sign, 0.6) > 0 ? { x: nx * dodging.sign, y: ny * dodging.sign } : undefined;
+}
+// The line being dodged, and to which side (lineDodge)
+let dodging: { key: number; sign: number } | undefined;
 
 // Ocellus's Unleash takes the quadrant you stand on as it begins (BossAttackDef.unleash), so
 // while he may still cast one a person stands where they'd least mind losing: a quadrant whose
@@ -2006,6 +2111,21 @@ export function anchorFightMove(sim: Sim, boss: Enemy, gates = true): Point | un
     );
     if (blade) {
         return blade;
+    }
+    // On a line that's about to land (the Guardian's beam focusing or held, his spokes): off it
+    // first, onto floor that holds, rather than down it to get off a tile that's going
+    const lined =
+        sim.hazardActor?.focus !== undefined ||
+        sim.hazards.some((h) => h.strip && h.endTick !== -1 && h.landTick >= sim.tick);
+    if (lined && ocellusDanger(sim, boss, player.x, player.y, FLOOR_CLEAR)) {
+        const side = lineDodge(sim, boss);
+        if (side) {
+            return side;
+        }
+        const spot = clearSpot(sim, boss, near, far);
+        if (spot) {
+            return towards(spot.x, spot.y);
+        }
     }
     // Off floor that's going (his unleash, the void's ring), over what's there long enough
     const escape = escapeFloor(sim, boss);

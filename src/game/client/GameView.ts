@@ -1513,7 +1513,8 @@ export class GameView {
             x,
             this.ground(sim, x, y),
             y,
-            prop.yaw ?? 0,
+            // Turned as the sim says (the Guardian to whom it focuses on)
+            posed?.yaw ?? prop.yaw ?? 0,
             {
                 scale: prop.scale ?? 1,
             },
@@ -3186,6 +3187,15 @@ export class GameView {
         if (enemy.boss && enemy.bossState?.lift && !enemy.dead) {
             height -= sim.liftHeight(enemy, sim.tick - 1 + alpha);
         }
+        // Falling out of the sky into place (the Blade onto the Guardian), unseen till then
+        const dropIn = enemy.dropIn;
+        if (dropIn) {
+            const t = (tick + alpha - dropIn.startTick) / (dropIn.endTick - dropIn.startTick);
+            if (t < 0) {
+                return;
+            }
+            height -= dropIn.height * (1 - Math.min(1, t) ** 2);
+        }
         // Thrown out by a boss: up and over in an arc (negative is up)
         const flung = enemy.flung;
         if (flung) {
@@ -3573,7 +3583,18 @@ export class GameView {
                 continue;
             }
             const t = windupProgress(sim, alpha, hazard.startTick, hazard.landTick);
-            if (ground.shadow) {
+            const half = hazard.half;
+            if (ground.edge && half !== undefined) {
+                // A square (GroundPatternDef middle's square: the Guardian's vines), from its
+                // middle out
+                this.drawFilling(overlay, t, (whole) =>
+                    this.fight.traceGround(
+                        overlay,
+                        sim,
+                        squareCorners(hazard.x, hazard.y, whole ? half : half * t),
+                    ),
+                );
+            } else if (ground.shadow) {
                 this.drawShadow(overlay, sim, hazard.x, hazard.y, hazard.radius, t);
             } else {
                 this.drawFillingCircle(overlay, sim, hazard.x, hazard.y, hazard.radius, t);

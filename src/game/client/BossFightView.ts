@@ -50,6 +50,9 @@ const PORTAL_TINT = 0.6;
 const HAND_FILL = "rgba(255, 40, 120, 0.32)";
 const HAND_EDGE = "rgba(255, 170, 210, 0.75)";
 const DISCHARGE_FILL = "rgba(255, 70, 140, 0.6)";
+// A hazard actor's beam fired, drawn this many ticks, fading, and this far off the floor at its end
+const BEAM_SHOW_TICKS = 25;
+const BEAM_LIFT = 0.5;
 const RING_STEP = 0.8;
 const MAX_TOTEM_BEAMS = 32;
 // Tiles either way from the player that flowers and lines are drawn: enough to
@@ -582,6 +585,26 @@ export class BossFightView {
         }
         for (const ring of sim.discharges) {
             const def = ring.attack.discharge!;
+            // Still to go (a hazard actor's, shown from warnTick): as a windup's is
+            if (ring.warnTick !== undefined && sim.tick < ring.startTick) {
+                const t = clamp01(
+                    (sim.tick + alpha - ring.warnTick) /
+                        Math.max(1, ring.startTick - ring.warnTick),
+                );
+                ctx.fillStyle = `rgba(255, 40, 70, ${(0.08 + 0.2 * t).toFixed(3)})`;
+                this.fillRing(overlay, sim, ring, ring.attack, ring.gaps, def.from, def.to);
+                ctx.fillStyle = `rgba(255, 60, 120, ${(0.25 + 0.5 * t).toFixed(3)})`;
+                this.fillRing(
+                    overlay,
+                    sim,
+                    ring,
+                    ring.attack,
+                    ring.gaps,
+                    def.from,
+                    def.from + def.width,
+                );
+                continue;
+            }
             const radius =
                 def.from + (def.speed * (sim.tick + alpha - ring.startTick)) / TICKS_PER_SECOND;
             ctx.fillStyle = DISCHARGE_FILL;
@@ -594,6 +617,77 @@ export class BossFightView {
                 Math.max(def.from, radius - def.width / 2),
                 radius + def.width / 2,
             );
+        }
+    }
+
+    // A hazard actor's beam (BossAttackDef.beam: the Guardian's Hyper Beam): focusing, a thin red
+    // line from its eye down to where it'd end, through whoever it follows (pulsing, steady once
+    // it's locked, its strip filling then: GameView); fired, the beam itself from its eye to where
+    // it stopped, white-hot, fading. What's drawn is what's hit: its own line, stopped by a pillar
+    // or by him, not the cache's (which isn't)
+    private drawHazardBeam(overlay: Overlay, sim: Sim, alpha: number): void {
+        const actor = sim.hazardActor!;
+        const ctx = overlay.ctx;
+        const now = sim.tick + alpha;
+        const eye = this.ground(sim, actor.x, actor.y) - actor.def.eye;
+        const line = (
+            dirX: number,
+            dirY: number,
+            from: number,
+            to: number,
+            up: number,
+            fromEye: boolean,
+        ): boolean => {
+            const sx = actor.x + dirX * from;
+            const sy = actor.y + dirY * from;
+            const ex = actor.x + dirX * to;
+            const ey = actor.y + dirY * to;
+            const a = fromEye
+                ? overlay.project(actor.x, eye, actor.y, this.a)
+                : overlay.project(sx, this.ground(sim, sx, sy) - up, sy, this.a);
+            const b = overlay.project(ex, this.ground(sim, ex, ey) - up, ey, this.b);
+            if (a.behind || b.behind) {
+                return false;
+            }
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            return true;
+        };
+        const focus = actor.focus;
+        if (focus) {
+            const locked = sim.tick >= focus.lockTick;
+            const pulse = locked ? 1 : 0.6 + 0.4 * Math.sin((now - focus.startTick) * 0.5);
+            const scale = overlay.uiScale;
+            if (line(focus.dirX, focus.dirY, 0, focus.length, 0.1, true)) {
+                ctx.lineCap = "round";
+                ctx.strokeStyle = `rgba(255, 20, 20, ${(0.3 * pulse).toFixed(3)})`;
+                ctx.lineWidth = (locked ? 9 : 7) * scale;
+                ctx.stroke();
+                ctx.strokeStyle = `rgba(255, 70, 50, ${(0.9 * pulse).toFixed(3)})`;
+                ctx.lineWidth = (locked ? 3.5 : 2.5) * scale;
+                ctx.stroke();
+                ctx.lineCap = "butt";
+            }
+        }
+        const beam = actor.beam;
+        const since = beam ? (now - beam.firedTick) / BEAM_SHOW_TICKS : 1;
+        if (beam && since >= 0 && since < 1) {
+            const fade = 1 - since * since;
+            const scale = overlay.uiScale;
+            if (line(beam.dirX, beam.dirY, beam.from, beam.length, BEAM_LIFT, true)) {
+                ctx.lineCap = "round";
+                ctx.strokeStyle = `rgba(255, 50, 40, ${(0.5 * fade).toFixed(3)})`;
+                ctx.lineWidth = 22 * scale;
+                ctx.stroke();
+                ctx.strokeStyle = `rgba(255, 170, 120, ${(0.8 * fade).toFixed(3)})`;
+                ctx.lineWidth = 10 * scale;
+                ctx.stroke();
+                ctx.strokeStyle = `rgba(255, 255, 240, ${fade.toFixed(3)})`;
+                ctx.lineWidth = 4 * scale;
+                ctx.stroke();
+                ctx.lineCap = "butt";
+            }
         }
     }
 
@@ -672,7 +766,8 @@ export class BossFightView {
         }
         if (model) {
             const anim = model.anims[0];
-            const frame = anim.getFrame(sim.tick - hazard.startTick, true);
+            // Played once and held (GroundPatternDef.once: a mushroom popping up), or looped
+            const frame = anim.getFrame(sim.tick - hazard.startTick, !ground.once);
             const lit = hazard.fuseTick !== -1 ? FUSE_FLASH : 0;
             const fit = ground.fit ?? 1;
             actors.draw(
@@ -684,7 +779,9 @@ export class BossFightView {
                 hazard.y,
                 0,
                 {
-                    scale: (fit * hazard.radius * 128) / Math.max(1, model.radius),
+                    scale: ground.asIs
+                        ? fit
+                        : (fit * hazard.radius * 128) / Math.max(1, model.radius),
                     flash: lit,
                     // An exhumed or a safe pool is somewhere to go, not to keep off: as it is
                     alpha: ground.alpha ?? (ground.smother || ground.safe ? 1 : WARNING_ALPHA),
@@ -1231,6 +1328,9 @@ export class BossFightView {
         this.flashQuarters(overlay, sim, alpha);
         this.drawHandStrips(overlay, sim, alpha);
         this.drawDischarges(overlay, sim, alpha);
+        if (sim.hazardActor) {
+            this.drawHazardBeam(overlay, sim, alpha);
+        }
         this.drawRiftBursts(overlay, sim, alpha, scale);
         for (const enemy of sim.enemies) {
             const state = enemy.bossState;

@@ -650,6 +650,18 @@ export type GroundPatternDef = {
         | { shape: "spokes"; count: number; offset: number; length: number; then?: number }
         // tile: on the middle of the tile the player's on (Ocellus's void chains)
         | { shape: "tile" }
+        // middle: count to most marks round the place's middle (the arena's), near to far tiles
+        // out, each on a tile's middle and on floor that's standing, clear of each other; one
+        // beside the nearest player when they're that close (the pinned Guardian's vines). With
+        // square, each that many tiles across, a square (hazard half)
+        | {
+              shape: "middle";
+              count: number;
+              most: number;
+              near: number;
+              far: number;
+              square?: number;
+          }
     )[];
     // Its spokes rend the floor's tiles along them as they land (ArenaFloor.rend): whole, a
     // tile cracks, and cracked already, it falls. A round mark rends the tile under its middle.
@@ -675,6 +687,11 @@ export type GroundPatternDef = {
     locId?: number;
     spotAnim?: number;
     fit?: number;
+    // Its look (locId's animation, or spotAnim's) played once and held on its last frame, rather
+    // than looped (a mushroom popping up); and asIs, drawn at its own size rather than fitted to
+    // radius (one whose first frame, what its size is taken from, is under the floor)
+    once?: boolean;
+    asIs?: boolean;
     // Its reach outlined in red too, filling as it comes, as a swing's circle is: for a look that
     // doesn't show how far it hits (Ba-Ba's shockwave, a puff of dust at her feet that hit up to
     // five tiles out with Shaking Things Up, so players took it as damage from nowhere). Drawn as a
@@ -1389,6 +1406,25 @@ export type BossAttackDef = {
         interval: number;
         notch: { width: number; near: number; far: number; period: number };
     };
+    // A beam from its hazard actor (BossHazardActorDef: the Guardian's Hyper Beam): a thin line
+    // from it to the nearest player, following them lock seconds, then held still hold seconds (its
+    // strip shown, width across), then it fires, from tiles out from it to reach or the floor's
+    // edge, stopped by a pillar, and by its boss in its way: hit, its boss takes boss.share of its
+    // hitpoints and its guard drops boss.open seconds. The floor's tiles it crosses crack and
+    // fall (the floor's drop warning, and back as it rebuilds); pose: its actor's (MapPropDef)
+    // while it focuses, charge: a spot animation on it meanwhile, its frames from to to (played
+    // at the actor's eye, turned to the player), impactSpotAnim where it ends
+    beam?: {
+        lock: number;
+        hold: number;
+        from: number;
+        reach: number;
+        width: number;
+        boss?: { share: number; open: number };
+        pose?: string;
+        charge?: { spotAnim: number; from: number; to: number };
+        message?: string;
+    };
     // A ring that goes out from the arena's middle as it lands, from tiles out to to, speed tiles
     // a second, width tiles thick, hurting whoever it passes over once: but for gaps of gapWidth
     // degrees, one where each of the phase's hands is as it goes and the rest evenly round, gaps
@@ -1642,7 +1678,8 @@ export type BossIntroDef = {
 // (its marks) or a cycle (BossAttackDef.cycle, which runs on its own rhythm and
 // ignores interval) can be one too. delay: seconds into the phase it first
 // begins (0 when unset).
-export type BossAmbientDef = { attack: string; interval: number; delay?: number };
+// pose: a hazard actor's (BossHazardActorDef), its prop's (MapPropDef poses) as it begins this
+export type BossAmbientDef = { attack: string; interval: number; delay?: number; pose?: string };
 
 // A boss fought in phases: a shield to break, then totems in the arena's
 // corners to charge with hits, whose blast takes away a share of its
@@ -1757,6 +1794,12 @@ export type BossPhasesDef = {
             spotAnim?: number;
             message?: string;
         };
+        // Its boss put this far from what stands for it (stands) as it rises there, and as it's
+        // thrown off it (EnemyDef.charge), rather than beside it: Ocellus kept off the pinned
+        // Guardian the Blade's in
+        standsBeside?: number;
+        // The place falling apart through this phase (Ocellus's Archive, phase 2: BossCollapseDef)
+        collapse?: BossCollapseDef;
     }[];
     // After the last blast (or, without totems, at no hitpoints left) it stands for seconds more
     // before it falls, using only these attacks (by name) interval seconds apart, opener first,
@@ -1824,6 +1867,64 @@ export type BossPhasesDef = {
 };
 
 // How a boss fights, after the real fight in OSRS
+// Something in a boss's fight that isn't a target and makes havoc (Ocellus's Archive Guardian):
+// bolts pass through it and it has no bar; it's drawn as its map's prop (MapPropDef, by id), posed
+// as it acts. Through each of its boss's phases it names (counting from 1) it's flying or pinned
+// (a state for its look and what it does) and uses some of its boss's attacks (by name, each
+// marked as its boss's, landing where its own says), each on its own clock (BossAmbientDef:
+// interval seconds apart, its first after delay), from where it is. Its clocks stand still while
+// its boss kneels (its intro, a threshold) or is stunned: nothing of its starts then. Gone once
+// its boss is in none of its phases. pin: as its boss's threshold into that phase begins, the Blade
+// (its stands enemy) falls out of the sky onto it, fall seconds after the threshold begins, over
+// drop seconds from height tiles up, and it's slammed to the ground into pose (played from then);
+// spotAnims there as it lands, shake the camera's.
+export type BossHazardActorDef = {
+    name: string;
+    prop: string;
+    // Its eye's height, tiles (where its beam's drawn from)
+    eye: number;
+    phases: {
+        phase: number;
+        state: "flying" | "pinned";
+        pose: string;
+        attacks: BossAmbientDef[];
+    }[];
+    pin?: {
+        phase: number;
+        fall: number;
+        drop: number;
+        height: number;
+        pose: string;
+        spotAnims?: number[];
+        shake?: number;
+        message?: string;
+    };
+};
+
+// A place falling apart through a boss's phase (BossPhasesDef collapse: Ocellus's Archive in phase
+// 2), one of its floor's pieces (FloorDef.pieces, by group) at a time, playing its fall (and the
+// warning of its drop), every every seconds from first seconds into the phase, most in all, and
+// sooner, never closer than apart seconds, as its boss's hitpoints go: by the phase's end about
+// most of them have gone. Each is picked so the player has to move: the one they stand on first,
+// then the one its boss is over, then one beside theirs; never one whose fall would cut the rest
+// of the floor off from the place's middle (the never-cut-off rule, kept here as a group's drop
+// doesn't check it), nor one they couldn't walk off in its warning with a person's reaction to
+// spare; floor left cut off by it falls with it. attack: its hazard actor's (BossHazardActorDef,
+// by name), begun as each piece goes (the Guardian's Thrash). shake: the camera's (0 to 1) every
+// shakeEvery seconds through the phase, the room trembling; message: the first time one goes.
+export type BossCollapseDef = {
+    pieces: string[];
+    first: number;
+    every: number;
+    apart: number;
+    most: number;
+    attack?: string;
+    attackAt?: number;
+    shake?: number;
+    shakeEvery?: number;
+    message?: string;
+};
+
 export type BossDef = {
     // Seconds between attacks
     attackInterval: number;
@@ -1903,6 +2004,9 @@ export type BossDef = {
     };
     intro?: BossIntroDef;
     phases?: BossPhasesDef;
+    // What else is in its fight to make havoc, never a target (BossHazardActorDef: Ocellus's
+    // Archive Guardian)
+    hazardActor?: BossHazardActorDef;
     // Seconds after one of its bullets hits a player before another can (a
     // second when unset): what a bullet hell's worth of petals can do to
     // someone stood in them

@@ -3,6 +3,7 @@ import {
     ArenaArtefactDef,
     ArenaStatue,
     BossAttackDef,
+    BossHazardActorDef,
     CasketTier,
     EnemyDef,
     ImpactDef,
@@ -131,6 +132,14 @@ export type BossPhase = {
     finaleEnd?: number;
     // Groups fallen to its unleashes (BossAttackDef.unleash) this phase
     unleashed?: number;
+    // Its place falling apart (BossPhasesDef collapse): pieces gone so far, when the next is due,
+    // when the last went, and when the room next trembles
+    collapsed?: number;
+    collapseNext?: number;
+    collapseLast?: number;
+    shakeNext?: number;
+    // When the last piece's attack (BossCollapseDef attack) is due, ticks
+    collapseAttack?: number;
 };
 
 // Enemies walking to a boss to be absorbed (BossAttackDef summon.walkTo)
@@ -421,6 +430,46 @@ export type BossDischarge = {
     startTick: number;
     endTick: number;
     hit: number[];
+    // Shown on the floor from this tick, its way and its gaps, before it goes out at startTick
+    // (a hazard actor's: the Guardian's Thrash, which has no windup of its boss's)
+    warnTick?: number;
+};
+
+// A boss's hazard actor (BossHazardActorDef: Ocellus's Archive Guardian), at x, y: what it is
+// now, the phase its clocks are for (by index, -1 before its first) and when each of that phase's
+// attacks next begins (ticks), its yaw (turned to whom it focuses on), and its beam: focusing
+// (from startTick, following until lockTick, firing at fireTick, along dirX, dirY to length) and
+// the last fired (at firedTick, ending at its stop, hitting its boss or not), for drawing
+export type HazardActor = {
+    def: BossHazardActorDef;
+    bossUid: number;
+    x: number;
+    y: number;
+    state: "flying" | "pinned" | "gone";
+    phase: number;
+    next: number[];
+    yaw: number;
+    // The Blade falling onto it (BossHazardActorDef.pin), from fallTick, landing at landTick
+    pin?: { fallTick: number; landTick: number; landed: boolean };
+    focus?: {
+        attack: BossAttackDef;
+        startTick: number;
+        lockTick: number;
+        fireTick: number;
+        dirX: number;
+        dirY: number;
+        length: number;
+    };
+    beam?: {
+        dirX: number;
+        dirY: number;
+        from: number;
+        length: number;
+        firedTick: number;
+        boss: boolean;
+    };
+    // Held still by a test or a dev (nothing of its begins)
+    quiet?: boolean;
 };
 
 export type Anchor = {
@@ -676,6 +725,9 @@ export type Enemy = {
     // spot to the other between these ticks, and nothing to the fight until
     // it lands
     flung?: EnemyFlung;
+    // Falling out of the sky into where it stands (the Blade onto the Guardian,
+    // BossHazardActorDef.pin): not there before startTick, height tiles up then, landing at endTick
+    dropIn?: { startTick: number; endTick: number; height: number };
     // Copying a boss's lunge (EnemyDef.echoes): winding its own up (drawn as the boss's strip
     // is), then dashing down it with what it throws up where it stops, and nothing else till
     // it's done

@@ -1592,6 +1592,14 @@ export class GameClient implements GameFrameHandler {
         }
     }
 
+    // Dev only: a boss's hazard actor begins one of its attacks now (Sim.hazardActorAttack), to
+    // watch it
+    devHazardAttack(name: string): void {
+        if (this.devTools && !this.coopRun) {
+            this.sim?.hazardActorAttack(name);
+        }
+    }
+
     // Dev only: one of the floor's big pieces falls (FloorPieceDef.fall), to watch it break
     devDropPiece(index: number): void {
         const piece = this.sim?.floor?.def.pieces?.[index];

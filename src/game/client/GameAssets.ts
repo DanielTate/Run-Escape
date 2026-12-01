@@ -466,7 +466,11 @@ export function getSpotAnimIds(): number[] {
             const siphon = attack.siphon;
             add(siphon?.spotAnim, siphon?.flightSpotAnim, siphon?.pickupSpotAnim);
             add(siphon?.bossSpotAnim);
+            // A hazard actor's beam's charge on it (BossAttackDef.beam)
+            add(attack.beam?.charge?.spotAnim);
         }
+        // The Blade falling onto its hazard actor (BossHazardActorDef.pin)
+        add(...(enemy.boss?.hazardActor?.pin?.spotAnims ?? []));
         // A beam to its summoner (EnemyDef.siphons), and what plays as its boss falls
         add(enemy.siphons?.spotAnim, ...(enemy.boss?.fallSpotAnims ?? []));
         // Its phases' own thresholds, and what it devours (BossPhasesDef phases)

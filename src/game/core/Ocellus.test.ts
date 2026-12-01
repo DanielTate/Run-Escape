@@ -270,6 +270,12 @@ function quiet(sim: Sim, boss: Enemy): void {
     state.channelEnd = 0;
     sim.hazards = [];
     sim.enemyProjectiles = [];
+    // The Guardian too (its own tests wake it)
+    sim["stepHazardActor"]();
+    if (sim.hazardActor) {
+        sim.hazardActor.quiet = true;
+        sim.hazardActor.focus = undefined;
+    }
 }
 
 function place(sim: Sim, x: number, y: number): void {
@@ -856,7 +862,7 @@ describe("the gates", () => {
 });
 
 describe("Ocellus, phase 2", () => {
-    test("he reaches into the Archive's centre: his reaching form, the Blade stood there", () => {
+    test("he reaches for the Blade: his reaching form, the Blade stood at the centre, him off the Guardian", () => {
         const sim = createSim();
         const boss = startFight(sim);
         expect(boss.variant).toBe(0);
@@ -866,11 +872,12 @@ describe("Ocellus, phase 2", () => {
         expect(boss.attackSeq).toBe(ocellus().boss!.phases!.phases[1].threshold!.seq);
         const stood = blade(sim)!;
         expect([stood.x, stood.y]).toEqual([A.x, A.y]);
-        // Beside it
+        // Off the pinned Guardian it's in (5 across)
         expect(Math.hypot(boss.x - A.x, boss.y - A.y)).toBeCloseTo(
-            stood.radius + boss.radius + 0.4,
+            ocellus().boss!.phases!.phases[1].standsBeside!,
             5,
         );
+        expect(ocellus().boss!.phases!.phases[1].standsBeside!).toBeGreaterThan(2.5 + boss.radius);
         // Its hand's there from the threshold's end, not before
         expect(sim.hands).toHaveLength(1);
         expect(sim.hands[0].startTick).toBe(boss.bossState!.phase!.pauseEnd);
@@ -958,12 +965,12 @@ describe("Ocellus, phase 2", () => {
         expect(radius * TURN).toBeLessThan(4);
     });
 
-    test("a second hand opposite from 63%", () => {
+    test("a second hand opposite from 58%", () => {
         const sim = createSim();
         const boss = startFight(sim);
         toPhase(sim, boss, 2);
         expect(sim.hands).toHaveLength(1);
-        boss.hp = Math.round(boss.maxHp * 0.63);
+        boss.hp = Math.round(boss.maxHp * 0.58);
         run(sim, 0.1);
         expect(sim.hands).toHaveLength(2);
         const [one, two] = sim.hands;
@@ -988,7 +995,8 @@ describe("Ocellus, phase 2", () => {
             toPhase(sim, boss, 2);
             hidehands(sim);
             // South-east of the Blade: south of it, the Archive's pillars stand in the bolts' way
-            const spot = fromA(4, -Math.PI / 4);
+            // (and nearer the east, one in the sidestep's)
+            const spot = fromA(4, -Math.PI / 3);
             place(sim, spot.x, spot.y);
             use(sim, boss, "Rift Volley");
             const rift = sim.portals.find((p) => p.kind === "rift")!;
@@ -2103,6 +2111,426 @@ describe("hard mode", () => {
             idleSeq: 14882,
             walkSeq: 14883,
         });
+    });
+});
+
+// ---- The Archive Guardian (the design's 16.2) ----
+
+// Its clocks stopped, but awake to what a test begins (Sim.hazardActorAttack)
+function wake(sim: Sim): NonNullable<Sim["hazardActor"]> {
+    const actor = sim.hazardActor!;
+    actor.quiet = false;
+    actor.next = actor.next.map(() => Infinity);
+    return actor;
+}
+function guardianDoes(sim: Sim, name: string): void {
+    expect(sim["hazardActorAttack"](name)).toBe(true);
+}
+// The Archive's pillars' middles (world tiles)
+function archivePillars(sim: Sim): { x: number; y: number }[] {
+    const floor = sim.floor!;
+    return [...floor.layout.groups.get("a_pillars")!].map((i) => {
+        const tile = floor.tileOf(i);
+        return { x: tile.x + 0.5, y: tile.y + 0.5 };
+    });
+}
+// The Archive's floor there for good (not a pillar), and what of it the centre reaches (4-way)
+function archiveHeld(sim: Sim): { present: Set<number>; reached: Set<number> } {
+    const floor = sim.floor!;
+    const present = new Set(
+        floor.layout.groups
+            .get("archive")!
+            .filter(
+                (i) =>
+                    floor.layout.mask[i] && !floor.lost[i] && floor.layout.type[i] !== TYPE_PILLAR,
+            ),
+    );
+    const seed = tileOf(sim, A.x, A.y);
+    const reached = new Set([seed]);
+    const queue = [seed];
+    while (queue.length > 0) {
+        const i = queue.pop()!;
+        for (const j of [i - 1, i + 1, i - floor.sizeX, i + floor.sizeX]) {
+            if (present.has(j) && !reached.has(j)) {
+                reached.add(j);
+                queue.push(j);
+            }
+        }
+    }
+    return { present, reached };
+}
+
+describe("the Archive Guardian", () => {
+    test("isn't a target: no enemy, no bar; flying over the centre in phase 1, its clocks its own", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        const actor = sim.hazardActor!;
+        expect(actor.state).toBe("flying");
+        expect([actor.x, actor.y]).toEqual([A.x, A.y]);
+        expect(sim.enemies.filter((e) => !e.dead).map((e) => e.def.id)).toEqual([OCELLUS_ID]);
+        // Phase 1's: a beam every 12 s, mushrooms between
+        const phase1 = ocellus().boss!.hazardActor!.phases[0];
+        expect(phase1.attacks.map((a) => [a.attack, a.interval])).toEqual([
+            ["Hyper Beam", 12],
+            ["Mushrooms", 12],
+        ]);
+        expect((phase1.attacks[1].delay! - phase1.attacks[0].delay!) % 12).toBe(6);
+        // Left alone, it focuses on you 6 s in
+        actor.quiet = false;
+        actor.next = [sim.tick + 3 * TICKS_PER_SECOND, Infinity];
+        run(sim, 2.9);
+        expect(actor.focus).toBeUndefined();
+        run(sim, 0.2);
+        expect(actor.focus?.attack.name).toBe("Hyper Beam");
+        expect(boss.dead).toBe(false);
+    });
+
+    test("never begins anything while he kneels (a threshold) or is stunned", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        const actor = sim.hazardActor!;
+        actor.quiet = false;
+        actor.next = [sim.tick + 10, sim.tick + 10];
+        sim["dropGuard"](boss, 3, true, "test");
+        run(sim, 2.5);
+        expect(actor.focus).toBeUndefined();
+        expect(sim.hazards).toHaveLength(0);
+        // Into phase 2: its threshold, the Blade falling onto it, nothing of its till he's up
+        boss.hp = Math.round(boss.maxHp * 0.75) + 1;
+        sim.damageEnemy(boss, 50, 0, boss.x, boss.y, 0);
+        const pause = boss.bossState!.phase!.pauseEnd!;
+        while (sim.tick < pause) {
+            sim.step(0, 0);
+            expect(sim.hazards.filter((h) => h.attack.name === "Vines")).toHaveLength(0);
+        }
+    });
+
+    test("Hyper Beam: follows you 1.4 s, holds 0.6 s; then 20 down its line. A reaction and a sidestep clear it", () => {
+        const beam = attackNamed("Hyper Beam");
+        const def = beam.beam!;
+        expect([def.lock, def.hold, beam.damage, def.width]).toEqual([1.4, 0.6, 20, 1.4]);
+        // From its middle, half its width and the Archivist's 0.35 at his 4 tiles a second
+        expect(def.hold - (def.width / 2 + 0.35) / 4).toBeGreaterThanOrEqual(REACT + 0.05);
+        for (const [react, hit] of [
+            [Infinity, true],
+            [REACT, false],
+        ] as const) {
+            const sim = createSim();
+            startFight(sim);
+            const actor = wake(sim);
+            // South-south-west, clear of the pillars' lines
+            const spot = fromA(8, -Math.PI / 2 - 0.2);
+            place(sim, spot.x, spot.y);
+            guardianDoes(sim, "Hyper Beam");
+            const focus = actor.focus!;
+            // It follows: a step east, and it's turned that way
+            run(sim, 0.5, 1, 0);
+            const to = Math.atan2(sim.player.y - A.y, sim.player.x - A.x);
+            expect(Math.atan2(focus.dirY, focus.dirX)).toBeCloseTo(to, 3);
+            run(sim, (focus.lockTick - sim.tick) / TICKS_PER_SECOND);
+            // Held still: its strip shown, landing as it fires
+            const strip = sim.hazards.find((h) => h.attack === beam)!;
+            expect(strip.landTick).toBe(focus.fireTick);
+            const before = sim.player.hp;
+            if (react === Infinity) {
+                run(sim, 0.7);
+            } else {
+                run(sim, react);
+                run(sim, 0.45, -Math.sin(to), Math.cos(to));
+            }
+            expect([react, sim.player.hp < before]).toEqual([react, hit]);
+            if (hit) {
+                expect(before - sim.player.hp).toBe(20);
+            }
+        }
+    });
+
+    test("Hyper Beam: a pillar between stops it; behind it you're safe", () => {
+        const sim = createSim();
+        startFight(sim);
+        const actor = wake(sim);
+        const pillar = archivePillars(sim)[0];
+        const away = Math.hypot(pillar.x - A.x, pillar.y - A.y);
+        const dirX = (pillar.x - A.x) / away;
+        const dirY = (pillar.y - A.y) / away;
+        place(sim, A.x + dirX * (away + 1.6), A.y + dirY * (away + 1.6));
+        guardianDoes(sim, "Hyper Beam");
+        expect(actor.focus!.length).toBeLessThan(away);
+        expect(actor.focus!.length).toBeGreaterThan(away - 1.2);
+        expect(hitBy(sim, 2.2)).toBe(false);
+        expect(actor.beam!.length).toBeLessThan(away);
+        // and with no pillar there, the same spot round the other way is hit
+        const sim2 = createSim();
+        startFight(sim2);
+        wake(sim2);
+        const turned = Math.atan2(dirY, dirX) + Math.PI / 8;
+        const spot = fromA(away + 1.6, turned);
+        place(sim2, spot.x, spot.y);
+        guardianDoes(sim2, "Hyper Beam");
+        expect(hitBy(sim2, 2.2)).toBe(true);
+    });
+
+    test("Hyper Beam: he's in its way, he takes 6% of his hitpoints, his guard down 2 s; you're not hit", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        const actor = wake(sim);
+        const way = -Math.PI / 2 - 0.2;
+        const him = fromA(6, way);
+        boss.x = boss.prevX = him.x;
+        boss.y = boss.prevY = him.y;
+        const spot = fromA(10, way);
+        place(sim, spot.x, spot.y);
+        sim.projectiles.length = 0;
+        const hp = boss.hp;
+        guardianDoes(sim, "Hyper Beam");
+        expect(hitBy(sim, 2.1)).toBe(false);
+        // (a hit's roll either way)
+        expect(hp - boss.hp).toBeGreaterThan(boss.maxHp * 0.06 * 0.84);
+        expect(hp - boss.hp).toBeLessThan(boss.maxHp * 0.06 * 1.16);
+        expect(actor.beam!.boss).toBe(true);
+        expect(actor.beam!.length).toBeLessThan(6);
+        expect(sim.isExposed(boss)).toBe(true);
+        expect(sim.isStunned(boss)).toBe(false);
+        expect(sim.beamsOnBoss).toBe(1);
+        run(sim, 2);
+        expect(sim.isExposed(boss)).toBe(false);
+    });
+
+    test("Hyper Beam: the tiles it crosses crack and fall 3 s later, back 10 s after", () => {
+        const sim = createSim();
+        startFight(sim);
+        wake(sim);
+        // Off south-south-west, across the ring of our tiles round the centre
+        const way = -Math.PI / 2 - 0.35;
+        const spot = fromA(9, way);
+        place(sim, spot.x, spot.y);
+        guardianDoes(sim, "Hyper Beam");
+        run(sim, 2.05, 0, 0);
+        const near = fromA(3.3, way);
+        const i = tileOf(sim, near.x, near.y);
+        expect(groupOf(sim, i)).toContain("a_core");
+        const floor = sim.floor!;
+        expect(floor.dropWarnAt[i]).not.toBe(-1);
+        run(sim, 3);
+        expect(floor.isGone(i, sim.tick)).toBe(true);
+        run(sim, 9.8);
+        expect(floor.isGone(i, sim.tick)).toBe(true);
+        run(sim, 1.3);
+        expect(floor.isGone(i, sim.tick)).toBe(false);
+    });
+
+    test("Mushrooms: three round you, one over you, a tile each; bursting 3 s later, 6 and slowed 2 s", () => {
+        const mushrooms = attackNamed("Mushrooms");
+        expect([mushrooms.windup, mushrooms.damage, mushrooms.ground!.radius]).toEqual([3, 6, 1]);
+        for (const walk of [false, true]) {
+            const sim = createSim();
+            startFight(sim);
+            wake(sim);
+            const spot = fromA(7, -Math.PI / 2 - 0.3);
+            place(sim, spot.x, spot.y);
+            guardianDoes(sim, "Mushrooms");
+            const marks = sim.hazards.filter((h) => h.attack === mushrooms);
+            expect(marks).toHaveLength(3);
+            for (const m of marks) {
+                expect(Math.hypot(m.x - spot.x, m.y - spot.y)).toBeCloseTo(1, 3);
+            }
+            const before = sim.player.hp;
+            run(sim, REACT);
+            // Out between two of them (60 degrees off the first), 2 tiles
+            run(
+                sim,
+                walk ? 0.6 : 0,
+                walk ? Math.cos(Math.PI / 3) : 0,
+                walk ? Math.sin(Math.PI / 3) : 0,
+            );
+            run(sim, 3 - REACT - (walk ? 0.6 : 0) + 0.05);
+            expect(before - sim.player.hp).toBe(walk ? 0 : 6);
+            expect(sim.debuffs.some((d) => d.id === "guardian_spores")).toBe(!walk);
+        }
+    });
+
+    test("the pin: as phase 2's threshold begins the Blade falls out of the sky onto it; it's slammed down", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        const actor = sim.hazardActor!;
+        boss.hp = Math.round(boss.maxHp * 0.75) + 1;
+        sim.damageEnemy(boss, 50, 0, boss.x, boss.y, 0);
+        sim.step(0, 0);
+        const pin = ocellus().boss!.hazardActor!.pin!;
+        const stood = blade(sim)!;
+        // Up in the sky over it, not yet seen, then falling, landing as the Guardian goes down
+        expect(stood.dropIn).toBeDefined();
+        expect(stood.dropIn!.height).toBe(pin.height);
+        expect((stood.dropIn!.endTick - stood.dropIn!.startTick) / TICKS_PER_SECOND).toBeCloseTo(
+            pin.drop,
+            5,
+        );
+        expect(actor.state).toBe("flying");
+        run(sim, pin.fall + pin.drop);
+        expect(actor.state).toBe("pinned");
+        expect(stood.dropIn).toBeUndefined();
+        expect(sim.propPoses.get("guardian")!.pose).toBe("land");
+        expect(sim.effects.some((e) => e.spotAnim === pin.spotAnims![0])).toBe(true);
+        // All of it within his threshold, his knee still down
+        expect(sim.tick).toBeLessThan(boss.bossState!.phase!.pauseEnd!);
+        // He can't pull it out of it: what's full throws him off, off the Guardian
+        expect(stood.def.charge!.message).toContain("can't pull the Blade out of the Guardian");
+    });
+
+    test("Vines: 2 to 4 squares of 3 round the centre, one by you; glowing 1.2 s, 8. A reaction and a step clear it", () => {
+        const vines = attackNamed("Vines");
+        expect([vines.windup, vines.damage]).toEqual([1.2, 8]);
+        // From its middle, its half and the Archivist's 0.35
+        expect(vines.windup - (1.5 + 0.35) / 4).toBeGreaterThanOrEqual(REACT);
+        const counts = new Set<number>();
+        for (let seed = 1; seed <= 6; seed++) {
+            const sim = createSim(seed);
+            const boss = startFight(sim);
+            toPhase(sim, boss, 2);
+            hidehands(sim);
+            wake(sim);
+            const spot = fromA(5, -Math.PI / 2 - 0.4);
+            place(sim, spot.x, spot.y);
+            guardianDoes(sim, "Vines");
+            const marks = sim.hazards.filter((h) => h.attack === vines);
+            counts.add(marks.length);
+            expect(marks.length).toBeGreaterThanOrEqual(2);
+            expect(marks.length).toBeLessThanOrEqual(4);
+            for (const m of marks) {
+                expect(m.half).toBe(1.5);
+                const out = Math.hypot(m.x - A.x, m.y - A.y);
+                expect(out).toBeGreaterThan(2.5);
+                expect(out).toBeLessThan(8);
+            }
+            // one by you
+            const by = marks.find(
+                (m) => Math.max(Math.abs(m.x - spot.x), Math.abs(m.y - spot.y)) < 2,
+            );
+            expect(by).toBeDefined();
+            if (seed === 1) {
+                // Away from the centre, out of its square
+                const way = Math.atan2(spot.y - A.y, spot.x - A.x);
+                const before = sim.player.hp;
+                run(sim, REACT);
+                run(sim, 1.2 - REACT + 0.05, Math.cos(way), Math.sin(way));
+                const inside = marks.some(
+                    (m) =>
+                        Math.abs(sim.player.x - m.x) < 1.5 + 0.35 &&
+                        Math.abs(sim.player.y - m.y) < 1.5 + 0.35,
+                );
+                expect(sim.player.hp < before).toBe(inside);
+            }
+        }
+        expect(counts.size).toBeGreaterThan(1);
+    });
+
+    test("Thrash: a ring out from the centre, shown 1 s first, 5 tiles a second to 9; its gaps pass you by", () => {
+        const thrash = attackNamed("Thrash");
+        expect(thrash.discharge).toMatchObject({ speed: 5, width: 1, to: 9 });
+        const sim = createSim();
+        const boss = startFight(sim);
+        toPhase(sim, boss, 2);
+        hidehands(sim);
+        wake(sim);
+        const spot = fromA(6, -Math.PI / 2 - 0.4);
+        place(sim, spot.x, spot.y);
+        guardianDoes(sim, "Thrash");
+        const ring = sim.discharges.find((d) => d.attack === thrash)!;
+        expect((ring.startTick - ring.warnTick!) / TICKS_PER_SECOND).toBeCloseTo(1, 5);
+        // Nothing while it's shown
+        expect(hitBy(sim, 0.95)).toBe(false);
+        const inGap = sim.inDischargeGap(thrash, ring.gaps, ring, spot.x, spot.y, 0.35);
+        expect(hitBy(sim, 1.5)).toBe(!inGap);
+        // Beyond 9, it never reaches
+        const sim2 = createSim();
+        const boss2 = startFight(sim2);
+        toPhase(sim2, boss2, 2);
+        hidehands(sim2);
+        wake(sim2);
+        const far = fromA(10.5, -Math.PI / 2 - 0.4);
+        place(sim2, far.x, far.y);
+        guardianDoes(sim2, "Thrash");
+        expect(hitBy(sim2, 3)).toBe(false);
+    });
+
+    test("phase 2's collapse: a piece every 16 s, about half by the end; never cutting you off, always time to walk off", () => {
+        const def = ocellus().boss!.phases!.phases[1].collapse!;
+        expect([def.first, def.every, def.most, def.pieces.length]).toEqual([10, 16, 4, 8]);
+        const warn = ARCHIVE_HEART_FLOOR.drop.warn;
+        for (let seed = 1; seed <= 6; seed++) {
+            const sim = createSim(seed);
+            const boss = startFight(sim);
+            toPhase(sim, boss, 2);
+            hidehands(sim);
+            const rng = (k: number) => ((seed * 9301 + k * 49297) % 233280) / 233280;
+            let seen = 0;
+            let checkAt = -1;
+            for (let t = 0; t < 70 * TICKS_PER_SECOND && !sim.runOver; t++) {
+                // Wandering the Archive, a new spot every 2 s (kept up)
+                if (t % (2 * TICKS_PER_SECOND) === 0) {
+                    const { reached } = archiveHeld(sim);
+                    const tiles = [...reached];
+                    const tile = sim.floor!.tileOf(tiles[Math.floor(rng(t) * tiles.length)]);
+                    place(sim, tile.x + 0.5, tile.y + 0.5);
+                }
+                sim.player.hp = sim.player.maxHp;
+                sim.step(0, 0);
+                // What's left for good is all joined to the centre, once a piece's last band's
+                // begun to go
+                if (sim.tick === checkAt) {
+                    const { present, reached } = archiveHeld(sim);
+                    expect([...present].every((i) => reached.has(i))).toBe(true);
+                }
+                if (sim.collapses > seen) {
+                    seen = sim.collapses;
+                    checkAt = sim.tick + 2 * TICKS_PER_SECOND;
+                    // The player on what stays, or able to walk off what's going in its warning,
+                    // a reaction to spare
+                    const { reached } = archiveHeld(sim);
+                    const at = tileOf(sim, sim.player.x, sim.player.y);
+                    if (!reached.has(at)) {
+                        let away = Infinity;
+                        for (const i of reached) {
+                            const tile = sim.floor!.tileOf(i);
+                            away = Math.min(
+                                away,
+                                Math.hypot(
+                                    tile.x + 0.5 - sim.player.x,
+                                    tile.y + 0.5 - sim.player.y,
+                                ),
+                            );
+                        }
+                        expect(REACT + away / 4).toBeLessThan(warn - REACT);
+                    }
+                }
+            }
+            expect(sim.collapses).toBe(4);
+            expect(boss.bossState!.phase!.collapsed).toBe(4);
+        }
+    });
+
+    test("phase 2's collapse takes the piece you're on, sooner as his hitpoints go", () => {
+        const sim = createSim(3);
+        const boss = startFight(sim);
+        toPhase(sim, boss, 2);
+        hidehands(sim);
+        const phase = boss.bossState!.phase!;
+        // On the north-east quadrant's slices
+        const spot = fromA(8, Math.PI / 4 + 0.15);
+        expect(groupOf(sim, tileOf(sim, spot.x, spot.y))).toContain("a_quadrant_ne");
+        place(sim, spot.x, spot.y);
+        // Most of the phase's hitpoints gone: due at once (not at 8 s)
+        const phases = ocellus().boss!.phases!.phases;
+        boss.hp = Math.round(boss.maxHp * (phases[1].until! + 0.04));
+        run(sim, 0.1);
+        expect(phase.collapsed).toBe(1);
+        const quadrant = sim.floor!.layout.groups.get("a_quadrant_ne")!;
+        expect(quadrant.every((i) => sim.floor!.lost[i] === 1)).toBe(true);
+        // and the next not before its spacing
+        run(sim, ocellus().boss!.phases!.phases[1].collapse!.apart - 0.5);
+        expect(phase.collapsed).toBe(1);
+        run(sim, 0.6);
+        expect(phase.collapsed).toBe(2);
     });
 });
 
