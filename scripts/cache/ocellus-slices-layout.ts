@@ -557,3 +557,101 @@ export const OCELLUS_SLICES_PIECES: FloorPieceDef[] = ${JSON.stringify(pieces, n
 `;
 fs.writeFileSync(OUT, header + body);
 console.log(`wrote ${OUT}`);
+
+// ---- The kit as the real room has it, for Ocellus's arena (scaperune/maps/archiveHeart.ts) ----
+//
+// Each quadrant and straight where the real room has it, in tiles from the room's centre tile
+// (31, 41): its floor tiles (the part or band each is) and its locs. The arena moves each as one.
+const KIT_OUT = "src/game/scaperune/maps/archiveSlices.ts";
+const CENTRE_TILE = { x: 31, y: 41 };
+const rel = (at: Loc) => ({ ...at, x: at.x - CENTRE_TILE.x, y: at.y - CENTRE_TILE.y });
+const kitQuadrants: Record<string, unknown> = {};
+for (const q of Object.keys(REAL) as Quadrant[]) {
+    const real = REAL[q];
+    const tiles = floorTiles(real.parts.map(placeTop));
+    const at = real.parts.map((part) => droppedAt(part.loc, real.seq));
+    kitQuadrants[q] = {
+        tiles: [...tiles]
+            .map(([t, c]) => {
+                const [x, y] = t.split(",").map(Number);
+                return [x - CENTRE_TILE.x, y - CENTRE_TILE.y, c.indexOf(Math.max(...c))];
+            })
+            .sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+        whole: real.whole.map((w) => ({ ...rel(w), size: size(w.loc) })),
+        parts: real.parts.map((part, i) => ({
+            ...rel(part),
+            size: size(part.loc),
+            seq: real.seq,
+            at: at[i],
+        })),
+    };
+}
+const kitStraights: Record<string, unknown> = {};
+for (const s of Object.keys(REAL_STRAIGHTS) as Straight[]) {
+    const real = REAL_STRAIGHTS[s];
+    const tiles = floorTiles([placeTop(real.whole)]);
+    const out = [...tiles.keys()].map((t) => {
+        const [x, y] = t.split(",").map(Number);
+        return { x, y, d: Math.abs(x - CENTRE_TILE.x) + Math.abs(y - CENTRE_TILE.y) };
+    });
+    const near = Math.min(...out.map((t) => t.d));
+    const far = Math.max(...out.map((t) => t.d));
+    kitStraights[s] = {
+        tiles: out
+            .map((t) => [
+                t.x - CENTRE_TILE.x,
+                t.y - CENTRE_TILE.y,
+                Math.min(2, Math.floor(((t.d - near) / (far - near + 1)) * 3)),
+            ])
+            .sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+        whole: { ...rel(real.whole), size: size(real.whole.loc) },
+        crack: {
+            ...rel({ ...real.whole, loc: real.crack, turn: 0 }),
+            size: size(real.crack),
+            seq: real.idle,
+        },
+        empty: {
+            ...rel({ ...real.whole, loc: real.empty, turn: 0 }),
+            size: size(real.empty),
+            seq: real.collapse,
+            at: BAND_AT[0],
+        },
+    };
+}
+const kit = `// Written by scripts/cache/ocellus-slices-layout.ts (the cache's pieces as the real room has them):
+// don't edit. The Fractured Archive's floor kit for Ocellus's arena (archiveHeart.ts): each
+// quadrant (two slices, breaking as its three SLICE_COLLAPSE pieces) and straight (cracking, then
+// collapsing) where the real room (map square 64,88) has it, in tiles from the room's centre tile.
+// tiles: [x, y, part] (a quadrant's part: 0 the inner piece, 1 and 2 the outer; a straight's
+// band, 0 to 2 from the centre out). A loc's x and y are its footprint's south-west tile, its size
+// unturned. at: seconds into its seq its piece has dropped away.
+
+export type ArchiveKitLoc = {
+    loc: number;
+    x: number;
+    y: number;
+    turn: number;
+    size: [number, number];
+    seq?: number;
+    at?: number;
+};
+export type ArchiveKitQuadrant = {
+    tiles: [number, number, number][];
+    whole: ArchiveKitLoc[];
+    parts: (ArchiveKitLoc & { seq: number; at: number })[];
+};
+export type ArchiveKitStraight = {
+    tiles: [number, number, number][];
+    whole: ArchiveKitLoc;
+    crack: ArchiveKitLoc & { seq: number };
+    empty: ArchiveKitLoc & { seq: number; at: number };
+};
+
+// Seconds into a straight's CRACKING_COLLAPSING each band's dropped away, from the centre out
+export const ARCHIVE_STRAIGHT_BANDS = ${JSON.stringify(BAND_AT)};
+export const ARCHIVE_KIT_QUADRANTS: Record<"sw" | "nw" | "ne" | "se", ArchiveKitQuadrant> = ${JSON.stringify(kitQuadrants)};
+export const ARCHIVE_KIT_STRAIGHTS: Record<"n" | "e" | "s" | "w", ArchiveKitStraight> = ${JSON.stringify(kitStraights)};
+export const ARCHIVE_KIT_CENTRE: ArchiveKitLoc = ${JSON.stringify({ ...rel(REAL_CENTRE), size: size(REAL_CENTRE.loc) })};
+`;
+fs.writeFileSync(KIT_OUT, kit);
+console.log(`wrote ${KIT_OUT}`);

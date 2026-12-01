@@ -3991,6 +3991,9 @@ export type FloorDef = {
     // The pieces' faces wholly more than this many tiles under the floor left out (the slices'
     // rock hangs 12 tiles down), for a phone
     piecesCut?: number;
+    // Groups that go as one (FloorUnitDef): the Archive's slices and straights, which can't be
+    // seen to break in pieces of their own
+    units?: FloorUnitDef[];
     // The light under the floor, in its cracks as tiles tremble and far below (0xRRGGBB)
     glow?: number;
     // How a pattern shows every tile it'll hit from the moment it starts, unless it says
@@ -4065,6 +4068,13 @@ export type FloorPieceLocDef = {
     y: number;
     turn?: number;
     seq?: number;
+};
+// A group of the floor that goes as one (FloorDef.units): what takes some of its tiles for good
+// in pieces (a phase's rings as they obliterate the floor from the edge in) takes it all, none
+// sooner than it would have, each stage after seconds after the first (its pieces' fall, staged)
+export type FloorUnitDef = {
+    group: string;
+    stages: { group: string; after: number }[];
 };
 export type FloorPiecePartDef = {
     group: string;

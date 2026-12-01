@@ -793,11 +793,15 @@ floor of paving in a phone's budget. Nothing on it should fall.
 
 **Big pieces over its tiles** (`FloorDef.pieces`, `FloorPieceDef`): a group of tiles can be drawn as locs of any
 size instead of tiles, and break on their own animations as the group falls: the Fractured Archive's real slices and
-straights in the dev map `maps/ocellusSlices.ts`. The tiles under a piece aren't drawn; a piece is whole until one of
-them is warned, then each of its parts plays its loc's fall on its seq, timed (`at`) so its tiles go as it's seen to
-break away. Its layout comes from the models' flat tops, worked out with the cache by
-`scripts/cache/ocellus-slices-layout.ts` (it writes `content/ocellusSlicesLayout.ts`): run it again after changing
-the layout. `piecesCut` leaves out faces deep under the floor, for a phone.
+straights in Ocellus's arena (`maps/archiveHeart.ts`) and the dev map `maps/ocellusSlices.ts`. The tiles under a
+piece aren't drawn; a piece is whole until one of them is warned (trembling, sagging and pulsing with the floor's
+`glow` through its warning), then each of its parts plays its loc's fall on its seq, timed (`at`) so its tiles go as
+it's seen to break away, and backwards as they're rebuilt. Its layout comes from the models' flat tops, worked out with
+the cache by `scripts/cache/ocellus-slices-layout.ts` (it writes `content/ocellusSlicesLayout.ts`, and the real room's
+kit, `maps/archiveSlices.ts`, that the arena lays out): run it again after changing the layout. `piecesCut` leaves out
+faces deep under the floor, for a phone. A piece can't show a hole of its own, so make its tiles `reinforced` (nothing
+small drops them) and list it in `FloorDef.units`, so what takes the floor in pieces (a phase's rings obliterating it
+from the edge in) takes it whole, its stages staged, none sooner than it would have gone.
 
 **A minimal floor** is the Wardens' numbers with a script of your own. Everything else has a default: the whole
 box is floor, of the Wardens' slab, all normal tiles:

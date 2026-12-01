@@ -66,40 +66,60 @@ describe("the Archive's Heart", () => {
         for (const row of ascii) {
             expect(row.length).toBe(box.x1 - box.x0 + 1);
         }
-        // East and west mirror each other, but for what says which side it's on
+        // East and west mirror each other, but for what says which side it's on, and where a
+        // quadrant's slices or its tiles of ours are (the real room's slices go round the same way
+        // each, so a tile of their edges lies in a straight's aprons on one side only)
         const side = (ch: string) =>
             ch
+                .replace(/[EFGMNOPQRSTU]/, "q")
                 .replace(/[acik]/, "q")
                 .replace(/[bdjl]/, "q")
                 .replace(/[ACIK]/, "Q")
                 .replace(/[BDJL]/, "Q")
-                .replace(/[WXYZ]/, "R");
+                .replace(/[WXYZ]/, "R")
+                .replace(/[mv]/, "5")
+                .replace(/[ox]/, "6")
+                .replace(/[py]/, "7")
+                .replace(/[24]/, "s")
+                .replace(/[ew]/, "z");
         for (let y = box.y0; y <= box.y1; y++) {
             for (let dx = 0; dx <= middle.x - box.x0; dx++) {
-                const west = side(charAt(middle.x - dx, y))
-                    .replace(/[24]/, "s")
-                    .replace(/[ew]/, "z");
-                const east = side(charAt(middle.x + dx, y))
-                    .replace(/[24]/, "s")
-                    .replace(/[ew]/, "z");
+                const west = side(charAt(middle.x - dx, y));
+                const east = side(charAt(middle.x + dx, y));
                 expect(`${middle.x - dx},${y} ${west}`).toBe(`${middle.x - dx},${y} ${east}`);
             }
         }
     });
 
-    it("is an octagon 27 across with the Heart, the seams and their stones in it", () => {
+    it("is the real Archive's quadrants and straights round the Heart, on a plateau of ours", () => {
         const counts = countArchiveTiles();
-        expect(platform.x1 - platform.x0 + 1).toBe(27);
+        expect(platform.x1 - platform.x0 + 1).toBe(31);
         expect(counts[ARCHIVE_CHARS.heart]).toBe(25);
         for (const s of ["n", "e", "s", "w"] as const) {
-            // 3 wide from the Heart to the rim, two stones of 3 by 2 among them
-            expect(counts[ARCHIVE_CHARS.seam[s]] + counts[ARCHIVE_CHARS.stone[s]]).toBe(3 * 11);
+            // The straight, 3 wide and 10 long, two stones of 3 by 2 on it; our tiles from it in to
+            // the Heart's stairs
+            const straight = [...ARCHIVE_CHARS.straight[s]].reduce((n, ch) => n + counts[ch], 0);
+            expect(straight + counts[ARCHIVE_CHARS.stone[s]]).toBe(30);
             expect(counts[ARCHIVE_CHARS.stone[s]]).toBe(12);
+            expect(counts[ARCHIVE_CHARS.seam[s]]).toBe(9);
         }
-        // The corners are cut off, the straight faces as long as the diagonal ones
-        expect(charAt(platform.x0, platform.y0)).toBe(".");
-        expect(charAt(platform.x0, middle.y)).not.toBe(".");
-        expect(charAt(middle.x, platform.y1)).toBe(ARCHIVE_CHARS.seam.n);
+        for (const c of ["ne", "nw", "se", "sw"] as const) {
+            // Two slices, 87 tiles (one its ruin's), as the real room's
+            const slices = [...ARCHIVE_CHARS.slice[c]].reduce((n, ch) => n + counts[ch], 0);
+            expect(slices + counts[ARCHIVE_CHARS.ruin[c]]).toBe(87);
+        }
+        // The phase 4 disc is all our own tiles: the rings take it in tile rings
+        const pieces = new RegExp(
+            `[${Object.values(ARCHIVE_CHARS.slice).join("")}${Object.values(ARCHIVE_CHARS.straight).join("")}]`,
+        );
+        for (let y = middle.y - 6; y <= middle.y + 6; y++) {
+            for (let x = middle.x - 6; x <= middle.x + 6; x++) {
+                if (Math.hypot(x - middle.x, y - middle.y) <= 5.5) {
+                    expect(`${x},${y} ${pieces.test(charAt(x, y))}`).toBe(`${x},${y} false`);
+                }
+            }
+        }
+        expect(charAt(middle.x, platform.y1)).toBe(ARCHIVE_CHARS.straight.n[2]);
         for (let x = heart.x0; x <= heart.x1; x++) {
             expect(charAt(x, heart.y0)).toBe(ARCHIVE_CHARS.heart);
         }
@@ -163,7 +183,7 @@ describe("the Archive's Heart", () => {
         expect(ARCHIVE_HEART_BOSS_ARENA).toEqual({
             baseX: arena.baseX + platform.x0,
             baseY: arena.baseY + platform.y0,
-            size: 27,
+            size: 31,
         });
     });
 

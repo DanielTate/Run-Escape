@@ -1,28 +1,40 @@
+import type { FloorPieceDef, FloorUnitDef } from "../../content/types";
 import { Ground } from "../Ground";
 import { SealRegion, assertReachable, sealFrom } from "../collision";
 import { MAP_SQUARE_SIZE, TILE_BLOCKED } from "../format";
 import type { GeneratedMap } from "../generator";
 import { LOC_FLOOR_DECORATION, LOC_NORMAL } from "../mapBuild";
 import { BuildContext, MapPoint, MapRecipe } from "../recipe";
+import {
+    ARCHIVE_KIT_QUADRANTS,
+    ARCHIVE_KIT_STRAIGHTS,
+    ARCHIVE_STRAIGHT_BANDS,
+    ArchiveKitLoc,
+} from "./archiveSlices";
 import { digFloorPit } from "./wardensFloor";
 
 // The Archive's Heart: where Ocellus fights to take Guthix's place (content/ocellus.ts,
-// docs/design/ocellus.md, 5). Our own arena, built from the Fractured Archive's kit, not cut from
-// its real room (map square 64,88, level 1, a plain octagon on a corridor):
-// - The platform, an octagon 27 tiles across, with the Heart, a 5 by 5 dais, in its middle, and
-//   seams from the Heart to the rim north, south, east and west that split it into quadrants.
-//   Stepping stones cross each seam twice. The seams and the diagonals are the purple spokes of a
-//   compass rose, as the real room's floor has one.
-// - Four islands, 7 by 7, four tiles of void off its diagonal faces, each with its shelves, a
-//   brazier and a gate, its twin on the platform's rim across the gap.
-// - The bridge in from the south, where the player starts.
+// docs/design/ocellus.md, 5). Our own arena, built from the Fractured Archive's real floor, its
+// pieces moved apart (archiveSlices.ts has them as the real room, map square 64,88, lays them):
+// - The Heart, a 5 by 5 dais in the middle (the real room's centre piece), up stairs on all four
+//   sides, on a plateau of our own tiles round it (the phase 4 disc is in it).
+// - Four quadrants, each the real room's two slices (9 by 12), breaking as their three collapse
+//   pieces, moved out along their diagonal (PUSH) so the plateau's clear of them.
+// - The seams north, south, east and west: the real straights (3 by 11), moved out to start past
+//   the plateau, and our tiles from them in to the Heart's stairs. Stepping stones cross each
+//   straight twice. Between a straight and the quadrants either side, a strip of our tiles (its
+//   apron), the quadrant's.
+// - Four islands, 7 by 7, four tiles of void off its diagonals, each with its shelves, a brazier
+//   and a gate, its twin on the quadrant's rim across the gap.
+// - The bridge in from the south, where the player starts, up to the south straight's end.
 // - The rest is the void: black, nothing drawn.
 //
 // Everything walked on is a floor the game draws and moves (MapDef.floor, FloorDef; the fight's
 // floor is in content/archiveHeart.ts), as the Wardens' is: a bridge of the hidden floor on level 1
 // over a pit, and what the fight takes away falls into it. The floor's tiles are this file's
-// ARCHIVE_HEART.ascii, one character a tile, so the content can name its parts as groups. Scenery
-// stands on level 1 too, on the bridge, as the Wardens' last platform does.
+// ARCHIVE_HEART.ascii, one character a tile, so the content can name its parts as groups; the
+// slices and straights are big pieces over their tiles (FloorDef.pieces, ARCHIVE_HEART.pieces).
+// Scenery stands on level 1 too, on the bridge, as the Wardens' last platform does.
 //
 // Arena tiles below are the arena square's own, 0 to 63 from its south-west corner, which is what
 // ARCHIVE_HEART exports. The grid has a square of void round it.
@@ -42,33 +54,31 @@ const PIT_HEIGHT = 56;
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 type Tile = { x: number; y: number };
 
-// The platform's middle tile: everything's mirrored about it
+// The arena's middle tile, the Heart's: everything's laid out about it
 const MID = 32;
-// The platform's square, both ends in: 27 across
-const PLATFORM: Rect = { x0: 19, y0: 19, x1: 45, y1: 45 };
-// Its corners cut off at 45 degrees: a tile's in when its steps in from the nearer edge each way
-// come to this many (so the diagonal faces are as long as the straight ones, 11 tiles)
-const CORNER_CUT = 8;
-// The Heart: 5 by 5 in the middle
+// The Heart: 5 by 5 in the middle, and its stairs the ring round it
 const HEART_HALF = 2;
-// The seams: 3 wide, the Heart's middle three (the design's 2 wouldn't sit in the middle of an
-// odd platform)
+const STAIRS = HEART_HALF + 1;
+// The seams: 3 wide, the straights' width
 const SEAM_HALF = 1;
-// The stepping stones across each seam: 2 tiles along it, the seam's width across, from these
-// tiles out from the middle
-const STONES_AT = [5, 9];
+// Our tiles round the Heart, this many out each way (but where a quadrant's slices are): the
+// plateau, with the phase 4 disc (5.5 round) in it
+const PLATEAU = 5;
+// Each quadrant moved out this many tiles each way along its diagonal from where the real room
+// has it, so its slices clear the disc; each straight this many along its seam
+const PUSH = 2;
+const STRAIGHT_OUT = 3;
+// The stepping stones across each straight: 2 tiles along it, its width across, from these tiles
+// out from the middle
+const STONES_AT = [8, 12];
 const STONE_LENGTH = 2;
-// The islands, 7 by 7: the north-east one's south-west tile; the others mirror it
+// The aprons: our tiles between a straight and the quadrant beside it, this far either side of
+// the seam's middle (the quadrant's edge is a tile further)
+const APRON = [SEAM_HALF + 1, SEAM_HALF + PUSH];
+// The islands, 7 by 7, this far out past the rim's tile on the diagonal (four tiles of void
+// between, the gates in the two at their ends)
 const ISLAND = 7;
-const ISLAND_NEAR = 46;
-// The bridge: 3 wide up the middle, from its south end to the platform's south edge
-const BRIDGE: Rect = { x0: MID - 1, y0: 10, x1: MID + 1, y1: PLATFORM.y0 - 1 };
-// The floor's box, both ends in: the islands, the bridge and the platform, with a tile of void
-// round them for what stands at their edges
-const BOX: Rect = { x0: 11, y0: 9, x1: 53, y1: 53 };
-
-// The player starts at the bridge's south end; Ocellus stands on the Heart, 20 north
-const START: Tile = { x: MID, y: BRIDGE.y0 + 2 };
+const ISLAND_GAP = 5;
 
 // The quadrants and islands, by the diagonal they're on: x and y signs from the middle
 const CORNERS = [
@@ -91,11 +101,16 @@ export type ArchiveSeam = (typeof SEAMS)[number]["name"];
 export const ARCHIVE_CHARS = {
     void: ".",
     heart: "H",
-    // A quadrant's plain floor, and the diagonal spoke of the rose through it
+    // A quadrant's tiles of our own (its aprons, its quarter of the plateau and the Heart's
+    // stairs), and the diagonal spoke of the rose through them
     quadrant: { ne: "a", nw: "b", se: "c", sw: "d" } as Record<ArchiveCorner, string>,
     spoke: { ne: "A", nw: "B", se: "C", sw: "D" } as Record<ArchiveCorner, string>,
-    // A seam's floor, and its stepping stones
+    // A quadrant's slices: under its inner collapse piece, and its two outer ones
+    slice: { ne: "EFG", nw: "MNO", se: "PQR", sw: "STU" } as Record<ArchiveCorner, string>,
+    // A seam's tiles of our own (from the Heart's stairs out to its straight), its straight's three
+    // bands from the centre out, and its stepping stones
     seam: { n: "n", e: "e", s: "s", w: "w" } as Record<ArchiveSeam, string>,
+    straight: { n: "fgh", e: "mop", s: "qtu", w: "vxy" } as Record<ArchiveSeam, string>,
     stone: { n: "1", e: "2", s: "3", w: "4" } as Record<ArchiveSeam, string>,
     // An island's floor, and the tiles its scenery stands on (blocked)
     island: { ne: "i", nw: "j", se: "k", sw: "l" } as Record<ArchiveCorner, string>,
@@ -105,42 +120,81 @@ export const ARCHIVE_CHARS = {
     bridge: "r",
 };
 
-// The ruins: one pillar on each quadrant, this many tiles out from the middle east or west and
-// north or south (between the Rending Charge's spokes, off the diagonal the gates are on)
-const RUIN_AT = { x: 4, y: 8 };
+// The ruins: one pillar on each quadrant's slices, this many tiles out from the middle east or
+// west and north or south (between the Rending Charge's spokes, off the diagonal the gates are on)
+const RUIN_AT = { x: 5, y: 9 };
 
-// The platform's heights, in tiles (FloorDef.levels). Round the Heart, PLATEAU tiles out each
-// way, one level (the phase 4 disc is in it, so his chains and the Beam can be stepped off any
-// way, and the Hand crossed near the Heart), and the Heart a dais on it, up stairs on each of its
-// sides. Past the plateau the quadrants are slabs: the north ones high, the south ones low, the
-// seams east and west a slope between them, each joined to the plateau by a ramp all along its
-// edge, and a terrace TERRACE tiles out north and south higher still, or lower, up ramps at the
-// seam's stone and either side (chokes). Once the seams fall, the stones and the Heart's stairs
-// are the only ways between quadrants. It rises to the north, as the camera likes. The islands are stacks at
-// heights of their own (the map's ground under them, ISLAND_RAISE). docs/design/ocellus.md, 5.
-const LEVEL = { low: -0.25, south: 0.25, plateau: 0.75, north: 1.25, high: 1.75, heart: 1.5 };
-const PLATEAU = 6;
-const TERRACE = 10;
-// Where the terraces' ramps are, tiles out from the middle east or west (both ends in)
-const TERRACE_RAMPS: [number, number][] = [
-    [0, 1],
-    [5, 7],
-];
+// The heights, in tiles (FloorDef.levels). Round the Heart one level, the plateau (the phase 4
+// disc is in it, so his chains and the Beam can be stepped off any way), and the Heart a dais on
+// it, up stairs on each of its sides. The north quadrants and straight a fifth of a tile higher,
+// the south ones a fifth lower, the straights east and west at the plateau's (causeways), their
+// aprons ramps between: every step a fifth of a tile or less (FloorDef.step), so nothing's a ledge
+// till the Archive breaks up (build F's lesson: ledges cut the dodges of phases 1 and 2). Once the
+// seams fall, the stones and the Heart's stairs are the only ways between quadrants. The islands
+// are stacks at heights of their own (the map's ground under them, ISLAND_RAISE).
+// docs/design/ocellus.md, 5.
+const LEVEL = { south: 0.55, plateau: 0.75, north: 0.95, heart: 1.5 };
 const ISLAND_RAISE: Record<ArchiveCorner, number> = { ne: 2.25, nw: 1.5, se: -0.5, sw: -1 };
 // Map height units a tile
 const HEIGHT_UNITS = 16;
 
+const key = (x: number, y: number) => x + y * 64;
+
+// The slices: each quadrant's kit tiles moved out along its diagonal, with the part each is
+const SLICE_AT = new Map<number, { corner: ArchiveCorner; part: number }>();
+for (const { name, sx, sy } of CORNERS) {
+    for (const [x, y, part] of ARCHIVE_KIT_QUADRANTS[name].tiles) {
+        SLICE_AT.set(key(MID + x + sx * PUSH, MID + y + sy * PUSH), { corner: name, part });
+    }
+}
+// The straights: each moved out along its seam, with the band each tile is
+const STRAIGHT_AT = new Map<number, { seam: ArchiveSeam; band: number; along: number }>();
+for (const { name, dx, dy } of SEAMS) {
+    for (const [x, y, band] of ARCHIVE_KIT_STRAIGHTS[name].tiles) {
+        const tx = MID + x + dx * STRAIGHT_OUT;
+        const ty = MID + y + dy * STRAIGHT_OUT;
+        STRAIGHT_AT.set(key(tx, ty), {
+            seam: name,
+            band,
+            along: (tx - MID) * dx + (ty - MID) * dy,
+        });
+    }
+}
+// How far out each straight runs (its last tile), and the floor's reach
+const STRAIGHT_END = Math.max(...[...STRAIGHT_AT.values()].map((s) => s.along));
+// The rim's tile on each diagonal (as far out as a slice reaches on it): the gate's mouth
+const RIM_DIAGONAL = Math.max(
+    ...[...SLICE_AT.keys()]
+        .map((k) => ({ x: (k % 64) - MID, y: Math.floor(k / 64) - MID }))
+        .filter((t) => t.x === t.y && t.x > 0)
+        .map((t) => t.x),
+);
+
+// The platform: every tile of the arena but the bridge and the islands, in its square
+const PLATFORM: Rect = {
+    x0: MID - STRAIGHT_END,
+    y0: MID - STRAIGHT_END,
+    x1: MID + STRAIGHT_END,
+    y1: MID + STRAIGHT_END,
+};
+// The bridge: 3 wide up the middle, from its south end to the south straight's (over its rim)
+const BRIDGE: Rect = { x0: MID - 1, y0: PLATFORM.y0 - 10, x1: MID + 1, y1: PLATFORM.y0 - 1 };
+// The islands' near corner, out on the diagonal
+const ISLAND_NEAR = MID + RIM_DIAGONAL + ISLAND_GAP;
+// The floor's box, both ends in: the islands, the bridge and the platform, with a tile of void
+// round them for what stands at their edges
+const BOX: Rect = {
+    x0: 2 * MID - ISLAND_NEAR - ISLAND,
+    y0: Math.min(BRIDGE.y0, 2 * MID - ISLAND_NEAR - ISLAND + 1) - 1,
+    x1: ISLAND_NEAR + ISLAND,
+    y1: ISLAND_NEAR + ISLAND,
+};
+
+// The player starts at the bridge's south end; Ocellus stands on the Heart
+const START: Tile = { x: MID, y: BRIDGE.y0 + 2 };
+
 const inRect = ({ x0, y0, x1, y1 }: Rect, x: number, y: number) =>
     x >= x0 && x <= x1 && y >= y0 && y <= y1;
-
-function inPlatform(x: number, y: number): boolean {
-    if (!inRect(PLATFORM, x, y)) {
-        return false;
-    }
-    const u = Math.min(x - PLATFORM.x0, PLATFORM.x1 - x);
-    const v = Math.min(y - PLATFORM.y0, PLATFORM.y1 - y);
-    return u + v >= CORNER_CUT;
-}
 
 function islandRect(sx: number, sy: number): Rect {
     const near = (s: number) => (s > 0 ? ISLAND_NEAR : 2 * MID - ISLAND_NEAR - ISLAND + 1);
@@ -183,72 +237,45 @@ function sceneryTiles(sx: number, sy: number): Tile[] {
     return tiles;
 }
 
-// A number from 0 to 1 for a tile, the same east and west of the middle
-function tileHash(dx: number, dy: number): number {
-    let h = Math.imul((Math.abs(dx) * 73856093) ^ ((dy + 64) * 19349663), 2654435761) >>> 0;
-    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
-    h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+const cornerOf = (dx: number, dy: number) =>
+    CORNERS.find((c) => Math.sign(dx) === c.sx && Math.sign(dy) === c.sy)!;
+
+// Which seam a tile's across (within its half width, out from the Heart), and how far along
+function seamAt(dx: number, dy: number): { seam: ArchiveSeam; along: number } | undefined {
+    for (const seam of SEAMS) {
+        const along = seam.dx * dx + seam.dy * dy;
+        const across = seam.dx * dy + seam.dy * dx;
+        if (along > 0 && Math.abs(across) <= SEAM_HALF) {
+            return { seam: seam.name, along };
+        }
+    }
+    return undefined;
 }
 
-// Whether a ramp up a terrace is at a tile, or one in front of it or behind it
-const onTerraceRamp = (dx: number, dy: number, rows: number) =>
-    Math.abs(Math.abs(dy) - TERRACE) <= rows &&
-    TERRACE_RAMPS.some(([a, b]) => Math.abs(dx) >= a && Math.abs(dx) <= b);
-
-// The platform's edge broken off here and there: a tile on its rim (or one in) gone, but never
-// a seam's, a gate mouth's or what's round it, nor a terrace's ramp or where it's walked onto
-function brokenOff(x: number, y: number): boolean {
-    const dx = x - MID;
-    const dy = y - MID;
-    const ax = Math.abs(dx);
-    const ay = Math.abs(dy);
-    if (ax <= SEAM_HALF || ay <= SEAM_HALF || onTerraceRamp(dx, dy, 1)) {
-        return false;
+// An apron's tile: beside a straight, between it and the quadrant's slices, where the slices'
+// edge runs beside it. Its quadrant, and its seam
+function apronAt(dx: number, dy: number): { corner: ArchiveCorner; seam: ArchiveSeam } | undefined {
+    for (const seam of SEAMS) {
+        const along = seam.dx * dx + seam.dy * dy;
+        const across = seam.dx * dy + seam.dy * dx;
+        if (along <= PLATEAU || Math.abs(across) < APRON[0] || Math.abs(across) > APRON[1]) {
+            continue;
+        }
+        // The slice a tile further out from the seam, at the same along
+        const edge = Math.sign(across) * (APRON[1] + 1);
+        const ex = seam.dx * along + seam.dy * edge;
+        const ey = seam.dy * along + seam.dx * edge;
+        const slice = SLICE_AT.get(key(MID + ex, MID + ey));
+        if (slice) {
+            return { corner: slice.corner, seam: seam.name };
+        }
     }
-    const mouth = CORNER_CUT / 2 + 5;
-    if (Math.abs(ax - mouth) <= 1 && Math.abs(ay - mouth) <= 1) {
-        return false;
-    }
-    const half = (PLATFORM.x1 - PLATFORM.x0) / 2;
-    const edge = Math.min(half - ax, half - ay, 2 * half - CORNER_CUT - ax - ay);
-    const h = tileHash(dx, dy);
-    return (edge === 0 && h < 0.42) || (edge === 1 && h < 0.1);
-}
-
-// On the platform, its rim broken: a tile that's lost both its neighbours one way goes too
-function onPlatform(x: number, y: number): boolean {
-    if (!inPlatform(x, y) || brokenOff(x, y)) {
-        return false;
-    }
-    const kept = (tx: number, ty: number) => inPlatform(tx, ty) && !brokenOff(tx, ty);
-    const across = (kept(x - 1, y) ? 1 : 0) + (kept(x + 1, y) ? 1 : 0);
-    const along = (kept(x, y - 1) ? 1 : 0) + (kept(x, y + 1) ? 1 : 0);
-    return across + along >= 2;
+    return undefined;
 }
 
 function charAt(x: number, y: number): string {
     const dx = x - MID;
     const dy = y - MID;
-    if (onPlatform(x, y)) {
-        if (Math.abs(dx) <= HEART_HALF && Math.abs(dy) <= HEART_HALF) {
-            return ARCHIVE_CHARS.heart;
-        }
-        for (const seam of SEAMS) {
-            const along = seam.dx * dx + seam.dy * dy;
-            const across = seam.dx * dy + seam.dy * dx;
-            if (along > 0 && Math.abs(across) <= SEAM_HALF) {
-                const stone = STONES_AT.some((at) => along >= at && along < at + STONE_LENGTH);
-                return (stone ? ARCHIVE_CHARS.stone : ARCHIVE_CHARS.seam)[seam.name];
-            }
-        }
-        const corner = CORNERS.find((c) => Math.sign(dx) === c.sx && Math.sign(dy) === c.sy)!;
-        if (Math.abs(dx) === RUIN_AT.x && Math.abs(dy) === RUIN_AT.y) {
-            return ARCHIVE_CHARS.ruin[corner.name];
-        }
-        const spoke = Math.abs(dx) === Math.abs(dy);
-        return (spoke ? ARCHIVE_CHARS.spoke : ARCHIVE_CHARS.quadrant)[corner.name];
-    }
     if (inRect(BRIDGE, x, y)) {
         return ARCHIVE_CHARS.bridge;
     }
@@ -258,8 +285,55 @@ function charAt(x: number, y: number): string {
             return (blocked ? ARCHIVE_CHARS.scenery : ARCHIVE_CHARS.island)[corner.name];
         }
     }
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (ax <= HEART_HALF && ay <= HEART_HALF) {
+        return ARCHIVE_CHARS.heart;
+    }
+    const seam = seamAt(dx, dy);
+    // The Heart's stairs and the plateau: the seams' tiles of our own, and the quadrants'
+    if (
+        Math.max(ax, ay) <= STAIRS ||
+        (ax <= PLATEAU && ay <= PLATEAU && !SLICE_AT.has(key(x, y)))
+    ) {
+        if (seam) {
+            return ARCHIVE_CHARS.seam[seam.seam];
+        }
+        const corner = cornerOf(dx, dy).name;
+        return (ax === ay ? ARCHIVE_CHARS.spoke : ARCHIVE_CHARS.quadrant)[corner];
+    }
+    const slice = SLICE_AT.get(key(x, y));
+    if (slice) {
+        if (ax === RUIN_AT.x && ay === RUIN_AT.y) {
+            return ARCHIVE_CHARS.ruin[slice.corner];
+        }
+        return ARCHIVE_CHARS.slice[slice.corner][slice.part];
+    }
+    const straight = STRAIGHT_AT.get(key(x, y));
+    if (straight) {
+        const stone = STONES_AT.some(
+            (at) => straight.along >= at && straight.along < at + STONE_LENGTH,
+        );
+        return stone
+            ? ARCHIVE_CHARS.stone[straight.seam]
+            : ARCHIVE_CHARS.straight[straight.seam][straight.band];
+    }
+    const apron = apronAt(dx, dy);
+    if (apron) {
+        return ARCHIVE_CHARS.quadrant[apron.corner];
+    }
     return ARCHIVE_CHARS.void;
 }
+
+// Each quadrant's height and each seam's (its straight's, and its aprons' where they're level)
+const cornerHeight = (corner: ArchiveCorner) =>
+    corner.startsWith("n") ? LEVEL.north : LEVEL.south;
+const SEAM_HEIGHT: Record<ArchiveSeam, number> = {
+    n: LEVEL.north,
+    e: LEVEL.plateau,
+    s: LEVEL.south,
+    w: LEVEL.plateau,
+};
 
 // A tile's height in tiles and its ramp's way up ("^" north, "v" south), on the platform and the
 // bridge (FloorDef.levels); undefined off them (the islands' heights are the map's ground)
@@ -278,59 +352,48 @@ function levelAt(
     const dy = y - MID;
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
-    const { low, south, plateau, north, high, heart } = LEVEL;
+    const { plateau, heart } = LEVEL;
     if (ch === ARCHIVE_CHARS.heart) {
         return { height: heart };
+    }
+    if (ch === ARCHIVE_CHARS.bridge) {
+        return { height: SEAM_HEIGHT.s };
     }
     const stair = (plateau + heart) / 2;
     // The Heart's stairs, a step up on each side, and its corners a landing between them, so
     // they're walked round as one
-    if (Math.max(ax, ay) === HEART_HALF + 1) {
+    if (Math.max(ax, ay) === STAIRS) {
         if (ax === ay) {
             return { height: stair };
         }
         const ramp = ay > ax ? (dy > 0 ? "v" : "^") : dx > 0 ? "<" : ">";
         return { height: stair, ramp };
     }
-    if (Math.max(ax, ay) <= PLATEAU) {
+    const slice = SLICE_AT.get(key(x, y));
+    if (slice) {
+        return { height: cornerHeight(slice.corner) };
+    }
+    const straight = STRAIGHT_AT.get(key(x, y));
+    if (straight) {
+        return { height: SEAM_HEIGHT[straight.seam] };
+    }
+    if (ax <= PLATEAU && ay <= PLATEAU) {
         return { height: plateau };
     }
-    // The seams east and west run out from the plateau at its level, to the rim
-    if (ay <= SEAM_HALF) {
-        return { height: plateau };
-    }
-    const slab = dy > 0 ? north : south;
-    // and the slabs north and south of them ramp up or down to them all along
-    if (ay === SEAM_HALF + 1 && ax > PLATEAU) {
-        return { height: (plateau + slab) / 2, ramp: dy > 0 ? "^" : "^" };
-    }
-    // Off the plateau to a slab, a ramp all along its edge (up to the north from the plateau's
-    // north and south sides, and out or in from its east and west ones): no ledge in the way till
-    // the Archive breaks up, as the floor's whole and he's at his most
-    if (ay === PLATEAU + 1 && ax <= PLATEAU) {
-        return { height: (plateau + slab) / 2, ramp: "^" };
-    }
-    if (ax === PLATEAU + 1 && ay <= PLATEAU) {
-        const up = dx > 0 === slab > plateau ? ">" : "<";
-        return { height: (plateau + slab) / 2, ramp: up };
-    }
-    if (dy > 0) {
-        if (dy > TERRACE) {
-            return { height: high };
+    const apron = apronAt(dx, dy);
+    if (apron) {
+        const to = cornerHeight(apron.corner);
+        const from = SEAM_HEIGHT[apron.seam];
+        if (to === from) {
+            return { height: to };
         }
-        if (dy === TERRACE) {
-            return { height: (north + high) / 2, ramp: "^" };
-        }
-        return { height: north };
+        // A ramp from the causeway up or down to the slices, across its two tiles: the way up
+        // is north on both sides of an east-west causeway (the north quadrants higher)
+        const across = apron.seam === "e" || apron.seam === "w" ? ay : ax;
+        const share = (across - APRON[0] + 0.5) / (APRON[1] - APRON[0] + 1);
+        return { height: from + (to - from) * share, ramp: "^" };
     }
-    if (dy < -TERRACE) {
-        return { height: low };
-    }
-    if (dy === -TERRACE) {
-        // With no terrace under it, it's the slab's above
-        return onPlatform(x, y - 1) ? { height: (low + south) / 2, ramp: "^" } : { height: south };
-    }
-    return { height: south };
+    return { height: plateau };
 }
 
 // The levels as FloorDef.levels has them: a character a height, and the ramps, over the box
@@ -349,11 +412,11 @@ function floorLevels(): { ascii: string[]; heights: Record<string, number>; ramp
                 rampRow += ".";
                 continue;
             }
-            const key = Math.round(level.height * 10000) / 10000;
-            if (!byHeight.has(key)) {
-                byHeight.set(key, names[byHeight.size]);
+            const height = Math.round(level.height * 10000) / 10000;
+            if (!byHeight.has(height)) {
+                byHeight.set(height, names[byHeight.size]);
             }
-            row += byHeight.get(key)!;
+            row += byHeight.get(height)!;
             rampRow += level.ramp ?? ".";
         }
         ascii.push(row);
@@ -379,17 +442,11 @@ function floorAscii(): string[] {
     return rows;
 }
 
-// The gates, a pair on each diagonal: one in the void just off the rim's diagonal face, its mouth
-// the rim's tile in front of it, and its twin in the void just off the island's inner corner,
-// facing it across the gap (four void tiles between rim and island). Portals are a later step of
-// the fight: for now they're scenery, dormant.
+// The gates, a pair on each diagonal: one in the void just off the quadrant's rim on the
+// diagonal, its mouth the rim's tile in front of it, and its twin in the void just off the
+// island's inner corner, facing it across the gap (four void tiles between rim and island)
 function gatePair(sx: number, sy: number) {
-    // The face's middle tile: CORNER_CUT steps in from the corner, half each way
-    const half = CORNER_CUT / 2;
-    const rimMouth = {
-        x: sx > 0 ? PLATFORM.x1 - half : PLATFORM.x0 + half,
-        y: sy > 0 ? PLATFORM.y1 - half : PLATFORM.y0 + half,
-    };
+    const rimMouth = { x: MID + sx * RIM_DIAGONAL, y: MID + sy * RIM_DIAGONAL };
     const island = islandRect(sx, sy);
     const islandMouth = { x: sx > 0 ? island.x0 : island.x1, y: sy > 0 ? island.y0 : island.y1 };
     return {
@@ -397,6 +454,79 @@ function gatePair(sx: number, sy: number) {
         island: { x: islandMouth.x - sx, y: islandMouth.y - sy, mouth: islandMouth },
     };
 }
+
+// The floor's big pieces (FloorDef.pieces), in arena tiles (the content moves them to the
+// world): each quadrant's two slices, breaking as its three collapse pieces over their tiles
+// (slice_<corner>_0 to 2: they go together, the inner piece first within its animation); each
+// straight, cracking through its warning and collapsing from the centre out, band by band
+// (straight_<seam>_0 to 2)
+const placed = <T extends ArchiveKitLoc>(at: T, dx: number, dy: number) => {
+    const { x, y, size, ...rest } = at;
+    return { ...rest, size, x: MID + x + dx, y: MID + y + dy };
+};
+const PIECES: FloorPieceDef[] = [
+    ...CORNERS.map(({ name, sx, sy }): FloorPieceDef => {
+        const kit = ARCHIVE_KIT_QUADRANTS[name];
+        const [dx, dy] = [sx * PUSH, sy * PUSH];
+        return {
+            name: `${name} quadrant`,
+            group: `slice_${name}`,
+            height: cornerHeight(name),
+            whole: kit.whole.map((at) => placed(at, dx, dy)),
+            parts: kit.parts.map((part, i) => ({
+                group: `slice_${name}_${i}`,
+                fall: placed(part, dx, dy),
+            })),
+            fall: [{ kind: "drop", group: `quadrant_${name}`, forever: true }],
+        };
+    }),
+    ...SEAMS.map(({ name, dx, dy }): FloorPieceDef => {
+        const kit = ARCHIVE_KIT_STRAIGHTS[name];
+        const [ox, oy] = [dx * STRAIGHT_OUT, dy * STRAIGHT_OUT];
+        return {
+            name: `${name} straight`,
+            group: `straight_${name}`,
+            height: SEAM_HEIGHT[name],
+            whole: [placed(kit.whole, ox, oy)],
+            parts: [
+                {
+                    group: `straight_${name}`,
+                    warn: placed(kit.crack, ox, oy),
+                    fall: placed(kit.empty, ox, oy),
+                },
+            ],
+            fall: ARCHIVE_STRAIGHT_BANDS.map((at, band) => ({
+                kind: "drop" as const,
+                group: `straight_${name}_${band}`,
+                forever: true,
+                delay: Math.round((at - ARCHIVE_STRAIGHT_BANDS[0]) * 100) / 100,
+            })),
+        };
+    }),
+];
+// What goes as one (FloorDef.units): a quadrant's slices, its outer pieces' tiles as long after
+// its inner one's as their pieces drop after it; a straight's bands one after another from the
+// centre out, as its collapse runs
+const UNITS: FloorUnitDef[] = [
+    ...CORNERS.map(({ name }) => {
+        const parts = ARCHIVE_KIT_QUADRANTS[name].parts;
+        const first = Math.min(...parts.map((p) => p.at));
+        return {
+            group: `slice_${name}`,
+            stages: parts.map((part, i) => ({
+                group: `slice_${name}_${i}`,
+                after: Math.round((part.at - first) * 100) / 100,
+            })),
+        };
+    }),
+    ...SEAMS.map(({ name }) => ({
+        group: `straight_${name}`,
+        stages: ARCHIVE_STRAIGHT_BANDS.map((at, band) => ({
+            group: `straight_${name}_${band}`,
+            after: Math.round((at - ARCHIVE_STRAIGHT_BANDS[0]) * 100) / 100,
+        })),
+    })),
+];
 
 // What the fight reads: where everything is, in arena tiles (add origin for world tiles). The
 // fight never hard-codes a tile.
@@ -428,9 +558,16 @@ export const ARCHIVE_HEART = {
     // Each tile's height and ramp (FloorDef.levels), and the heights the platform's parts stand at
     levels: floorLevels(),
     heights: LEVEL,
-    terrace: TERRACE,
+    // How far out the straights run, the rim on the diagonals, and where the stones are
+    reach: STRAIGHT_END,
+    rimDiagonal: RIM_DIAGONAL,
+    stonesAt: STONES_AT,
+    plateau: PLATEAU,
     ruinAt: RUIN_AT,
     islandRaise: ISLAND_RAISE,
+    // The real Archive's slices and straights over their tiles, and what goes as one
+    pieces: PIECES,
+    units: UNITS,
 };
 
 // MapDef.bossArena, in world tiles
@@ -446,25 +583,13 @@ export const ARCHIVE_HEART_BOSS_ARENA = {
 const SHELVES = [62777, 62778];
 const BRAZIER = 62894;
 const BRAZIER_FLAME = 62895;
-// The roots of Guthix grown over the platform's eight corners and into the void
-// (ROOT_GUTHIXIAN01_LARGE01 and 02)
+// The roots of Guthix grown over the straights' ends and into the void (ROOT_GUTHIXIAN01_LARGE01
+// and 02)
 const ROOTS = [62769, 62770];
 // The gates: OCELLUS_QUADRANT_WALL_INACTIVE, the orange one (the active is purple), 2 by 1, laid
 // diagonally (type 11) along the face it's on
 export const GATE = 62684;
 const LOC_DIAGONAL = 11;
-// The Archive's own walls round the rim, the real room's straight pieces
-// (TFA_WALLKIT_ARCHIVE03_STRAIGHT01 and 02, 3 by 11, 770 triangles, 6.8 tiles up and 6 down): one
-// along the north face, standing on the void a tile out, and one sunk along each of the east and
-// west faces, so they don't loom
-export const WALLS = [62927, 62928];
-// Each wall's south-west tile, its turn, and how far its ground's raised or sunk (tiles)
-const RIM_WALLS: { x: number; y: number; rotation: number; raise: number; id: number }[] = [
-    { x: 27, y: PLATFORM.y1 + 2, rotation: 1, raise: LEVEL.high + 0.25, id: WALLS[0] },
-    { x: PLATFORM.x1 + 2, y: 27, rotation: 2, raise: -2, id: WALLS[1] },
-    { x: PLATFORM.x0 - 4, y: 27, rotation: 0, raise: -2, id: WALLS[1] },
-];
-
 // What blocks, [loc id, tiles across, tiles deep] unturned: the build's sizes without the cache
 type Solid = [id: number, sizeX: number, sizeY: number];
 export const SOLID_LOCS: Solid[] = [
@@ -476,8 +601,8 @@ export const SOLID_LOCS: Solid[] = [
     [GATE, 2, 1],
     [BRAZIER_FLAME, 1, 1],
 ];
-// The walls stand on the void, and block nothing of their own
-export const WALK_THROUGH: number[] = [...WALLS];
+// Nothing stands on the void that's walked through
+export const WALK_THROUGH: number[] = [];
 
 // A loc on the floor's level (the bridge's, level 1), at an arena tile
 function place(ground: Ground, id: number, type: number, rotation: number, x: number, y: number) {
@@ -503,18 +628,20 @@ function placeIslands(ground: Ground): void {
     });
 }
 
-// The roots, one at each of the platform's eight corners, in the void just past it
+// The roots, one either side of each straight's end, in the void past its aprons
 function placeRoots(ground: Ground): void {
-    const cut = CORNER_CUT;
-    const corners: [x: number, y: number, rotation: number][] = [];
-    for (const { sx, sy } of CORNERS) {
-        const x = sx > 0 ? PLATFORM.x1 : PLATFORM.x0;
-        const y = sy > 0 ? PLATFORM.y1 : PLATFORM.y0;
-        // Where the diagonal face meets the straight ones: on the row past it, and the column
-        corners.push([x - sx * cut, y + sy, sy > 0 ? 0 : 2]);
-        corners.push([x + sx, y - sy * cut, sx > 0 ? 1 : 3]);
-    }
-    corners.forEach(([x, y, rotation], i) => {
+    const ends: [x: number, y: number, rotation: number][] = [];
+    SEAMS.forEach(({ dx, dy }, rotation) => {
+        for (const side of [-1, 1]) {
+            const across = side * APRON[0];
+            ends.push([
+                MID + dx * STRAIGHT_END + dy * across,
+                MID + dy * STRAIGHT_END + dx * across,
+                rotation,
+            ]);
+        }
+    });
+    ends.forEach(([x, y, rotation], i) => {
         place(ground, ROOTS[i % 2], LOC_NORMAL, rotation, x, y);
     });
 }
@@ -527,16 +654,6 @@ function placeGates(ground: Ground): void {
         const rotation = c.sx === c.sy ? 1 : 0;
         place(ground, GATE, LOC_DIAGONAL, rotation, pair.rim.x, pair.rim.y);
         place(ground, GATE, LOC_DIAGONAL, rotation, pair.island.x, pair.island.y);
-    }
-}
-
-// The walls round the rim, on their ground
-function placeWalls(ground: Ground): void {
-    for (const wall of RIM_WALLS) {
-        place(ground, wall.id, LOC_NORMAL, wall.rotation, wall.x, wall.y);
-        const across = wall.rotation & 1 ? 11 : 3;
-        const deep = wall.rotation & 1 ? 3 : 11;
-        raiseGround(ground, wall.x, wall.y, wall.x + across - 1, wall.y + deep - 1, wall.raise);
     }
 }
 
@@ -663,7 +780,6 @@ export function buildArchiveHeart(context: BuildContext): GeneratedMap {
     placeIslands(ground);
     placeRoots(ground);
     placeGates(ground);
-    placeWalls(ground);
     raiseIslands(ground);
     const sealed = sealFrom(ground.grid, context.locs, REGIONS, {
         outside: "block",

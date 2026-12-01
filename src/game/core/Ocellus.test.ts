@@ -146,11 +146,20 @@ describe("the map", () => {
             expect(groups.get(`quadrant_${name}`)!.length).toBeGreaterThan(90);
             expect(groups.get(`island_${name}`)).toHaveLength(49);
         }
+        for (const name of ["ne", "nw", "se", "sw"]) {
+            // Its two slices, but its ruin; its three collapse pieces' tiles
+            expect(groups.get(`slice_${name}`)).toHaveLength(86);
+            expect([0, 1, 2].map((p) => groups.get(`slice_${name}_${p}`)!.length)).toEqual(
+                expect.arrayContaining([expect.any(Number)]),
+            );
+        }
         for (const name of ["n", "e", "s", "w"]) {
-            expect(groups.get(`seam_${name}`)).toHaveLength(21);
+            // Our tiles from the Heart's stairs out, and the straight but its stones
+            expect(groups.get(`seam_${name}`)).toHaveLength(27);
+            expect(groups.get(`straight_${name}`)).toHaveLength(18);
             expect(groups.get(`stones_${name}`)).toHaveLength(12);
         }
-        expect(groups.get("bridge")).toHaveLength(27);
+        expect(groups.get("bridge")).toHaveLength(30);
         // The gates' mouths are on the floor, the rim's walked to from the start
         for (const gate of ARCHIVE_GATES) {
             expect(sim.grid.isSolid(gate.rim.mouth.x, gate.rim.mouth.y)).toBe(false);
@@ -272,6 +281,12 @@ const from = (distance: number, angle: number) => ({
 
 // The floor's index of the tile a point's on
 const tileOf = (sim: Sim, x: number, y: number) => sim.floor!.index(Math.floor(x), Math.floor(y));
+// The names of the groups a tile's in
+const groupOf = (sim: Sim, i: number) =>
+    [...sim.floor!.layout.groups]
+        .filter(([, tiles]) => tiles.includes(i))
+        .map(([name]) => name)
+        .join(" ");
 
 describe("Ocellus, phase 1", () => {
     test("four phases by his hitpoints, a full bar each, a pause between", () => {
@@ -326,8 +341,8 @@ describe("Ocellus, phase 1", () => {
     test("earth cracks the tile it lands on: it falls 3 s later, and is back 10 s after", () => {
         const sim = createSim();
         const boss = startFight(sim);
-        // A quadrant's tile (a seam's stepping stone is back sooner)
-        const spot = from(6, -Math.PI * 0.7);
+        // A quadrant's tile of our own, on the plateau (a seam's stepping stone is back sooner)
+        const spot = from(4.5, -Math.PI * 0.7);
         place(sim, spot.x, spot.y);
         use(sim, boss, "Earth");
         run(sim, 0.95, 1, 0);
@@ -374,7 +389,8 @@ describe("Ocellus, phase 1", () => {
         for (const seed of [1, 2, 3]) {
             const sim = createSim(seed);
             const boss = startFight(sim);
-            const start = from(10.5, Math.PI / 2);
+            const rim = attackNamed("Keeper's Step").rim!.distance;
+            const start = from(rim, Math.PI / 2);
             boss.x = boss.prevX = start.x;
             boss.y = boss.prevY = start.y;
             const spot = from(4, 0);
@@ -382,7 +398,7 @@ describe("Ocellus, phase 1", () => {
             use(sim, boss, "Keeper's Step");
             run(sim, 1);
             // (pushed off a ledge, a terrace's or the Heart's, by up to his radius's give)
-            expect(Math.abs(Math.hypot(boss.x - M.x, boss.y - M.y) - 10.5)).toBeLessThanOrEqual(1);
+            expect(Math.abs(Math.hypot(boss.x - M.x, boss.y - M.y) - rim)).toBeLessThanOrEqual(1);
             const away = Math.hypot(boss.x - sim.player.x, boss.y - sim.player.y);
             expect(away).toBeGreaterThanOrEqual(6);
             expect(away).toBeLessThanOrEqual(13.5);
@@ -431,8 +447,10 @@ describe("Ocellus, phase 1", () => {
         const boss = startFight(sim);
         place(sim, M.x + 6, M.y + 6);
         const floor = sim.floor!;
-        const east = tileOf(sim, M.x + 6, M.y);
-        const beside = tileOf(sim, M.x + 6, M.y + 1);
+        // The east seam's tiles of ours, in from its straight
+        const east = tileOf(sim, M.x + 4, M.y);
+        const beside = tileOf(sim, M.x + 4, M.y + 1);
+        const straight = tileOf(sim, M.x + 7, M.y);
         const heart = tileOf(sim, M.x + 1, M.y);
         use(sim, boss, "Rending Charge");
         run(sim, 2.6);
@@ -446,8 +464,25 @@ describe("Ocellus, phase 1", () => {
         expect(floor.dropWarnAt[east]).not.toBe(-1);
         run(sim, 2);
         expect(floor.isGone(east, sim.tick)).toBe(true);
-        // The Heart never goes
+        // The Heart never goes, nor the real straight: it goes only whole
         expect(floor.isGone(heart, sim.tick)).toBe(false);
+        expect([floor.cracked[straight], floor.dropWarnAt[straight]]).toEqual([0, -1]);
+    });
+
+    test("the slices and straights go only whole: earth landing on one leaves it", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        const floor = sim.floor!;
+        for (const spot of [from(9, Math.PI * 0.3), from(10, -Math.PI / 2)]) {
+            place(sim, spot.x, spot.y);
+            use(sim, boss, "Earth");
+            run(sim, 4.2, 1, 0);
+            const i = tileOf(sim, spot.x, spot.y);
+            expect(/slice_|straight_/.test(groupOf(sim, i))).toBe(true);
+            expect(floor.dropWarnAt[i]).toBe(-1);
+            expect(floor.isGone(i, sim.tick)).toBe(false);
+            quiet(sim, boss);
+        }
     });
 
     test("a charge that catches no one leaves him spent, his guard down; one that does, not", () => {
@@ -554,7 +589,8 @@ describe("the Anchor", () => {
     test("it holds the floor within 2: earth landing there cracks the tile, and it stays", () => {
         const sim = createSim();
         const boss = startFight(sim);
-        const spot = from(6, -Math.PI / 2);
+        // The south seam's tiles of ours, in from its straight
+        const spot = from(4.5, -Math.PI / 2);
         place(sim, spot.x, spot.y);
         use(sim, boss, "Earth");
         run(sim, 0.95);
@@ -1380,6 +1416,48 @@ describe("Ocellus, phase 3", () => {
         expect(floor.cutOff([], [...heart, ...kept])).toEqual([]);
     });
 
+    test("a boss on a quadrant that falls is put on the platform, never on an island", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        toLatePhase(sim, boss, 3);
+        boss.speed = 0;
+        // Him and you out on the north-west quadrant's rim, nearer its island than anything else
+        const rim = from(13, (3 * Math.PI) / 4);
+        boss.x = boss.prevX = rim.x;
+        boss.y = boss.prevY = rim.y;
+        const spot = from(11, (3 * Math.PI) / 4 - 0.15);
+        place(sim, spot.x, spot.y);
+        use(sim, boss, "Unleash");
+        run(sim, 3.4, 1, -1);
+        const i = tileOf(sim, boss.x, boss.y);
+        expect(groupOf(sim, i)).not.toMatch(/island/);
+        expect(sim.floor!.isStanding(i)).toBe(true);
+    });
+
+    test("the Sundering: each straight cracks, then collapses from the Heart out, band by band", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        toLatePhase(sim, boss, 3);
+        const floor = sim.floor!;
+        const groups = floor.layout.groups;
+        const times = (name: string) => new Set(groups.get(name)!.map((i) => floor.dropAt[i]));
+        const ours = times("seams_ours");
+        expect(ours.size).toBe(1);
+        const first = [...ours][0];
+        for (const s of ["n", "e", "s", "w"]) {
+            // Each band as one, the first with our tiles, the outer two as its collapse reaches them
+            const bands = [0, 1, 2].map((band) => [...times(`straight_${s}_${band}`)]);
+            expect(bands.map((b) => b.length)).toEqual([1, 1, 1]);
+            expect(bands.map((b) => (b[0] - first) / TICKS_PER_SECOND)).toEqual([0, 0.3, 0.7]);
+            // and shaken the seams' whole warning first, never less
+            for (const i of groups.get(`straight_${s}`)!) {
+                expect(floor.dropAt[i] - floor.dropWarnAt[i]).toBeGreaterThanOrEqual(
+                    3 * TICKS_PER_SECOND,
+                );
+            }
+        }
+    });
+
     test("only phase 3's attacks, and phase 4's only in phase 4", () => {
         const names = (phase: number) =>
             ocellus()
@@ -1699,6 +1777,34 @@ describe("Ocellus, phase 4", () => {
         expect(Math.hypot(boss.x - M.x, boss.y - M.y)).toBeLessThan(0.01);
         expect(sim.isLifted(boss)).toBe(true);
         expect(boss.speed).toBe(0);
+    });
+
+    test("Obliteration takes each slice and straight whole, its pieces staged, none sooner", () => {
+        const sim = createSim();
+        const boss = startFight(sim);
+        toLatePhase(sim, boss, 3);
+        const floor = sim.floor!;
+        const start = sim.tick;
+        place(sim, M.x, M.y - 3.5);
+        toLatePhase(sim, boss, 4);
+        // (the straights went at the Sundering, as it staged them)
+        for (const unit of floor.def.units!.filter((u) => u.group.startsWith("slice_"))) {
+            const firsts = unit.stages.map((stage) => {
+                const at = new Set(
+                    floor.layout.groups.get(stage.group)!.map((i) => floor.dropAt[i]),
+                );
+                expect(at.size).toBe(1);
+                return [...at][0];
+            });
+            unit.stages.forEach((stage, k) =>
+                expect((firsts[k] - firsts[0]) / TICKS_PER_SECOND).toBeCloseTo(stage.after, 5),
+            );
+            // Shaking from the start of it: the rim's whole fall in, at the least
+            for (const i of floor.layout.groups.get(unit.group)!) {
+                expect(floor.dropWarnAt[i]).toBeLessThan(floor.dropAt[i] - 4 * TICKS_PER_SECOND);
+                expect(floor.dropWarnAt[i]).toBeGreaterThanOrEqual(start);
+            }
+        }
     });
 
     test("a quadrant lost in phase 3 is lost from the disc too", () => {

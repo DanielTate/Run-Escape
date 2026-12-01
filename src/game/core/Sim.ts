@@ -15463,10 +15463,16 @@ export class Sim {
             this.shakeNear(fell, FLOOR_DROP_SHAKE_REACH, def.shake.drop);
         }
         if (fell.length > 0 || back.length > 0) {
-            // Enemies on a tile that's gone go to the nearest that isn't
+            // Enemies on a tile that's gone go to the nearest that isn't (a boss never to an island
+            // its gates go to: the hero would have no way to him but the gate)
             for (const enemy of this.enemies) {
                 if (!enemy.dead && this.grid.isDropped(Math.floor(enemy.x), Math.floor(enemy.y))) {
-                    const to = this.findFloorSpot(enemy.x, enemy.y, enemy.radius);
+                    const to = this.findFloorSpot(
+                        enemy.x,
+                        enemy.y,
+                        enemy.radius,
+                        enemy.def.boss ? this.gateIslands() : undefined,
+                    );
                     enemy.x = to.x;
                     enemy.y = to.y;
                 }
@@ -15968,15 +15974,34 @@ export class Sim {
     }
 
     // The nearest tile middle a circle can stand on with the floor whole under it and not going
-    private findFloorSpot(x: number, y: number, radius: number): { x: number; y: number } {
+    private findFloorSpot(
+        x: number,
+        y: number,
+        radius: number,
+        // floor tiles (its indices) not to go to: then only to standing floor
+        not?: Set<number>,
+    ): { x: number; y: number } {
         const floor = this.floor!;
-        return findFreeSpot(
-            this.grid,
-            x,
-            y,
-            radius,
-            (tileX, tileY) => !floor.isFalling(tileX, tileY, this.tick),
-        );
+        return findFreeSpot(this.grid, x, y, radius, (tileX, tileY) => {
+            if (floor.isFalling(tileX, tileY, this.tick)) {
+                return false;
+            }
+            if (!not) {
+                return true;
+            }
+            // and with tiles not to go to, only to the floor
+            const i = floor.index(tileX, tileY);
+            return i >= 0 && floor.isStanding(i) && !not.has(i);
+        });
+    }
+
+    // The tiles of the islands the map's gates go to (ArenaFeatures.gates), if any
+    private gateIslands(): Set<number> | undefined {
+        const groups = (this.map.features?.gates ?? []).map((gate) => gate.island).filter(Boolean);
+        if (groups.length === 0) {
+            return undefined;
+        }
+        return new Set(groups.flatMap((name) => [...this.floorGroup(name!)]));
     }
 
     private stepHold(): void {
@@ -20509,7 +20534,7 @@ export class Sim {
         const over = secondsToTicks(rings.obliterate);
         const shake = secondsToTicks(OBLITERATE_SHAKE);
         const back: number[] = [];
-        const byTime = new Map<number, number[]>();
+        const timeOf = new Map<number, number>();
         for (let i = 0; i < floor.layout.mask.length; i++) {
             if (!floor.layout.mask[i]) {
                 continue;
@@ -20521,10 +20546,34 @@ export class Sim {
                 }
                 continue;
             }
-            const at =
+            timeOf.set(
+                i,
                 this.tick +
-                shake +
-                Math.round(((farthest - away) / Math.max(0.01, farthest - disc)) * over);
+                    shake +
+                    Math.round(((farthest - away) / Math.max(0.01, farthest - disc)) * over),
+            );
+        }
+        // What goes as one (FloorDef.units) goes whole, at the latest any of it would have (never
+        // sooner), each stage its after later, shaking from now
+        for (const unit of floor.def.units ?? []) {
+            let last = -1;
+            for (const i of this.floorGroup(unit.group)) {
+                last = Math.max(last, timeOf.get(i) ?? -1);
+            }
+            if (last < 0) {
+                continue;
+            }
+            for (const stage of unit.stages) {
+                const tiles = [...this.floorGroup(stage.group)].filter((i) => timeOf.has(i));
+                for (const i of tiles) {
+                    timeOf.delete(i);
+                }
+                const at = last + secondsToTicks(stage.after);
+                floor.doom(tiles, this.tick, at, true);
+            }
+        }
+        const byTime = new Map<number, number[]>();
+        for (const [i, at] of timeOf) {
             const list = byTime.get(at) ?? [];
             list.push(i);
             byTime.set(at, list);

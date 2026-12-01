@@ -252,10 +252,25 @@ const COLLAPSE_BUCKET = 25;
 const COLLAPSE_AFTER = 120;
 const COLLAPSE_LIFT = 0.02;
 // What floats in the void (FloorDef.drift): how far it bobs, in tiles, and how slowly
-// A big piece of floor (FloorDef.pieces) trembling through its warning before it breaks: how far
-// it rattles (tiles), and how dark it goes by the end
-const PIECE_RATTLE = 0.035;
-const PIECE_DARKEN = 0.25;
+// A big piece of floor (FloorDef.pieces) through its warning before it breaks: how far it rattles
+// (tiles), at its start and by its end, and how far it sags; and the void's light pulsing through
+// it, stronger and quicker as it comes (towards the floor's glow, at most this much: the real
+// slices barely move of their own, so this and the floor's cracks and bursts are its warning)
+const PIECE_RATTLE = [0.02, 0.09];
+const PIECE_SAG = 0.12;
+const PIECE_GLOW = [0.12, 0.45];
+const PIECE_PULSE = [3, 11];
+
+// A colour k of the way from one to another (0xRRGGBB)
+function mixTint(from: number, to: number, k: number): number {
+    let out = 0;
+    for (const shift of [16, 8, 0]) {
+        const a = (from >> shift) & 0xff;
+        const b = (to >> shift) & 0xff;
+        out |= Math.round(a + (b - a) * k) << shift;
+    }
+    return out;
+}
 
 // Dev only: the pieces' parts drawn over them, tinted, to see how they line up
 const PIECE_TINTS = [0xff7070, 0x70ff70, 0x7090ff];
@@ -1000,9 +1015,10 @@ export class FloorView {
         pieces: FloorPieceDef[],
         now: number,
     ): void {
-        const { layout, dropWarnAt, dropAt } = floor;
+        const { layout, dropWarnAt, dropAt, restoreAt, restoredAt } = floor;
         const tick = Math.floor(now);
         const options = this.options;
+        const glow = floor.def.glow ?? NO_TINT;
         // Whether a tile's warned or gone, and not back
         const going = (i: number) => dropWarnAt[i] !== -1 && dropWarnAt[i] <= tick;
         for (const piece of pieces) {
@@ -1030,16 +1046,26 @@ export class FloorView {
             for (const part of piece.parts) {
                 let warn = Infinity;
                 let drop = Infinity;
+                let back = -1;
                 for (const i of layout.groups.get(part.group) ?? []) {
                     if (going(i)) {
                         warn = Math.min(warn, dropWarnAt[i]);
                         drop = Math.min(drop, dropAt[i]);
+                    }
+                    if (restoreAt[i] !== -1) {
+                        back = Math.max(back, restoredAt[i]);
                     }
                 }
                 const fall = part.fall;
                 this.reset();
                 if (warn === Infinity) {
                     this.drawPieceLoc(actors, fall, fall.seq, 0, ground);
+                    continue;
+                }
+                // Coming back (his death's rebuild): its fall played backwards, up out of the void
+                // and together again as its last tile's back
+                if (back !== -1) {
+                    this.drawPieceLoc(actors, fall, fall.seq, back - now, ground, true);
                     continue;
                 }
                 const start = drop - fall.at * TICKS_PER_SECOND;
@@ -1059,9 +1085,20 @@ export class FloorView {
                     this.drawPieceLoc(actors, part.warn, part.warn.seq, now - from, ground);
                     continue;
                 }
-                const rattle = Math.abs(Math.sin(now * 0.55 + part.fall.x)) * PIECE_RATTLE * t;
-                options.tint = this.shade(Math.round(255 * (1 - PIECE_DARKEN * t)), 1);
-                this.drawPieceLoc(actors, fall, fall.seq, 0, ground - rattle);
+                const seconds = now / TICKS_PER_SECOND;
+                const rattle =
+                    Math.abs(Math.sin(now * 0.55 + part.fall.x)) *
+                    (PIECE_RATTLE[0] + (PIECE_RATTLE[1] - PIECE_RATTLE[0]) * t);
+                const pulse =
+                    0.5 +
+                    0.5 *
+                        Math.sin(
+                            seconds * (PIECE_PULSE[0] + (PIECE_PULSE[1] - PIECE_PULSE[0]) * t) +
+                                part.fall.y,
+                        );
+                options.tint = mixTint(NO_TINT, glow, 0.3 + 0.5 * t);
+                options.flash = -(PIECE_GLOW[0] + (PIECE_GLOW[1] - PIECE_GLOW[0]) * t) * pulse;
+                this.drawPieceLoc(actors, fall, fall.seq, 0, ground - rattle + t * t * PIECE_SAG);
             }
         }
         this.reset();

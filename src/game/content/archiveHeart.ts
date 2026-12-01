@@ -4,6 +4,7 @@ import {
     ArchiveCorner,
     ArchiveSeam,
 } from "../scaperune/maps/archiveHeart";
+import { ARCHIVE_STRAIGHT_BANDS } from "../scaperune/maps/archiveSlices";
 import { FLOOR_SKINS } from "./floorSkins";
 import {
     ANCHOR_ICON,
@@ -24,7 +25,10 @@ import type {
     BossAttackDef,
     EnemyDef,
     FightAbilityDef,
+    FloorActionDef,
     FloorDef,
+    FloorPieceDef,
+    FloorPieceLocDef,
     FloorSkinDef,
     FloorTileRuleDef,
     LightingDef,
@@ -204,22 +208,26 @@ const SKINS: FloorSkinDef[] = [
     // corners filled by a tile stretched under it
     { ...FLOOR_SKINS.archiveDais, under: SKIN.dark },
     // The jump platforms (TFA_OCELLUS_PLATFORM_JUMP_MIDDLE), a rock a tile: the stepping stones,
-    // on the floor while the seam's there
-    { ...FLOOR_SKINS.archiveRock, under: SKIN.tile },
+    // on the straight while it's there (no tile under them: the straight's the floor)
+    FLOOR_SKINS.archiveRock,
     // The lighter inset (TFA_FLOORKIT_GUTHIXIAN01_TILE02): the bridge
     FLOOR_SKINS.archiveInsetTile,
     // The Archive's plainer tile (63224, 22 triangles), here and there among the others, as the
     // real floor has both
     { loc: COLLAPSE_IDS.tiles[1] },
     // A ruin: the Archive's pillar (TFA_PILLAR, 63200, 752 triangles), four tiles up and six down
-    // into the void, on a tile of its own
-    { loc: RUIN_PILLAR, under: SKIN.dark },
+    // into the void, standing on a quadrant's slices (no tile under it: the slice is the floor)
+    { loc: RUIN_PILLAR },
 ];
 
 const chars = (...list: string[]) => ({ kind: "chars" as const, chars: list.join("") });
 
 // Every tile, then what's special, then the groups the fight acts on (FloorActionDef): the Heart,
-// each quadrant, seam and its stones, each island, and the bridge
+// each quadrant (its slices and its tiles of our own), seam (its straight and its tiles of our
+// own) and its stones, each island, and the bridge. The slices and straights are the real
+// Archive's pieces (FloorDef.pieces): they never fall in pieces of their own (reinforced: his earth
+// and his spokes crack and drop only our tiles), only whole, to an Unleash, the Sundering or
+// Obliteration
 const TILES: FloorTileRuleDef[] = [
     { skin: SKIN.tile, turn: "random" },
     { share: 0.3, skin: SKIN.dark },
@@ -242,8 +250,22 @@ const TILES: FloorTileRuleDef[] = [
         group: "heart",
     },
     ...SEAMS.flatMap((s): FloorTileRuleDef[] => [
-        { where: chars(ARCHIVE_CHARS.seam[s]), group: `seam_${s}` },
-        { where: chars(ARCHIVE_CHARS.seam[s]), group: "seams" },
+        {
+            where: chars(ARCHIVE_CHARS.seam[s], ARCHIVE_CHARS.straight[s]),
+            group: `seam_${s}`,
+        },
+        { where: chars(ARCHIVE_CHARS.seam[s], ARCHIVE_CHARS.straight[s]), group: "seams" },
+        // its tiles of our own, from the Heart's stairs to the straight
+        { where: chars(ARCHIVE_CHARS.seam[s]), group: "seams_ours" },
+        // the straight, a piece, and its bands from the centre out
+        {
+            where: chars(ARCHIVE_CHARS.straight[s]),
+            group: `straight_${s}`,
+            type: "reinforced",
+        },
+        ...[...ARCHIVE_CHARS.straight[s]].map(
+            (ch, band): FloorTileRuleDef => ({ where: chars(ch), group: `straight_${s}_${band}` }),
+        ),
         // Shattered by his Cleave, a stone's back 8 s later (the floor's 10)
         {
             where: chars(ARCHIVE_CHARS.stone[s]),
@@ -255,9 +277,14 @@ const TILES: FloorTileRuleDef[] = [
     ]),
     ...CORNERS.flatMap((c): FloorTileRuleDef[] => [
         {
-            where: chars(ARCHIVE_CHARS.quadrant[c], ARCHIVE_CHARS.spoke[c]),
+            where: chars(ARCHIVE_CHARS.quadrant[c], ARCHIVE_CHARS.spoke[c], ARCHIVE_CHARS.slice[c]),
             group: `quadrant_${c}`,
         },
+        // its slices, a piece, under its inner collapse piece and its two outer ones
+        { where: chars(ARCHIVE_CHARS.slice[c]), group: `slice_${c}`, type: "reinforced" },
+        ...[...ARCHIVE_CHARS.slice[c]].map(
+            (ch, part): FloorTileRuleDef => ({ where: chars(ch), group: `slice_${c}_${part}` }),
+        ),
         {
             where: chars(ARCHIVE_CHARS.island[c], ARCHIVE_CHARS.scenery[c]),
             group: `island_${c}`,
@@ -282,6 +309,24 @@ const LOWER_ARCHIVE = { root: [62769, 62770], fallen: 62781 };
 // The void's purple, from under the floor (the light in its seams as a tile's warned, far below)
 const VOID_LIGHT = 0x8a4dff;
 
+// The slices' and straights' faces more than this many tiles under the floor left out (their rock
+// hangs 12 down): from the game's cameras they read the same, thick slabs over the void, for 16k
+// fewer triangles (plans' proto-findings.md)
+const PIECES_CUT = 2;
+// The map's pieces (ARCHIVE_HEART.pieces), in world tiles
+const ARCHIVE_PIECES: FloorPieceDef[] = ARCHIVE_HEART.pieces.map((piece) => {
+    const at = <T extends FloorPieceLocDef>(loc: T): T => ({ ...loc, ...world(loc) });
+    return {
+        ...piece,
+        whole: piece.whole.map(at),
+        parts: piece.parts.map((part) => ({
+            group: part.group,
+            warn: part.warn && at(part.warn),
+            fall: at(part.fall),
+        })),
+    };
+});
+
 export const ARCHIVE_HEART_FLOOR: FloorDef = (() => {
     const rect = {
         x0: ARCHIVE_HEART.origin.x + ARCHIVE_HEART.box.x0,
@@ -299,6 +344,11 @@ export const ARCHIVE_HEART_FLOOR: FloorDef = (() => {
         pillarsStopBullets: true,
         skins: SKINS,
         tiles: TILES,
+        // The real Archive's slices and straights over their tiles, breaking on their own
+        // animations as they go (drawn only), and each going as one
+        pieces: ARCHIVE_PIECES,
+        piecesCut: PIECES_CUT,
+        units: ARCHIVE_HEART.units,
         seed: 6120,
         glow: VOID_LIGHT,
         // The lower Archive far down through the holes (the design's 11.12): the roots of Guthix
@@ -402,9 +452,10 @@ const EXPENDED = 2;
 const GUARD_DAMAGE = 2;
 // A spoke's half width (1.6 across), and how far out it could run (the floor's edge stops it)
 const SPOKE_HALF = 0.8;
-const SPOKE_REACH = 16;
-// Tiles from the Heart's middle he steps to round the rim (the rim's 13.5 out, his radius 1.5)
-const RIM = 10.5;
+const SPOKE_REACH = ARCHIVE_HEART.reach + 2;
+// Tiles from the Heart's middle he steps to round the rim (the slices' rim is 14 to 15 out, the
+// straights' ends 15.5; his radius 1.5)
+const RIM = 12;
 
 // Earth: his orange bolt thrown at where you stood, seen in flight the whole of its warning, and
 // the tile it lands on cracks and falls 3 s later (EARTH_FALL), back 10 s after. 1.3 round the
@@ -558,8 +609,8 @@ const RIFT_DAMAGE = 6;
 const DISCHARGE_DAMAGE = 6;
 // The Heart's half width: the hand and the ring start at its edge, off the Blade
 const HEART_EDGE = 2.5;
-// Where the hand reaches (the platform's diagonal faces are 13.4 out)
-const HAND_REACH = 14;
+// Where the hand reaches: past the straights' ends (15.5 out), so the rim's no hiding place
+const HAND_REACH = ARCHIVE_HEART.reach + 1;
 // Phase 2's tempo (its phase's): a pattern's windup is times it, and the rift's is to be 1.2 s
 const BLADE_TEMPO = 0.9;
 
@@ -568,7 +619,7 @@ const BLADE_TEMPO = 0.9;
 // where the reacting bot died most). Its notch, 1.8 long, goes in and out between 5 and 10 tiles
 // over 8 s: stood in it as the hand comes, it passes over you. Near the Heart its middle moves
 // slower than you (7.4 tiles out, it's at your 4 tiles a second), so you can keep ahead of it
-// there, or stand inside its start by the Blade; at the rim (7.3 a second) it can't be outrun,
+// there, or stand inside its start by the Blade; at the rim (8 a second) it can't be outrun,
 // only crossed by its notch, or left by a gate.
 const THE_HAND: BossAttackDef = {
     name: "The Hand",
@@ -1041,6 +1092,24 @@ const UNBOUND_SEQS = [
 // 48 s.
 const RING_RADII = [5.5, 4.5, 3.5, 0];
 
+// The Sundering: the seams shake from 1.6 s into his change and fall as he takes his form (4.6
+// s), for good: our tiles of them, and each straight cracking through it and collapsing from the
+// Heart out, band by band as its collapse runs (the outer bands a little later, never sooner)
+const SUNDERING_AT = 1.6;
+const SUNDERING: FloorActionDef[] = [
+    { kind: "drop", group: "seams_ours", forever: true, delay: SUNDERING_AT },
+    ...SEAMS.flatMap((s) =>
+        ARCHIVE_STRAIGHT_BANDS.map(
+            (at, band): FloorActionDef => ({
+                kind: "drop",
+                group: `straight_${s}_${band}`,
+                forever: true,
+                delay: Math.round((SUNDERING_AT + at - ARCHIVE_STRAIGHT_BANDS[0]) * 100) / 100,
+            }),
+        ),
+    ),
+];
+
 // An island stayed on 6 s starts to go, its shelves shedding debris, and goes 3 s later (the
 // design's 8): the gates are a way across, not somewhere to hide
 const ISLANDS_DEVOURED = {
@@ -1190,7 +1259,7 @@ export const OCELLUS_ENEMIES: EnemyDef[] = [
                             sound: OCELLUS_SOUNDS.arm,
                             spotAnim: OCELLUS_SPOTS.armGlow,
                             impact: { shake: 0.5 },
-                            floor: [{ kind: "drop", group: "seams", forever: true, delay: 1.6 }],
+                            floor: SUNDERING,
                             devour: { count: 2, delay: 1.6 },
                         },
                         gates: true,
