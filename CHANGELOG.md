@@ -3,6 +3,13 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Fixed
+
+- Choosing an adventurer, the details below show the one you rest the pointer on, not every one
+  it passes over, so you can move down to read and scroll them. Fixed by DanielTate.
+
 ## 0.39.0 - 2026-11-29
 
 ### Added
