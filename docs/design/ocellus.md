@@ -1357,26 +1357,26 @@ Dynny's ideas (18:34Z) and answers (18:38Z), which override sections 5 and 7 whe
 
 ### 16.1 Shape
 
-| Part | Where | Music | Ocellus | The Guardian | The floor |
-| --- | --- | --- | --- | --- | --- |
-| **Phase 1, the Keeper** (100-72%) | **The Archive**: a new arena, the real round room's look (walls, shelves, braziers) on the real slices | Artifacts of Old | As now: Earth, Water, Rending Charge, Keeper's Step | Flies over the centre (14745): **Hyper Beam** and **Mushrooms** | Whole; tiles crack and fall back as now |
-| **Phase 2, the Blade** (72-44%) | The Archive | Artifacts of Old | As now: the Hand, Rift Volley, Discharge; **the Blade refuses him** becomes "he can't pull it out of the Guardian" | **Pinned** at the centre by the Blade (4280 drop, 14747 to the ground, 14746 held, 4281 root fire): thrashes, **vines** round it | **Falling apart**: the room shakes and a quadrant or straight goes every ~15 s with the real collapse; about half is gone by 44% |
-| **The chase** (at 44%, 30-45 s) | **The Rift**: a path of islands through the void | Artifacts of Old rising, or silence + rumble | Opens a portal (4271), steps through (14812, 4266); seen ahead now and then | Gone | Islands crumble behind and under you; **falling ground spots** (debris 4346, 1 s shadow); falling is a loss |
-| **Arrival** (~8 s) | **The Vault**: build G's floating Heart arena | **Ascension** starts | Steps out of his portal | Falls from the sky with the Blade in it, crashes at the centre, **explodes** (14749, 4261-4265) | The crash cracks the ring round the centre |
-| **Phase 3, Unbound** (44-14%) | The Vault | Ascension | As now; starts with **the Pull** (16.4) | Its wreck | As now: the Sundering, Unleash, stones, islands |
-| **Phase 4, Ascension** (14-0%) | The Vault | Ascension | As now | | As now: Obliteration, the disc and rings |
+| Part                              | Where                                                                                                  | Music                                        | Ocellus                                                                                                            | The Guardian                                                                                                                     | The floor                                                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 1, the Keeper** (100-72%) | **The Archive**: a new arena, the real round room's look (walls, shelves, braziers) on the real slices | Artifacts of Old                             | As now: Earth, Water, Rending Charge, Keeper's Step                                                                | Flies over the centre (14745): **Hyper Beam** and **Mushrooms**                                                                  | Whole; tiles crack and fall back as now                                                                                          |
+| **Phase 2, the Blade** (72-44%)   | The Archive                                                                                            | Artifacts of Old                             | As now: the Hand, Rift Volley, Discharge; **the Blade refuses him** becomes "he can't pull it out of the Guardian" | **Pinned** at the centre by the Blade (4280 drop, 14747 to the ground, 14746 held, 4281 root fire): thrashes, **vines** round it | **Falling apart**: the room shakes and a quadrant or straight goes every ~15 s with the real collapse; about half is gone by 44% |
+| **The chase** (at 44%, 30-45 s)   | **The Rift**: a path of islands through the void                                                       | Artifacts of Old rising, or silence + rumble | Opens a portal (4271), steps through (14812, 4266); seen ahead now and then                                        | Gone                                                                                                                             | Islands crumble behind and under you; **falling ground spots** (debris 4346, 1 s shadow); falling is a loss                      |
+| **Arrival** (~8 s)                | **The Vault**: build G's floating Heart arena                                                          | **Ascension** starts                         | Steps out of his portal                                                                                            | Falls from the sky with the Blade in it, crashes at the centre, **explodes** (14749, 4261-4265)                                  | The crash cracks the ring round the centre                                                                                       |
+| **Phase 3, Unbound** (44-14%)     | The Vault                                                                                              | Ascension                                    | As now; starts with **the Pull** (16.4)                                                                            | Its wreck                                                                                                                        | As now: the Sundering, Unleash, stones, islands                                                                                  |
+| **Phase 4, Ascension** (14-0%)    | The Vault                                                                                              | Ascension                                    | As now                                                                                                             |                                                                                                                                  | As now: Obliteration, the disc and rings                                                                                         |
 
 ### 16.2 The Guardian's havoc
 
 It isn't a target (bolts pass through, no bar), has its own clock, and never attacks while Ocellus
 is mid-kneel.
 
-| Attack | Phase | Tell | Hitbox | Counterplay | The map | Damage | Warning |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hyper Beam** | 1, every ~12 s | "The Guardian focuses on you": a thin red line from its eye to you, following you for 1.5 s, then holding still 0.5 s | A 1.4-wide line from it to the rim through where you were | Be off the line when it holds; or **put a pillar or Ocellus between you**: the beam stops at a pillar, and hits Ocellus (6% of his hitpoints, his guard down 2 s) | **Burns the tiles it crosses**: cracked, they fall 3 s later and come back 10 s after | 20 | 2.0 s |
-| **Mushrooms** | 1, between beams | Three mushrooms (14756) pop up round you | 1 tile round each, after 3 s | Walk out | | 6, and your run slowed 2 s | 3.0 s |
-| **Vines** | 2, pinned | Roots crack the floor (3x3 glow) round the centre, 2-4 at a time | 3x3 | Keep away from the centre, or step out | | 8 | 1.2 s |
-| **Thrash** | 2, when a quadrant falls | It heaves against the Blade; a shockwave from the centre | A ring, 1 thick, 5 tiles a second | Cross it at a gap, or be beyond 9 tiles | | 6 | 1.0 s |
+| Attack         | Phase                    | Tell                                                                                                                  | Hitbox                                                    | Counterplay                                                                                                                                                       | The map                                                                               | Damage                     | Warning |
+| -------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------- | ------- |
+| **Hyper Beam** | 1, every ~12 s           | "The Guardian focuses on you": a thin red line from its eye to you, following you for 1.5 s, then holding still 0.5 s | A 1.4-wide line from it to the rim through where you were | Be off the line when it holds; or **put a pillar or Ocellus between you**: the beam stops at a pillar, and hits Ocellus (6% of his hitpoints, his guard down 2 s) | **Burns the tiles it crosses**: cracked, they fall 3 s later and come back 10 s after | 20                         | 2.0 s   |
+| **Mushrooms**  | 1, between beams         | Three mushrooms (14756) pop up round you                                                                              | 1 tile round each, after 3 s                              | Walk out                                                                                                                                                          |                                                                                       | 6, and your run slowed 2 s | 3.0 s   |
+| **Vines**      | 2, pinned                | Roots crack the floor (3x3 glow) round the centre, 2-4 at a time                                                      | 3x3                                                       | Keep away from the centre, or step out                                                                                                                            |                                                                                       | 8                          | 1.2 s   |
+| **Thrash**     | 2, when a quadrant falls | It heaves against the Blade; a shockwave from the centre                                                              | A ring, 1 thick, 5 tiles a second                         | Cross it at a gap, or be beyond 9 tiles                                                                                                                           |                                                                                       | 6                          | 1.0 s   |
 
 ### 16.3 The chase
 
@@ -1424,3 +1424,135 @@ his first Unleash's warning shortcut** (it comes with the full 3 s). Then he has
 - **H3**: the chase.
 - **H4**: the arrival, the Pull, phases 3-4 moved to the Vault.
 - **H5**: tuning (sims in section 9's bands, with the chase's deaths counted), phone, shots.
+
+### 16.7 H1, as built (2026-12-01)
+
+**One map, three places.** Ocellus's map is 3 by 6 squares now (x 90-92, y 80-85, a square of void
+round it): **the Vault** is build G's arena where it was (square 81, the same tiles, so build G's
+numbers and the tours' coordinates hold), **the Rift** the two squares north of it (82-83) and
+**the Archive** the next (84). Their boxes are 37 to 42 rows of void apart, more than either camera
+sees past an edge. It's one floor (`FloorDef`, a box 47 by 242 over all three, ~11k tiles, ~2k
+before) with a group of each place's tiles (`archive`, `rift`, `vault`); the Archive's own groups
+are `a_`-named, the Vault's are as they were.
+
+- **Places** (`ArenaFeatures.places`, `ArenaPlaceDef`): each its middle (as `rise`), its boss
+  square (as `MapDef.bossArena`), its arrival and its group. `Sim.place`, `bossSquare`,
+  `riseSpot` and `arenaMiddle` go by the place the fight's in, so his step round the rim, the
+  spokes, the hands, the Blade, the Discharge and phase 4's rings all turn about the place's
+  middle. `Sim.moveToPlace(id)`: every hero to the place's arrival (side by side), the bosses to
+  its middle, everything in the air and on the ground of his attacks cleared, the boss's windup
+  dropped. A phase's `place` moves the fight as its threshold begins. The client **cuts** the
+  camera when `placeIndex` changes (its eased height and its lean towards him snap; the player's
+  `prevX`/`prevY` are set, so there's nothing to interpolate): no pan across the void.
+- **The flow** (minimal, as H1 asks): phases 1 and 2 in the Archive, phase 3's threshold moves
+  everyone to the Vault at once (the chase, H3, will go between), phases 3 and 4 there as before.
+  The Vault's arrival is on its south-west quadrant's slices, 4 west and 8 south of the Heart (not
+  the south straight: the Sundering drops it at once). Phase 4's Obliteration takes only the
+  place's floor (`place.group`), timed rim-in over the Vault alone.
+- **Moved to phase 3 with the islands**: the gates (they were open from phase 2) and the islands'
+  devouring. The Archive has no islands, so the artefacts can't be fetched before phase 3 now.
+- **Dev**: `?devtools` adds **Next place** (Archive, Rift, Vault and round) and a button for each
+  of the Guardian's poses; each of the Archive's quadrants and straights has its **Drop** button
+  (the floor pieces' own, as the Vault's).
+
+**The Archive** (`scaperune/maps/ocellusArchive.ts`): the real round room's look, on its real pieces,
+our own layout:
+
+- **The centre**: the real centre piece over a 5 by 5 (`a_centre`, solid), where the Guardian
+  hovers (and H2 pins it); a ring of our tiles round it (`a_core`, Chebyshev 3), which every
+  quadrant and straight touches, so any of them can go without cutting the rest off.
+- **Four quadrants**, each the real room's two slices (85 tiles of slice and its two pillars),
+  moved **a tile** out along their diagonal (the Vault's are 2), and a strip of our tiles beside
+  each straight (its apron): `a_quadrant_<c>` falls whole, its slices playing the real collapse.
+  **Four straights**, moved a tile out along their seams (4 to 13 out): `a_straight_<s>`, band by
+  band. Both are `reinforced` as the Vault's are: Earth and the spokes crack only our tiles.
+- **Eight pillars** (the room's 63200-63202, random), on the slices 7.6 out at 22.5° off each
+  seam: between the Rending Charge's spokes, so they're cover from a line out of the centre (the
+  Hyper Beam, H2) without blocking a spoke. They stop shots and his rift bolts as the Vault's
+  ruins do (`pillarsStopBullets`), and stand when the floor round them falls.
+- **Round it, over the void**: the real room's walls (`TFA_WALLKIT_ARCHIVE02`) where the real room
+  has them, its floor level's pieces (skull-carved west, north, east, a filler either side of
+  each, a skull-carved corner on each diagonal; 15 locs), the south's two fillers the north's
+  turned round, with a gap for the bridge; and its four braziers on the diagonals a tile off the
+  rim, as the real room's stand.
+- The bridge in from the south (10 long, 3 wide), dropped by the seal as before (one `bridge`
+  group with the Vault's, which nobody walks now). 29 across, its rim 14 out; the walls' inner faces
+  at 18.
+- No shelves: the real round room has none, and over the void they'd float. The wall kit's lower
+  pieces (`CORNER00`, `FILLER00`, `STRAIGHT00`, the level below's) aren't laid: the floor's level's
+  read as walls from the game's cameras.
+
+Phase 1 and 2's kit fits it unchanged: the rim at 12 is floor all round (the diagonals' slices
+reach 12.7), the spokes run to the rim (17 is past it), the Hand's 16 is past the straights' ends.
+
+**The Rift** is a placeholder: six 5 by 5 islands, zig-zagging south, each joined to the next by a
+path 2 wide (groups `rift_0` to `rift_5`, in order), about 70 tiles end to end. H3 lays it out.
+
+**The Archive Guardian** (16660) is a prop that acts (`MapPropDef` `id`, `poses`, `place`;
+`Sim.setPropPose`): drawn over the Archive's centre, facing south, only while the fight's there,
+in a pose the sim says (each played once into its `then`, or looped): fly 14745, land 14747 into
+ground 14746, take off 14748 into fly, special 14753, enraged 14754, spawn 14755, death 14749 into
+its pose 14758. It isn't in the sim's hash, nor a target. Its **skeletal animations play** through
+the actor bake (`ActorBakeLoader` takes a skeletal seq a pose every 3 client ticks), as Yama's
+throne does.
+
+**Its spot animations** (4199-4208, all skeletal) **play too**: the spot animation bake takes the
+same path (`SpotAnimModelLoader` poses with the NPCs' animator, skeletal seqs included), each
+baked with all its frames (4199 30 frames for its 90 ticks, 4204 140 for 420, and so on). In the
+game, played as plain effects on the floor, the dust (4200), the leaves (4202) and the two spawn
+vines (4206, 4207) show; the rest don't, as placed, and looking at their frames off line says why
+(`~/assistant/plans/ocellus/` probe `spotbox.ts`): they're made to be played on the Guardian, high,
+turned its way. **4204, its enrage, is the Hyper Beam**: a charge round the eye, then a beam 20
+tiles long along the model's back (-z), from about 4 tiles up; **4205, its special**, sweeps 20
+tiles out and 18 either side; 4199 (its ranged spot) is see-through for its first half, then a
+line 8 tiles forward; much of 4199 and 4204's first frames are under the model's origin, so under
+the floor if played at its height. So H2 can use 4204 for the beam, played at the Guardian, raised
+to its eye and turned to the player (an effect's height is already there; its turn is H2's to
+check), and keep drawing the beam's line itself as the hitbox, as the Hand's strip is. Nothing
+needed fixing in the client.
+
+**Phone** (`frameProbe` at 844 × 390, the phone's camera, 30 frames a sample): the Archive at
+rest 42k to 50k (50k from the start of the bridge, the most of it in view; the walls are about 10k
+of the world's triangles, the Guardian 2.3k); a quadrant collapsing 56k to 58k through its
+warning, **61.5k** as it falls, 54k after; a straight 56k to 58k; the Vault on arrival 47k. All
+under the 69k budget. No cost from the other two places: what's off screen isn't drawn.
+
+**Sims** (`MAP=ocellus META=max ARMOURY=max DODGE=1`, nothing retuned), to see nothing's
+broken, not to tune:
+
+| Bot (seeds)  | Build G                                      | H1                                                      |
+| ------------ | -------------------------------------------- | ------------------------------------------------------- |
+| `GOD=1` (20) | 20 wins, 5:21 (4:52-5:56); 79, 67, 110, 70 s | 20 wins, **5:36** (5:08-6:11); phases 82, 67, 121, 73 s |
+| Careful      | 37.5% of 200 (3 die in phase 2, 115 in 3)    | **16%** of 100 (2 die in phase 2, 79 in 3, 3 in 4)      |
+
+The careful bot dies more in phase 3 because it reaches the Vault with fewer artefacts: 1.2 a
+run, 2.9 before. The gates opened in phase 2 and it fetched them then; now they open as phase 3
+begins, when the Sundering takes two islands, their artefacts with them, first. It happens to be
+in the 15-25% band; H5 tunes the fight as it'll be. The first `GOD=1` run stalled 9 of 20 seeds
+in phase 3: a boss thrown by the Blade (`flung`) or mid-step (`leap`) as the fight moved landed
+back in the Archive. `moveToPlace` clears both now (a test).
+
+**Tick** (`Sim.step` on the real map): 0.2 to 0.26 ms on average through every phase (0.1 to 0.2
+before: the floor's box is five times the tiles), at their peaks 1.4 ms as an Archive quadrant
+falls, 1.7 ms a straight, 3.6 ms in phase 2, 4.3 ms through Obliteration.
+
+**Deviations from 16.1, and what H2 should know**:
+
+- **Ocellus and the Guardian share the centre**: his intro rises at the Archive's middle (the
+  place's `rise`) and the Rending Charge steps him back there, under the Guardian (it hovers high
+  enough that they don't cross in the shots, but they're one spot). H2 might give the Guardian's
+  pin its own spot, or his charge another middle.
+- The Blade stands at the place's middle in phase 2 (as before), which is where the Guardian is:
+  right for "the Blade falls and pins it", but its fall and the pin are H2's.
+- The Guardian is a prop, not a sim actor: H2's hazard actor (its clock, the beam's line, mushrooms,
+  vines, thrash) is new sim state; the prop's poses are how it's drawn. The beam's line of sight
+  can use the floor's pillar tiles as the Hand's and the spokes' already do.
+- The pillars stand in the way of his Rift Volley's bolts too (`pillarsStopBullets`): south of the
+  Blade, a twin rift's bolts often hit one (the test now stands south-east).
+- The Archive's collapse needs only H2's schedule: every quadrant and straight has its fall (the
+  pieces' `fall`, as the dev buttons use). A group's drop isn't checked against the
+  never-cut-off rule, so the schedule keeps to it itself; the core ring touches every quadrant and
+  straight, so any one can go and what's left stays joined to the centre (the map test walks
+  each place; a test of the schedule is H2's).
+- The braziers and pillars stand over the void once the floor round them falls, as the Vault's ruins
+  do.
