@@ -1556,3 +1556,117 @@ falls, 1.7 ms a straight, 3.6 ms in phase 2, 4.3 ms through Obliteration.
   each place; a test of the schedule is H2's).
 - The braziers and pillars stand over the void once the floor round them falls, as the Vault's ruins
   do.
+
+### 16.8 H2, as built (2026-12-01)
+
+**The Guardian is a hazard actor** (`BossDef.hazardActor`, `BossHazardActorDef`; `Sim.hazardActor`,
+`stepHazardActor`): not an enemy (no bar, nothing aims at it, bolts go through), drawn as the
+Archive's prop (its poses set by the sim, now turned too: `propPoses` `yaw`), with a clock for
+each of its attacks per phase (`BossAmbientDef`s, its first after `delay`, each may set a pose).
+Its attacks are Ocellus's (`ATTACKS`, weight 0 and no phases, so he never picks them): what hits
+you is said to be his, and they're baked with him. Its clocks **stand still** while he's in his
+intro, a threshold, stunned, or while the Blade's falling onto it: nothing of its starts then
+(what's already going finishes). It's `flying` in phase 1, `pinned` in phase 2 and `gone` from
+phase 3 (the fight's in the Vault). Dev: a button for each of its attacks (`devHazardAttack`).
+
+| Attack         | As built                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hyper Beam** | Phase 1, every 12 s from 6 s in. "The Guardian focuses on you": it turns to you, its enrage's pose (14754) and the charge round its eye (4204, frames 140-240: the cache's own beam isn't stopped by pillars, so ours is drawn); a thin red line from its eye through you, **following you 1.4 s**, then **held 0.6 s** with its 1.4-wide strip filling. It fires from the centre piece's edge (2.5 out, so never at him under it) to the rim, **stopped by a pillar** (`spokeLength`) and **by Ocellus**: he takes **6%** of his hitpoints (a hit's roll either way) and his guard drops **2 s**. 20 damage. The tiles it crosses crack and fall 3 s later, back 10 s after (the floor's `dropUnder`, as his earth's: the slices and straights are reinforced, so only our tiles). Drawn: a white-hot beam from its eye to where it stopped, 0.5 s. |
+| **Mushrooms**  | Phase 1, every 12 s from 12 s in (6 s after each beam). Three round you, one over where you stand (a tile out, 1 round each): the mushroom loc popping up (62578, its 14756 played once), the Guardian's special pose (14753). They burst 3 s later: 6, and **your run slowed 2 s** (−0.35, "Spores: slowed").                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Vines**      | Phase 2, every 10 s. 2 to 4 squares of 3×3 round the centre (3.5 to 7 out, on standing floor), the first by you when you're that close (`GroundPatternDef` spots `middle`); glowing 1.2 s (a red square filling, its spawn's vines 4206 growing), then 8 (4207 as they hit).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Thrash**     | Phase 2, as each piece of the collapse goes (2 s into its 3 s warning, so the ring's out as it falls). A ring from the centre, shown 1 s first (`BossDischarge.warnTick`), out from 2.5 to 9 at 5 tiles a second, 1 thick, four gaps of 40° (one where each hand will be, as the Discharge's). 5 damage. Beyond 9, or in a gap, it passes you.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+**The Blade falls** (`BossHazardActorDef.pin`): as phase 2's threshold begins (his reach, 3.6 s),
+the Blade (its stood enemy, as before) is unseen for 0.8 s, then falls from 14 tiles up over 0.7
+s (`Enemy.dropIn`, drawn quicker as it comes) onto the Guardian, which is slammed down (14747,
+then 14746 held: `pinned`), the root fire (4281) round it and the camera shaking; "The Blade
+falls from the sky and pins the Guardian!" All within his threshold. 4280 (the sword's own drop)
+isn't used: it's the same Blade model, which would be drawn twice. **He can't pull it out of
+the Guardian**: the Blade's charge is as it was, its words changed, and he stands **4.3 from
+the centre** (`BossPhasesDef.standsBeside`: the pinned Guardian's 2.5, his 1.5 and a little),
+off the Guardian as he reaches for it and as it throws him off.
+
+**The Archive falling apart** (`BossPhasesDef.collapse`, `BossCollapseDef`; `Sim.stepCollapse`,
+`collapsePick`): the room trembles (a shake every 4 s); a quadrant or straight goes every 16 s
+from 10 s in, playing its real collapse and the floor's own warning (3 s, a straight's outer bands
+later, never shorter), and sooner as his hitpoints go (the n-th once the phase is (n − ½)/4 done,
+never closer than 8 s): **four of the eight by the end of phase 2**. The pick: never one whose
+fall would leave floor cut off from the centre from where the player stands, nor one they
+couldn't walk off in its warning with a reaction to spare (3 s: 0.25 + the walk at 4 tiles a
+second < 2.75 s); of the rest, **the one you're on**, then the one he's over, then the nearest
+you. Any floor its fall would leave cut off from the centre falls with it (none can, as laid
+out: the core ring touches every piece; the check is the schedule's own). Its tests: four
+pieces in ~60 s, everything left joined to the centre, and time to walk off, over six seeds
+wandering the room; the piece you're on taken first, and sooner by his hitpoints.
+
+**The bots** (`bossReads.ts`): the Guardian's line, as it follows and as it's held, is in
+`ocellusDanger` (its strip from 2.5 out to where it stops: behind a pillar is clear); 3×3 marks
+are read as squares. On a line about to land (the beam, his spokes) the bot steps **straight off
+it sideways** (`lineDodge`), on the roomier side, chosen once a line and kept while the line
+follows (it'd catch up the other way), before it walks off a tile that's going: walking off a
+cracked tile down the beam's own line was how the careful bot took most of its beams at first.
+It doesn't use him as cover (0.1 to 0.15 beams on him a run, by chance).
+
+**Sims** (`MAP=ocellus META=max ARMOURY=max DODGE=1`):
+
+| Bot (seeds)            | H1                                                  | H2                                                                     |
+| ---------------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
+| `GOD=1` (20)           | 20 wins, 5:36 (5:08-6:11); phases 82, 67, 121, 73 s | 20 wins, **5:28** (5:06-6:10); phases 80, 64, 118, 71 s; 4 pieces down |
+| Careful (200)          | 16% of 100 (2 die in phase 2, 79 in 3)              | **13%** (26; 12 die in phase 2, 156 in 3, 6 in 4)                      |
+| Reacting, `REACT=0.25` | 1 of 100 (52 die in phase 2, 45 in 3), H1 re-run    | **1 of 300** (189 die in phase 2, 107 in 3)                            |
+| `ANCHOR=never` (30)    |                                                     | **0** (1 dies in phase 2, 20 in 3, 9 in 4)                             |
+
+What the Guardian takes a run, careful / reacting: the beam 1.8 / 7, Thrash 3 / 3.4, the vines
+1.3 / 2.4, the mushrooms 0.7 / 0.5 hitpoints; most of phase 2's deaths are still the Hand and
+his rifts, with less floor to dodge them on.
+
+**Retuned** (in order, by the sims): Thrash's gaps 30° → 40° and its damage 6 → 5; the vines
+every 6 → 8 → 10 s; the collapse from 8 s → 10 s in, every 15 → 16 s (the fourth piece is the
+one that most often came before a phase 2 death); and, of his, **the second hand from 63% →
+58%** (the one change to Ocellus). The careful bot went 10.5% → 14% → 16% → 13% over these (±2.4
+at 200 seeds); the reacting bot stays at 0 to 1 in 300. **Not met: the reacting bot's 1-3%.**
+It was already short in H1 (1 in 100, half its deaths in phase 2: the Archive has no gates to
+step out of the Hand by, as the Vault's islands were); H2's collapse and Thrash add to that wall.
+H5's tuning, with the chase's deaths counted, is the place to ease phase 2 for it (the Hand's
+turn or damage, or the Archive's floor).
+
+**Phone** (`frameProbe` at 844 × 390, the phone's camera, 30 frames): phase 1 with the beam
+locked on 44.5k, firing 43.3k (the beam is drawn on the overlay: no triangles); the Blade falling
+51.5k, the Guardian slammed down 50.4k-51k; vines (three) 55.6k; Thrash 50.6k; a collapse's
+warning 60.1k, its fall 60.1k, with Thrash 59k; half the Archive gone 51.8k. All under 69k.
+
+**Tick** (`Sim.step` on the real map): 0.2 to 0.29 ms on average through phases 1 and 2 (as H1);
+a beam locking or firing 0.2 ms; picking a piece of the collapse 0.9 to 1.3 ms (3 to 4 ms the
+first time, warming up), its fall and Thrash at most 1.8 ms; phase 2's worst 5.5 ms (the first
+pick).
+
+**Deviations from 16.2**:
+
+- The beam follows you **1.4 s and holds 0.6 s** (the design's 1.5 and 0.5): from its middle
+  it's 1.05 to be clear of it (0.26 s), and 0.5 less a reaction left 0.25. Its warning is 2.0 s
+  as the design says.
+- It's fired from the centre piece's edge (2.5 out), so it can't hit him under it in phase 1
+  (the charge steps him there). It doesn't reach out over floor gone for good (the bridge).
+- **Its tiles crack only where they're ours**: the slices and straights are reinforced (they go
+  only whole), so a beam across a quadrant cracks its apron and the core ring, not its slices.
+- The cache's beam (4204's frames 255 on) isn't played: it sweeps up from under the floor to 20
+  tiles and isn't stopped by a pillar or him. Ours is drawn on the overlay. 4205 (its special's
+  20-tile sweep) isn't used: the mushrooms take its pose (14753) only.
+- The mushrooms' ring isn't turned: east, 120° and 240° round you, always.
+- Thrash is 5 damage with 40° gaps, the vines every 10 s, not 6 and 30°, and 8 (the sims).
+- The collapse picks its pieces where you are, so on its own it took four on one side in the
+  shots (you stood south): "about half gone" can be a half.
+
+**For H3 (the chase)**:
+
+- The Guardian's `gone` from phase 3; H3's chase is a phase with no Guardian in it, so give it no
+  entry in `hazardActor.phases`. The Vault's arrival (H4) wants it back as a prop in the Vault
+  (its own `MapPropDef` there, or the Archive's `place` widened), its fall and explosion scripted
+  (`pin`'s pattern: a delayed `dropIn`, a pose set as it lands).
+- `Enemy.dropIn` (unseen, then falling from height over its ticks) is how the Blade comes down:
+  H4's Guardian-and-Blade fall can use it for the Blade, the prop's pose for the Guardian.
+- `BossCollapseDef` takes any of the floor's pieces by group: the Rift's islands could crumble on
+  it (every, apart, the player's first), but the chase wants islands that go as you step on them,
+  a timer of its own.
+- The Archive's half-gone floor isn't seen again after phase 2 (the fight moves on), so nothing
+  needs it back.
