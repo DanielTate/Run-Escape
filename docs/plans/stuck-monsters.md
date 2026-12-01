@@ -70,6 +70,12 @@ whatever changes in `core/` has to stay deterministic for co-op (`fm`, seeded `R
    reach the hero from, off screen, the way `relocate` does. A safety net, not a fix.
 4. **Spawn only where the field reaches**, for enemies spawned into a walled pocket.
 5. **Change the room's scenery**. Only that room, and it changes how it looks.
+6. **Smarter steering round what blocks it** (an idea, not researched yet): an enemy that's
+   pressed on a wall or object picks a way round that object itself (along its edge, to its
+   nearer end), rather than only following the flow field or, past the field, walking straight.
+   It would cover both the field's blind spots (the Barrows case below) and scenery the field
+   steps past. What it costs per enemy, and whether it stays deterministic for co-op, are the
+   questions to answer first.
 
 ## 5. Rules for the dev tools
 
@@ -169,3 +175,6 @@ Agreed before any were written:
   section 4's, with one more that fits this exactly: an enemy the field doesn't reach is
   relocated (`Sim.relocate`, as one too far away already is) after a few seconds, or the field
   grows (its cost goes as its area).
+- 2026-12-02: **Reported, not fixed.** The Barrows finding stays a finding for now: the game is
+  unchanged. Option 6 in section 4 (steering round what blocks it) is the direction to research
+  next, alongside relocating an unreachable enemy or a bigger field.
