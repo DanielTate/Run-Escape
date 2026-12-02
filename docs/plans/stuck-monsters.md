@@ -213,3 +213,8 @@ Agreed before any were written:
   851 → 810 s; Karamja and Kourend a win fewer; the Lassar Undercity 600 → 573 s) and some easier
   (Stranglewood 2 → 5 wins, the Grand Exchange 933 → 1,041 s); at 4 seeds a map, much of that is
   luck. What's left is mostly queues at gaps the bot stands in, and crowds.
+- 2026-12-02: **Castle Wars' hotspots are by design, and left alone.** What's left there (about
+  2,500 s a run) is its two teams (`faction` zamorak and saradomin) meeting at the bridge: each
+  comes from its own side, so one queues behind its own front line. The watch leaves out one
+  touching the other team, not one queued behind it, so those still count; that's expected, and
+  isn't a bug to fix. Read Castle Wars' (and God Wars') stuck numbers with that in mind.
