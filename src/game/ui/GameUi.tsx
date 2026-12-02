@@ -3445,7 +3445,6 @@ function RunScreen({ ui, client }: ScreenProps): JSX.Element {
     return (
         <div className="ui-fill ui-run">
             <ChoiceCountdown client={client} />
-            {ui.party.length > 0 && <PartyFrames party={ui.party} loadoutOf={loadoutOf} />}
             {ui.waitingOn.length > 0 && (ui.overlay === "none" || ui.overlay === "paused") && (
                 <WaitingNote names={ui.waitingOn} />
             )}
@@ -3478,6 +3477,8 @@ function RunScreen({ ui, client }: ScreenProps): JSX.Element {
                     client={client}
                 />
             )}
+            {/* Above the touch movement zone too, so a teammate can be tapped (TeammatePeek) */}
+            {ui.party.length > 0 && <PartyFrames party={ui.party} loadoutOf={loadoutOf} />}
             {/* The inspectable HUD slots sit above the touch movement zone. */}
             {hud && !ui.cinematic && (
                 <Hud

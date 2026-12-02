@@ -32,11 +32,15 @@ vi.mock("../../util/DeviceUtil", async (importOriginal) => ({
     },
 }));
 
-vi.mock("./TouchControls", () => ({
-    TouchControls: () => null,
-    RotateNotice: () => null,
-    enterFullscreen: vi.fn(),
-}));
+vi.mock("./TouchControls", async () => {
+    const { createElement } = await import("react");
+    return {
+        // Its zone only: what the stick's drawn on, for what has to be above it
+        TouchControls: () => createElement("div", { className: "ui-touch-zone" }),
+        RotateNotice: () => null,
+        enterFullscreen: vi.fn(),
+    };
+});
 
 vi.mock("@foxglove/wasm-bz2/wasm/module.wasm?url", () => ({ default: "" }));
 
@@ -194,6 +198,36 @@ test.each([false, true])("co-op menu browses live player stats (touch %s)", (coa
         cleanup();
         device.coarse = false;
     }
+});
+
+test("on a touch screen, a teammate's frame is above the stick's zone, to be tapped", () => {
+    device.coarse = true;
+    const { store } = renderHud({ getPartyLoadout: () => ({ hud: hud([]), effects: [] }) });
+    act(() =>
+        store.set({
+            party: [
+                {
+                    index: 1,
+                    name: "Bob",
+                    characterId: "warrior",
+                    hp: 10,
+                    maxHp: 20,
+                    down: false,
+                    left: false,
+                    revivable: false,
+                    reviveProgress: 0,
+                    immune: false,
+                },
+            ],
+        }),
+    );
+    const zone = document.querySelector(".ui-touch-zone")!;
+    expect(zone).not.toBeNull();
+    // Neither has a z-index: what comes later in the page is on top
+    const card = screen.getByRole("button", { name: /^Bob/ });
+    expect(zone.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(card);
+    expect(screen.getByRole("group", { name: "Bob" })).toBeInTheDocument();
 });
 
 test("a teammate clicked on the HUD shows their loadout beside them, and the run goes on", () => {
