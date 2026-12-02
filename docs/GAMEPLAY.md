@@ -1297,7 +1297,8 @@ version and how to run it.
       including downed players and those who left.
     - Teammates show with their names in green, an arrow at the edge of the screen when they're out
       of view, green dots on the minimap and their hitpoints down the left of the screen. Click or
-      tap one there to open Party stats on them.
+      tap one there to see their level, weapons, passives and gear beside them (again to close it);
+      the run goes on.
     - **Movement prediction** (on by default, in Settings and the pause menu): a player who
       joined a game sees their own character move as soon as they press, then correct to the host.
       It only changes what they see: hits and pickups still follow the host.

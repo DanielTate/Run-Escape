@@ -196,37 +196,19 @@ test.each([false, true])("co-op menu browses live player stats (touch %s)", (coa
     }
 });
 
-test("a teammate clicked on the HUD opens the Party tab on them, with their loadout", () => {
-    const players: PlayerResultView[] = ["Alice", "Bob", "Charlie"].map((name, index) => ({
-        name,
-        characterName: "Warrior",
-        isLocal: index === 0,
-        down: false,
-        left: false,
-        kills: 0,
-        damageDealt: 0,
-        caskets: 0,
-        highestHit: 0,
-        damageTaken: 0,
-        healed: 0,
-        rerollsUsed: 0,
-        skips: 0,
-        kinds: [],
-        killsByEnemy: [],
-        damage: [],
-    }));
+test("a teammate clicked on the HUD shows their loadout beside them, and the run goes on", () => {
+    const names = ["Alice", "Bob", "Charlie"];
     const getPartyLoadout = vi.fn((index: number) => ({
-        hud: hud([slot(`${players[index].name}'s crossbow`, 4)]),
+        hud: { ...hud([slot(`${names[index]}'s crossbow`, 4)]), level: 10 + index },
         effects: [],
     }));
-    let store!: GameStore;
-    const pause = vi.fn(() => store.set({ overlay: "paused" }));
-    store = renderHud({ getPartyStats: () => players, getPartyLoadout, pause }).store;
+    const pause = vi.fn();
+    const { store } = renderHud({ getPartyLoadout, pause });
     act(() =>
         store.set({
             party: [1, 2].map((index) => ({
                 index,
-                name: players[index].name,
+                name: names[index],
                 characterId: "warrior",
                 hp: 10,
                 maxHp: 20,
@@ -238,18 +220,22 @@ test("a teammate clicked on the HUD opens the Party tab on them, with their load
             })),
         }),
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Charlie/ }));
-    expect(pause).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("tab", { name: "Party" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Player 3 of 3")).toBeInTheDocument();
+    const card = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+    expect(screen.queryByRole("group", { name: "Charlie" })).toBeNull();
+    fireEvent.click(card("Charlie"));
+    const peek = screen.getByRole("group", { name: "Charlie" });
+    expect(peek).toHaveTextContent("Charlie · Level 12");
+    expect(within(peek).getByTitle("Charlie's crossbow")).toHaveTextContent("4");
     expect(getPartyLoadout).toHaveBeenLastCalledWith(2);
-    expect(screen.getByText("Charlie's crossbow")).toBeInTheDocument();
-    // The menu after, opened as ever, starts on whoever's first again, not the one picked
-    act(() => store.set({ overlay: "none" }));
-    act(() => store.set({ overlay: "paused" }));
-    expect(screen.getByText("Alice (you)")).toBeInTheDocument();
-    // The menu keeps the tab it was left on, for the tests after too
-    fireEvent.click(screen.getByRole("tab", { name: "Loadout" }));
+    expect(card("Charlie")).toHaveAttribute("aria-expanded", "true");
+    // Another moves it to them; the same one again closes it. No menu at any point.
+    fireEvent.click(card("Bob"));
+    expect(screen.queryByRole("group", { name: "Charlie" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Bob" })).toHaveTextContent("Bob · Level 11");
+    fireEvent.click(card("Bob"));
+    expect(screen.queryByRole("group", { name: "Bob" })).toBeNull();
+    expect(pause).not.toHaveBeenCalled();
+    expect(store.getSnapshot().overlay).toBe("none");
 });
 
 afterEach(() => {

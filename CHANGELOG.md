@@ -8,8 +8,8 @@ the version in the corner).
 ### Added
 
 - Teammates' loadouts, by DanielTate: in co-op, click or tap a teammate on the left of the screen
-  to see their level, weapons, passives, gear and items under their stats in the pause menu's Party
-  tab.
+  to see their level, weapons, passives and gear beside them, and all of it under their stats in
+  the pause menu's Party tab.
 
 ## 0.39.0 - 2026-11-29
 

@@ -3440,19 +3440,12 @@ function RunScreen({ ui, client }: ScreenProps): JSX.Element {
     // Where the pause menu's Collection log was left, so it opens there again: a co-op run's level
     // up or casket takes the menu away a moment, the log with it
     const logPlace = useRef<LogPlace | undefined>(undefined);
-    // A teammate clicked on the HUD: the pause menu's Party tab, on them
-    const pickTeammate = useCallback(
-        (index: number) => {
-            pickedTeammate = index;
-            lastPauseTab = "party";
-            client.pause();
-        },
-        [client],
-    );
+    // A teammate's loadout, for the one clicked on the HUD (PartyFrames)
+    const loadoutOf = useCallback((index: number) => client.getPartyLoadout(index), [client]);
     return (
         <div className="ui-fill ui-run">
             <ChoiceCountdown client={client} />
-            {ui.party.length > 0 && <PartyFrames party={ui.party} onPick={pickTeammate} />}
+            {ui.party.length > 0 && <PartyFrames party={ui.party} loadoutOf={loadoutOf} />}
             {ui.waitingOn.length > 0 && (ui.overlay === "none" || ui.overlay === "paused") && (
                 <WaitingNote names={ui.waitingOn} />
             )}
@@ -5063,19 +5056,11 @@ function formatQuestProgress(quest: QuestTrackView): string {
         : t("quest.progress", { done: fmtNum(quest.done), total: fmtNum(quest.of) });
 }
 
-// The teammate clicked on the HUD's party (RunScreen's pickTeammate), for the Party tab to open on,
-// once
-let pickedTeammate: number | undefined;
-
 // Read once a second, as the Combat tab is: the run goes on behind a co-op pause menu. Under the
 // player's numbers, their loadout, as the Loadout tab shows your own (GameClient.getPartyLoadout).
 function PartyStats({ client }: { client: GameClient }): JSX.Element | null {
     const [players, setPlayers] = useState(() => client.getPartyStats());
-    const [selected, setSelected] = useState<number | undefined>(() => {
-        const picked = pickedTeammate;
-        pickedTeammate = undefined;
-        return picked;
-    });
+    const [selected, setSelected] = useState<number>();
     useEffect(() => {
         const timer = window.setInterval(() => setPlayers(client.getPartyStats()), 1000);
         return () => window.clearInterval(timer);
