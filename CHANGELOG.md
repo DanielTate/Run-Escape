@@ -3,6 +3,14 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Fixed
+
+- Monsters whose way to you is a long way round (Barrows' mounds, the Desert, Kourend) no longer
+  stand pressed against a wall: after a few seconds they come round from somewhere they can reach
+  you. Fixed by DanielTate.
+
 ## 0.39.0 - 2026-11-29
 
 ### Added

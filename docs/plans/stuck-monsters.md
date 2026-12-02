@@ -200,3 +200,16 @@ Agreed before any were written:
     - Stuck seconds a run, most first: Desert 4,197, Kourend 3,478, Scar 2,513, Castle Wars 2,478,
       Fremennik 1,930, Stranglewood 1,920, Barrows 1,767, God Wars 1,588, Varlamore 1,476, Lumbridge
       1,405; the Theatre of Blood 85, the least.
+- 2026-12-02: **Fixed: enemies past the field's reach are brought round.** An enemy the flow field
+  has had no way from for `UNREACHABLE_RELOCATE_TICKS` (3 s) is relocated, as one left
+  `RELOCATE_DISTANCE` behind already is (`Sim.relocate`, to a spot the field reaches), not a boss,
+  a stationary or pocketed one, a flier, or one that heals, flees or circles. Deterministic (ticks
+  and the seeded `Rng`), and `runHash.test.ts` is unchanged; `core/unreachable.test.ts` fails
+  without it. Same 26 maps and seeds as above, before and after: enemies' stuck time **32,392 →
+  23,047 s a run** over them all; Desert 4,197 → 817, Kourend 3,478 → 1,924, Barrows 1,767 → 701,
+  Stranglewood 1,920 → 1,132, Falador 1,063 → 461, the past-reach share 0 to 7% on every map.
+  Maps without any past-reach enemies came out exactly as before. **A trade-off for players**:
+  more enemies get to you, so some maps are a little harder (Varlamore 3 wins → 2 of 12, its runs
+  851 → 810 s; Karamja and Kourend a win fewer; the Lassar Undercity 600 → 573 s) and some easier
+  (Stranglewood 2 → 5 wins, the Grand Exchange 933 → 1,041 s); at 4 seeds a map, much of that is
+  luck. What's left is mostly queues at gaps the bot stands in, and crowds.
