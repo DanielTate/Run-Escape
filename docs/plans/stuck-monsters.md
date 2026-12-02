@@ -178,3 +178,25 @@ Agreed before any were written:
 - 2026-12-02: **Reported, not fixed.** The Barrows finding stays a finding for now: the game is
   unchanged. Option 6 in section 4 (steering round what blocks it) is the direction to research
   next, alongside relocating an unreachable enemy or a bigger field.
+- 2026-12-02: **Every map's hotspots** (branch `analysis/map-hotspots`). `sim-report.ts` on 26 maps
+  (the campaign, Act II, the fun and seasonal maps and the Theatre of Blood; not the one-boss fights
+  or the Tombs), warrior, wizard and ranger, 4 seeds, `META=max ARMOURY=max`, runs capped at 20
+  minutes (`--minutes`, new). `scripts/dev/hotspot-causes.ts` (new) sorts each stuck episode by
+  why, from where the hero stood: **beyond** (connects, but past the flow field's window),
+  **sealed** (doesn't connect), **wall** (the field reaches it, pressed on scenery), **crowd** (the
+  field reaches it, held by enemies).
+    - First pass counted enemies that aren't after the hero: the God Wars Dungeon's armies fighting
+      each other (`faction`), the Scar's light leeches and Castle Wars' carrier (`flees`), Pest
+      Control's spinners (`heals`). The stuck watch leaves those out now (and a faction's enemy
+      fighting another's); God Wars went from 15,097 s a run to 1,588, Castle Wars 4,667 to 2,478,
+      the Scar 3,888 to 2,513, Pest Control 1,177 to 665, and the maps without them didn't move.
+    - Over all maps' sampled episodes: **beyond 41%, wall 41%, crowd 18%, sealed almost none**.
+      Beyond is most of the Desert (73%), Kourend (71%), Barrows (86%), Stranglewood (65%) and the
+      Grand Exchange (61%), the maps with the most stuck time but the Scar and Castle Wars.
+    - Wall and crowd are largely queues: the bot stands for minutes in a one-tile gap (Fremennik's
+      2736, 3756), the field brings every enemy to it, and those that don't fit wait, the outer ones
+      against the rocks. That's the bot's habit as much as the enemies': a person seldom waits in a
+      nook that long. The stuck monsters view at a hotspot (the dev menu's Go) shows which.
+    - Stuck seconds a run, most first: Desert 4,197, Kourend 3,478, Scar 2,513, Castle Wars 2,478,
+      Fremennik 1,930, Stranglewood 1,920, Barrows 1,767, God Wars 1,588, Varlamore 1,476, Lumbridge
+      1,405; the Theatre of Blood 85, the least.
