@@ -141,7 +141,8 @@ test.each([false, true])("co-op menu browses live player stats (touch %s)", (coa
                 overlay: "paused",
                 party: players
                     .filter((player) => !player.isLocal)
-                    .map((player) => ({
+                    .map((player, i) => ({
+                        index: i + 1,
                         name: player.name,
                         characterId: "warrior",
                         hp: 10,
@@ -195,6 +196,62 @@ test.each([false, true])("co-op menu browses live player stats (touch %s)", (coa
     }
 });
 
+test("a teammate clicked on the HUD opens the Party tab on them, with their loadout", () => {
+    const players: PlayerResultView[] = ["Alice", "Bob", "Charlie"].map((name, index) => ({
+        name,
+        characterName: "Warrior",
+        isLocal: index === 0,
+        down: false,
+        left: false,
+        kills: 0,
+        damageDealt: 0,
+        caskets: 0,
+        highestHit: 0,
+        damageTaken: 0,
+        healed: 0,
+        rerollsUsed: 0,
+        skips: 0,
+        kinds: [],
+        killsByEnemy: [],
+        damage: [],
+    }));
+    const getPartyLoadout = vi.fn((index: number) => ({
+        hud: hud([slot(`${players[index].name}'s crossbow`, 4)]),
+        effects: [],
+    }));
+    let store!: GameStore;
+    const pause = vi.fn(() => store.set({ overlay: "paused" }));
+    store = renderHud({ getPartyStats: () => players, getPartyLoadout, pause }).store;
+    act(() =>
+        store.set({
+            party: [1, 2].map((index) => ({
+                index,
+                name: players[index].name,
+                characterId: "warrior",
+                hp: 10,
+                maxHp: 20,
+                down: false,
+                left: false,
+                revivable: false,
+                reviveProgress: 0,
+                immune: false,
+            })),
+        }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Charlie/ }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("tab", { name: "Party" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Player 3 of 3")).toBeInTheDocument();
+    expect(getPartyLoadout).toHaveBeenLastCalledWith(2);
+    expect(screen.getByText("Charlie's crossbow")).toBeInTheDocument();
+    // The menu after, opened as ever, starts on whoever's first again, not the one picked
+    act(() => store.set({ overlay: "none" }));
+    act(() => store.set({ overlay: "paused" }));
+    expect(screen.getByText("Alice (you)")).toBeInTheDocument();
+    // The menu keeps the tab it was left on, for the tests after too
+    fireEvent.click(screen.getByRole("tab", { name: "Loadout" }));
+});
+
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -218,6 +275,7 @@ describe("the run's HUD", () => {
             store.set({
                 party: [
                     {
+                        index: 1,
                         name: "Teammate",
                         characterId: "warrior",
                         hp: 25,
@@ -248,6 +306,7 @@ describe("the run's HUD", () => {
                 return { slot: slot.id, name: slot.name, item: getItemView(item) };
             });
             const party = Array.from({ length: teammateCount }, (_, index) => ({
+                index: index + 1,
                 name: `Teammate ${index + 1}`,
                 characterId: index % 2 === 0 ? "warrior" : "wizard",
                 hp: 25 - index,
@@ -490,6 +549,7 @@ describe("the run's HUD", () => {
             store.set({
                 party: [
                     {
+                        index: 1,
                         name: "Teammate",
                         characterId: "warrior",
                         hp: 25,

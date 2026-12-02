@@ -3440,10 +3440,19 @@ function RunScreen({ ui, client }: ScreenProps): JSX.Element {
     // Where the pause menu's Collection log was left, so it opens there again: a co-op run's level
     // up or casket takes the menu away a moment, the log with it
     const logPlace = useRef<LogPlace | undefined>(undefined);
+    // A teammate clicked on the HUD: the pause menu's Party tab, on them
+    const pickTeammate = useCallback(
+        (index: number) => {
+            pickedTeammate = index;
+            lastPauseTab = "party";
+            client.pause();
+        },
+        [client],
+    );
     return (
         <div className="ui-fill ui-run">
             <ChoiceCountdown client={client} />
-            {ui.party.length > 0 && <PartyFrames party={ui.party} />}
+            {ui.party.length > 0 && <PartyFrames party={ui.party} onPick={pickTeammate} />}
             {ui.waitingOn.length > 0 && (ui.overlay === "none" || ui.overlay === "paused") && (
                 <WaitingNote names={ui.waitingOn} />
             )}
@@ -5054,10 +5063,19 @@ function formatQuestProgress(quest: QuestTrackView): string {
         : t("quest.progress", { done: fmtNum(quest.done), total: fmtNum(quest.of) });
 }
 
-// Read once a second, as the Combat tab is: the run goes on behind a co-op pause menu
+// The teammate clicked on the HUD's party (RunScreen's pickTeammate), for the Party tab to open on,
+// once
+let pickedTeammate: number | undefined;
+
+// Read once a second, as the Combat tab is: the run goes on behind a co-op pause menu. Under the
+// player's numbers, their loadout, as the Loadout tab shows your own (GameClient.getPartyLoadout).
 function PartyStats({ client }: { client: GameClient }): JSX.Element | null {
     const [players, setPlayers] = useState(() => client.getPartyStats());
-    const [selected, setSelected] = useState<number>();
+    const [selected, setSelected] = useState<number | undefined>(() => {
+        const picked = pickedTeammate;
+        pickedTeammate = undefined;
+        return picked;
+    });
     useEffect(() => {
         const timer = window.setInterval(() => setPlayers(client.getPartyStats()), 1000);
         return () => window.clearInterval(timer);
@@ -5070,6 +5088,8 @@ function PartyStats({ client }: { client: GameClient }): JSX.Element | null {
             players.findIndex((player) => player.isLocal),
         );
     const player = players[playerIndex];
+    // Again with the numbers, once a second (players is new each time)
+    const loadout = client.getPartyLoadout(playerIndex);
     return (
         <>
             <h3 className="ui-pause-heading">{t("pause.heading.party_stats")}</h3>
@@ -5081,6 +5101,12 @@ function PartyStats({ client }: { client: GameClient }): JSX.Element | null {
                 }
             />
             <PlayerStatsTable player={player} />
+            {loadout && (
+                <>
+                    <h3 className="ui-pause-heading">{t("pause.tab.loadout")}</h3>
+                    <PauseLoadout hud={loadout.hud} effects={loadout.effects} />
+                </>
+            )}
             <CombatBreakdown
                 kinds={player.kinds}
                 sources={player.damage}

@@ -334,6 +334,12 @@
     width: 150px;
     padding: 3px 6px;
     box-sizing: border-box;
+    /* A button (PartyFrames' onPick) that looks as the frame did */
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    text-shadow: inherit;
+    cursor: pointer;
 }
 
 /* Down or gone */

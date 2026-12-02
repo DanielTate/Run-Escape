@@ -1094,17 +1094,28 @@ function LobbyMenu({
 
 // The rest of the party in a run: their adventurer and hitpoints, or that
 // they're down or gone
+// onPick: a teammate clicked or tapped, to see their loadout (the pause menu's Party tab)
 export const PartyFrames = memo(function PartyFrames({
     party,
+    onPick,
 }: {
     party: TeammateView[];
+    onPick?: (index: number) => void;
 }): JSX.Element {
     useLang();
     return (
         <div className="ui-party">
             {party.map((member, i) => (
-                <div
+                <button
+                    type="button"
                     key={i}
+                    // Their loadout and stats, without taking the focus a run's keys need
+                    tabIndex={-1}
+                    title={t("pause.tab.loadout")}
+                    onClick={(event) => {
+                        event.currentTarget.blur();
+                        onPick?.(member.index);
+                    }}
                     className={
                         "ui-party-member rs-border rs-background" +
                         (member.left || (member.down && !member.revivable)
@@ -1148,7 +1159,7 @@ export const PartyFrames = memo(function PartyFrames({
                             </div>
                         )}
                     </div>
-                </div>
+                </button>
             ))}
         </div>
     );

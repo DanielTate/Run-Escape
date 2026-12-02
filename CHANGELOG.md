@@ -3,6 +3,14 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Added
+
+- Teammates' loadouts, by DanielTate: in co-op, click or tap a teammate on the left of the screen
+  to see their level, weapons, passives, gear and items under their stats in the pause menu's Party
+  tab.
+
 ## 0.39.0 - 2026-11-29
 
 ### Added
