@@ -646,6 +646,7 @@
     "notice.teleported.one": "Teleported to {room}. {n} teleport left.",
     "notice.teleported.other": "Teleported to {room}. {n} teleports left.",
     "notice.room_cleared": "Room cleared! Boss down in {time}: +{points} raid points, +{coins} coins.",
+    "notice.waves_cleared": "Waves cleared! +{points} raid points, +{coins} coins.",
     "notice.akkha_turns": "Akkha turns to {style}, and protects from {protects}!",
     "notice.protects_from": "{boss} protects from {styles}!",
     "notice.collection_log": "New item added to your collection log: {item}",

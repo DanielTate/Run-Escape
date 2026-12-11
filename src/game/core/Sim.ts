@@ -14922,8 +14922,11 @@ export class Sim {
             this.emit(
                 {
                     type: "notice",
+                    // A hall that's only waves had no boss to time
                     message:
-                        `Room cleared! Boss down in ${minutes}:${seconds}: ` +
+                        (this.raidRoomDef?.boss
+                            ? `Room cleared! Boss down in ${minutes}:${seconds}: `
+                            : "Waves cleared! ") +
                         `+${points} raid points, +${coins.toLocaleString("en-GB")} coins.`,
                 },
                 true,
