@@ -85,7 +85,14 @@ import {
     takesInvocations,
     takesRelics,
 } from "../content/maps";
-import { PETS, PET_BY_ID, getFoundPets, getPetTrophy, isPetFound } from "../content/pets";
+import {
+    PETS,
+    PET_BY_ID,
+    PetRaidDef,
+    getFoundPets,
+    getPetTrophy,
+    isPetFound,
+} from "../content/pets";
 import { RARITIES } from "../content/rarity";
 import { RELIC_BY_ID, cleanRelics, getOpenRelicTiers, relicName } from "../content/relics";
 import {
@@ -2070,8 +2077,19 @@ export function PickerHeading({
     );
 }
 
+// What a pet's raid passive (PetDef.raid) does, said on the pet row
+const PET_RAID_TEXT: Record<PetRaidDef["kind"], string> = {
+    bossDamage: "ui.pet.raid_boss_damage",
+    bossGuard: "ui.pet.raid_boss_guard",
+    regen: "ui.pet.raid_regen",
+    bossLifesteal: "ui.pet.raid_boss_lifesteal",
+    speed: "ui.pet.raid_speed",
+    points: "ui.pet.raid_points",
+};
+
 // The pet to take along, from those found: none until one's been found. Most are looks only; a
-// fighting one (PetDef.power) says what it does
+// fighting one (PetDef.power) says what it does, and one with a raid passive (PetDef.raid) that
+// too
 function PetRow({
     ui,
     client,
@@ -2102,6 +2120,7 @@ function PetRow({
           )
         : t("ui.common.none");
     const power = chosen ? PET_BY_ID.get(chosen)?.power : undefined;
+    const raid = chosen ? PET_BY_ID.get(chosen)?.raid : undefined;
     return (
         <div className="ui-pet-row">
             <span className="ui-pet-label">
@@ -2178,6 +2197,14 @@ function PetRow({
                                   push: power.push,
                               })
                             : t("ui.pet.power_leap", { every: power.every, reach: power.reach })}
+                </span>
+            )}
+            {raid && (
+                <span className="ui-pet-power">
+                    {t(PET_RAID_TEXT[raid.kind], {
+                        amount: Math.round(raid.amount * 100),
+                        every: raid.every ?? 0,
+                    })}
                 </span>
             )}
         </div>

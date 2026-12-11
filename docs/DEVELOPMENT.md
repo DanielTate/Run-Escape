@@ -2480,6 +2480,14 @@ it.
   The next enemy's hit on them (`damagePlayer`, after Step between) takes up to `share` of their
   most hitpoints off it and pops it (`popBubble`), knocking back what's within `push` tiles as a
   weapon's knockback does, and the wait starts again. It emits `petBubble`.
+- **Raid passives** (`PetDef.raid`, the Olmlet's and his forms'): a kind and an amount, for its
+  hero in a raid alone (`map.raid` or `map.tombs`). `createHero` keeps the pet as `Hero.raidPet`
+  only there, so nothing else reads it and a run off a raid plays as before. Each kind is read
+  where its effect is: `bossDamage` in `damageEnemy`, `bossLifesteal` at its end, `bossGuard` in
+  `damagePlayer`, `regen` in `stepPlayer`, `speed` as a stat part (`eachStatPart`, source
+  `pet`), `points` through `petPoints` (the Theatre's and the Chambers' room scores, the Tombs'
+  points). The Pet row says it (`PET_RAID_TEXT`). A pet's other forms are pets of their own with
+  `look`: their name and icon, and the trophy that brings them (the Metamorphic dust's five).
 
 - **Where it goes:** just behind its player as they're drawn, which for a co-op guest's own hero
   is the predicted pose (`view.localPlayerPose`), ahead of the sim. It keeps clear of thralls, walks

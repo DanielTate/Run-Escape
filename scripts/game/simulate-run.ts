@@ -12,6 +12,7 @@
 //   ENDLESS=1 bun run tsx scripts/game/simulate-run.ts       # an endless run (up to 90 minutes)
 //   HARD=1 bun run tsx scripts/game/simulate-run.ts          # on hard mode
 //   PET=butch bun run tsx scripts/game/simulate-run.ts       # with a fighting pet along
+//   TROPHIES=dark_relic MAP=theatre_of_blood ...             # with raid chest finds had
 //   EXPERT=1 MAP=theatre_of_blood ...  # a raid's expert mode (hard, and the Nylocas's colours)
 //   WEAPON=crystal_bow bun run tsx scripts/game/simulate-run.ts ranger  # start with this weapon instead
 //   FINAL_BOSS=the_nightmare BOSS_ARENA=48 bun run tsx ...   # another final boss, on a square of the map
@@ -210,6 +211,8 @@ configureBot({
 });
 // A pet taken along (PET=butch): a fighting one's power plays (PetDef.power)
 const pet = process.env.PET || undefined;
+// Raid chests' finds already had (TROPHIES=dark_relic): the Dark relic's head start in a raid
+const trophiesFound = process.env.TROPHIES ? new Set(process.env.TROPHIES.split(",")) : undefined;
 if (finalBoss) {
     map.events = map.events.map((e) =>
         e.kind === "finalBoss" ? { at: e.at, kind: e.kind, enemyId: finalBoss, hp: e.hp } : e,
@@ -330,6 +333,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
         armoury,
         invocations,
         pet,
+        trophiesFound,
         relics,
         remixes,
         // A fight in parts (MapDef.stages): which, STAGE=0 for the first
@@ -474,7 +478,9 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
                     : room.puzzle
                       ? `${room.puzzle.kind} solved in ${seconds}s`
                       : "waves cleared";
-                console.log(`  room ${sim.raidRoom + 1}: ${done}, ${sim.raidPoints} raid points`);
+                console.log(
+                    `  room ${sim.raidRoom + 1}: ${done}, ${sim.raidPoints} raid points (${sim.heroes[0].raidPointsEarned} earned), level ${sim.level}`,
+                );
             }
             raidStage = sim.raidStage;
         }
@@ -996,6 +1002,7 @@ function runParty(characterId: string, seed: number) {
             unlockedItems,
             armoury,
             pet,
+            trophiesFound,
             relics,
         })),
         remixes,

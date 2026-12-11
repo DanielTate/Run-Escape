@@ -4,6 +4,7 @@ import { PASSIVE_EXAMINE, WEAPON_EXAMINE } from "../../../src/game/content/exami
 import { CASKETS, CASKET_TIERS, GEAR, GEAR_SLOTS, UTILITY } from "../../../src/game/content/items";
 import { CAPE_PARTS } from "../../../src/game/content/maxCape";
 import { PASSIVES } from "../../../src/game/content/passives";
+import { PETS } from "../../../src/game/content/pets";
 import { POWER_UPS, THRALLS, getPolymorphLooks } from "../../../src/game/content/powerups";
 import { RARITIES, RARITY_ORDER } from "../../../src/game/content/rarity";
 import { SETS } from "../../../src/game/content/sets";
@@ -87,6 +88,12 @@ export default function extract(): Record<string, string> {
     for (const trophy of TROPHIES) {
         strings[`trophy.${trophy.id}.name`] = trophy.name;
         strings[`trophy.${trophy.id}.how`] = trophy.how;
+    }
+    // A pet's other looks, named as its trophy is (getPetTrophy)
+    for (const pet of PETS) {
+        if (pet.look) {
+            strings[`trophy.${pet.id}.name`] = pet.look.name;
+        }
     }
     for (const part of BODY_PARTS) strings[`wardrobe.part.${part.id}.name`] = part.name;
     for (const colour of BODY_COLOURS) {

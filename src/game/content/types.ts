@@ -4927,6 +4927,9 @@ export type RaidDef = {
     rolls?: Record<RaidRollKind, number>;
     // Has an expert mode, opened by a win on hard (the Theatre's)
     expert?: boolean;
+    // The raid points that make the chest's best chance of a purple (PURPLE_POINTS when unset):
+    // a raid of more rooms earns more over a clear
+    purplePoints?: number;
 };
 
 export type RaidRollKind = "combat" | "puzzle";

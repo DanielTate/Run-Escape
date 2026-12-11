@@ -66,9 +66,10 @@ Run length: a Normal raid is about 25 minutes, Challenge Mode about 40, as the T
 ## 4. Points and the chest
 
 Raid points as the Theatre's (`getRoomPoints`): speed and safety per room, puzzles scored on how
-clean they were. The Ancient chest at the end rolls each player's purple from their points.
-Challenge Mode under its target time adds a roll for the Metamorphic dust and the Twisted
-ancestral colour kit, as OSRS's timed completions do.
+clean they were. The Ancient chest at the end rolls each player's purple from their points, over
+`RaidDef.purplePoints` (4500, the Theatre's 2500 for its rooms: a Normal clear has about twice as
+many, so a good clear's chance is about the Theatre's). Challenge Mode adds a roll of its own
+(`HARD_UNIQUE_CHANCE`) for its own uniques, as the Theatre's hard mode does.
 
 Rewards are unlocks, so the chest never gives one already found (`Sim.hasTrophy`).
 
@@ -76,20 +77,39 @@ Rewards are unlocks, so the chest never gives one already found (`Sim.hasTrophy`
 already by other routes (the Twisted bow and Elder maul from the start, Kodai and Dinh's from
 Kourend, the Dragon hunter crossbow from the Fremennik map, Dragon claws from the Bloat, Rigour
 and Augury as passives, the Ancestral set and Twisted buckler as casket gear), and saves already
-hold them, so they stay where they are. The proposal:
+hold them, so they stay where they are. Built as (`trophies.ts`, weights in brackets):
 
-| Purple                                   | Unlocks                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------- |
-| Olmlet                                   | The Olmlet, a fighting pet                                                |
-| Metamorphic dust (CM, timed)             | Olmlet's other looks: Puppadile, Tektiny, Vanguard, Vasa Minirio, Vespina |
-| Twisted ancestral colour kit (CM, timed) | The Twisted ancestral look in the Wardrobe                                |
-| Onyx (Tekton)                            | Collection log only                                                       |
-| Xerician capes                           | Wardrobe pieces for clearing the raid                                     |
-| Dark relic                               | A head start in every raid: runs start with extra experience, raids only  |
+| Purple                       | Chest          | Unlocks                                                                |
+| ---------------------------- | -------------- | ---------------------------------------------------------------------- |
+| Dark relic                   | Normal (6)     | Every raid starts at level 8 (`DARK_RELIC_LEVEL`)                      |
+| Xeric's capes                | Normal (4)     | Xeric's guard, warrior, sentinel, general and champion in the Wardrobe |
+| Onyx (Tekton's in OSRS)      | Normal (4)     | Collection log only                                                    |
+| Olmlet                       | Normal (1)     | A fighting pet (Baron's gas, as acid), with a raid passive             |
+| Metamorphic dust             | Challenge Mode | The Olmlet's other forms, each with a raid passive of its own          |
+| Twisted ancestral colour kit | Challenge Mode | The Twisted ancestral look in the Wardrobe                             |
+| Enhanced dark relic          | Challenge Mode | Every raid starts at level 12 instead (`ENHANCED_DARK_RELIC_LEVEL`)    |
 
-The Dark relic's head start is for the Theatre, the Tombs and the Chambers alone, so the campaign's
-balance is untouched. While Challenge Mode is held back (`MapDef.hardOff`), the dust and the kit
-are in Normal's chest.
+The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Sim`'s constructor,
+`map.raid || map.tombs`), so the campaign's balance is untouched; the run's level is the party's,
+so in co-op the best any of them has. Level 8 is about a level more by the first boss, level 12
+about two (the bot's wizard on the Theatre: Maiden at level 20 without, 20 with the relic, 22 with
+the enhanced one, 3 seeds each, noisy). Challenge Mode's are `hard` on their source, so while
+Challenge Mode is held back (`MapDef.hardOff`) none of them drops.
+
+Each Olmlet form has a passive in a raid alone (`PetDef.raid`), for the hero it follows, so the
+form is a choice:
+
+| Form         | In a raid                                               |
+| ------------ | ------------------------------------------------------- |
+| Olmlet       | The raid's bosses take 5% more damage from you          |
+| Tektiny      | You take 8% less damage from the raid's bosses          |
+| Puppadile    | 1% of your hitpoints back every 5 seconds               |
+| Vasa Minirio | 2% of the damage you do to the bosses back as hitpoints |
+| Vespina      | 8% faster                                               |
+| Vanguard     | 15% more raid points                                    |
+
+Xeric's capes and Twisted ancestral were sold in the Wardrobe before: a save that bought one gets
+its coins back as it loads (`save.ts`, `SOLD_FINDS`).
 
 ## 5. The bosses
 

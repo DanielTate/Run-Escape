@@ -2485,7 +2485,13 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     hard: { hp: 1.5, damage: 1.3, bullets: 1.5 },
     hardOff: true,
     ...allOf(COX_ROOMS),
-    raid: { rooms: COX_ROOMS, minWaveSeconds: 0, rolls: { combat: 2, puzzle: 1 } },
+    // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
+    raid: {
+        rooms: COX_ROOMS,
+        minWaveSeconds: 0,
+        rolls: { combat: 2, puzzle: 1 },
+        purplePoints: 4500,
+    },
     finalBossWarning: "The chambers fall silent...",
     victoryText: "The Chambers of Xeric are complete!",
     music: "Massacre",

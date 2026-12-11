@@ -4,6 +4,13 @@ import { coxMove } from "../../../scripts/game/coxBot";
 import { getCharacter } from "../content/characters";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
 import { MAP_BY_ID, getMap } from "../content/maps";
+import { PETS, PET_BY_ID, getPetTrophy, isPetFound } from "../content/pets";
+import {
+    DARK_RELIC_LEVEL,
+    ENHANCED_DARK_RELIC_LEVEL,
+    TROPHIES,
+    getRaidChestTrophiesFound,
+} from "../content/trophies";
 import {
     CrabColour,
     CrabsPuzzleDef,
@@ -18,6 +25,7 @@ import {
 import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND, ThievingRoom, TightropeRoom } from "./Sim";
 import { createSave, isHardUnlocked } from "./save";
 import { makeGrid } from "./world/testGrid";
+import { runXpForLevel } from "./xp";
 
 // The Chambers of Xeric's bosses, each on an open field with its room's rules moved onto it
 
@@ -1328,5 +1336,226 @@ describe("the raid's modes", () => {
         expect(isHardUnlocked(save, "chambers_of_xeric")).toBe(false);
         save.mapVictories.theatre_of_blood = 1;
         expect(isHardUnlocked(save, "theatre_of_blood")).toBe(true);
+    });
+});
+
+describe("the chest", () => {
+    const cox = TROPHIES.filter(
+        (t) => t.from.kind === "raid" && t.from.mapId === "chambers_of_xeric",
+    );
+    const normal = cox.filter((t) => t.from.kind === "raid" && !t.from.hard);
+    const hard = cox.filter((t) => t.from.kind === "raid" && t.from.hard);
+
+    // A raid sim with the Chambers' map put on it once it's made, as raid.test.ts does
+    function chest(found: Iterable<string>, hardMode: boolean): Sim {
+        const sim = fight(TEKTON_MAP);
+        Object.assign(sim, { map: getMap("chambers_of_xeric"), hard: hardMode });
+        sim.heroes[0].trophiesFound = new Set(found);
+        sim.heroes[0].raidPointsEarned = 10000;
+        return sim;
+    }
+
+    it("never gives a unique found already, and Challenge Mode's only on it", () => {
+        // The Olmlet the rarest of Normal's; the dust, the kit and the enhanced relic CM's own
+        const weight = (id: string) => {
+            const from = cox.find((t) => t.id === id)!.from;
+            return from.kind === "raid" ? from.weight : 0;
+        };
+        for (const t of normal.filter((t) => t.id !== "olmlet")) {
+            expect(weight(t.id)).toBeGreaterThan(weight("olmlet"));
+        }
+        expect(hard.map((t) => t.id).sort()).toEqual(
+            ["enhanced_dark_relic", "metamorphic_dust", "twisted_ancestral_colour_kit"].sort(),
+        );
+        // All but one of each found: that one's the only unique a chest ever gives
+        const owned = [...normal.slice(1), ...hard.slice(1)].map((t) => t.id);
+        expect(getRaidChestTrophiesFound(owned)).toEqual(owned);
+        const sim = chest(owned, true);
+        const given = new Set<string>();
+        for (let i = 0; i < 300; i++) {
+            sim.trophies.clear();
+            sim["openRaidChest"]();
+            for (const id of sim.trophies) {
+                expect(owned).not.toContain(id);
+                given.add(id);
+            }
+        }
+        expect([...given].sort()).toEqual([normal[0].id, hard[0].id].sort());
+        // Normal's chest never gives Challenge Mode's, even with nothing else left to give
+        const plain = chest(
+            normal.map((t) => t.id),
+            false,
+        );
+        for (let i = 0; i < 100; i++) {
+            plain.trophies.clear();
+            plain["openRaidChest"]();
+            expect(plain.heroes[0].raidChest!.found).toEqual([]);
+        }
+    });
+
+    it("goes by the raid's own points for a purple", () => {
+        const sim = chest([], false);
+        sim.heroes[0].raidPointsEarned = 2250;
+        sim["openRaidChest"]();
+        expect(sim.heroes[0].raidChest!.chance).toBeCloseTo(2250 / 4500);
+    });
+});
+
+describe("the Dark relic", () => {
+    function startXp(mapId: string, found: string[]): number {
+        const sim = new Sim({
+            grid: makeGrid(field(), 1000, 1000),
+            mapId,
+            characterId: "warrior",
+            metaStats: emptyStats(),
+            trophiesFound: new Set(found),
+            seed: 3,
+            spawnX: 1030.5,
+            spawnY: 1030.5,
+        });
+        return sim.xp;
+    }
+
+    it("starts a raid, and only a raid, at its level", () => {
+        const relic = runXpForLevel(DARK_RELIC_LEVEL);
+        expect(startXp("chambers_of_xeric", [])).toBe(0);
+        expect(startXp("chambers_of_xeric", ["dark_relic"])).toBe(relic);
+        expect(startXp("theatre_of_blood", ["dark_relic"])).toBe(relic);
+        expect(startXp("tombs_of_amascut", ["dark_relic"])).toBe(relic);
+        expect(startXp("lumbridge", ["dark_relic", "enhanced_dark_relic"])).toBe(0);
+        expect(startXp("beneath_cursed_sands", ["dark_relic"])).toBe(0);
+    });
+
+    it("gives the enhanced one's in place of it, not both", () => {
+        const enhanced = runXpForLevel(ENHANCED_DARK_RELIC_LEVEL);
+        expect(startXp("chambers_of_xeric", ["enhanced_dark_relic"])).toBe(enhanced);
+        expect(startXp("chambers_of_xeric", ["dark_relic", "enhanced_dark_relic"])).toBe(enhanced);
+    });
+
+    it("levels the run up from its first tick", () => {
+        const sim = fight(TEKTON_MAP);
+        Object.assign(sim, { map: getMap("chambers_of_xeric") });
+        sim.xp = runXpForLevel(DARK_RELIC_LEVEL);
+        sim.step();
+        expect(sim.level).toBe(DARK_RELIC_LEVEL);
+        expect(sim.heroes[0].pendingLevelUps).toBeGreaterThan(0);
+    });
+});
+
+describe("the Olmlet's forms", () => {
+    // A sim with Tekton up, the hero with this pet's raid passive (Hero.raidPet), or none
+    function withPet(pet: string | undefined): Sim {
+        const sim = fight(TEKTON_MAP);
+        sim.heroes[0].raidPet = pet === undefined ? undefined : PET_BY_ID.get(pet);
+        seconds(sim, 1);
+        sim.updateStats();
+        return sim;
+    }
+    function hitTekton(sim: Sim, damage = 1000): number {
+        const tekton = boss(sim, TEST_TEKTON.id);
+        return sim.damageEnemy(tekton, damage, 0, tekton.x, tekton.y);
+    }
+
+    it("has a passive each in a raid, and none off one", () => {
+        const start = (mapId: string, pet: string) =>
+            new Sim({
+                grid: makeGrid(field(), 1000, 1000),
+                mapId,
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                pet,
+                seed: 3,
+                spawnX: 1030.5,
+                spawnY: 1030.5,
+            }).heroes[0].raidPet?.id;
+        for (const pet of [
+            "olmlet",
+            "puppadile",
+            "tektiny",
+            "vanguard",
+            "vasa_minirio",
+            "vespina",
+        ]) {
+            expect(PET_BY_ID.get(pet)!.raid).toBeDefined();
+            expect(start("chambers_of_xeric", pet)).toBe(pet);
+            expect(start("tombs_of_amascut", pet)).toBe(pet);
+            expect(start("lumbridge", pet)).toBeUndefined();
+        }
+        expect(start("theatre_of_blood", "butch")).toBeUndefined();
+    });
+
+    it("the Olmlet: bosses take more from his hero", () => {
+        expect(hitTekton(withPet("olmlet")) / hitTekton(withPet(undefined))).toBeCloseTo(1.05, 2);
+    });
+
+    it("Tektiny: bosses' hits do less", () => {
+        const hit = (sim: Sim) => {
+            sim.player.invulnerable = 0;
+            return sim["damagePlayer"](1000, TEST_TEKTON.id, false, undefined, true) as number;
+        };
+        expect(hit(withPet("tektiny")) / hit(withPet(undefined))).toBeCloseTo(0.92, 2);
+    });
+
+    it("Puppadile: hitpoints back every so often", () => {
+        const healed = (pet: string | undefined) => {
+            const sim = withPet(pet);
+            sim.player.hp = 10;
+            seconds(sim, 5);
+            return sim.player.hp;
+        };
+        const sim = withPet(undefined);
+        expect(healed("puppadile") - healed(undefined)).toBeCloseTo(sim.player.maxHp * 0.01, 5);
+    });
+
+    it("Vasa Minirio: a share of what the bosses take back", () => {
+        const sim = withPet("vasa_minirio");
+        sim.player.hp = 10;
+        const took = hitTekton(sim, 100);
+        expect(took).toBeGreaterThan(0);
+        expect(sim.player.hp - 10).toBeCloseTo(took * 0.02, 5);
+    });
+
+    it("Vespina: faster", () => {
+        expect(withPet("vespina").stats.moveSpeed - withPet(undefined).stats.moveSpeed).toBeCloseTo(
+            0.08,
+            5,
+        );
+    });
+
+    it("Vanguard: more raid points", () => {
+        const scored = (pet: string | undefined) => {
+            const sim = new Sim({
+                grid: makeGrid(field(), 1000, 1000),
+                mapId: "chambers_of_xeric",
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                pet,
+                seed: 3,
+                spawnX: 1030.5,
+                spawnY: 1030.5,
+            });
+            sim["scoreRaidRoom"]();
+            return sim.heroes[0].raidPointsEarned;
+        };
+        const plain = scored(undefined);
+        expect(plain).toBeGreaterThan(0);
+        expect(scored("vanguard")).toBe(Math.round(plain * 1.15));
+    });
+
+    it("are five, all the Metamorphic dust's", () => {
+        const looks = PETS.filter((pet) => pet.look);
+        expect(looks.map((pet) => pet.id)).toEqual([
+            "puppadile",
+            "tektiny",
+            "vanguard",
+            "vasa_minirio",
+            "vespina",
+        ]);
+        for (const pet of looks) {
+            expect(pet.power).toBeUndefined();
+            expect(isPetFound(["olmlet"], pet.id)).toBe(false);
+            expect(isPetFound(["metamorphic_dust"], pet.id)).toBe(true);
+            expect(getPetTrophy(pet).name).toBe(pet.look!.name);
+        }
     });
 });

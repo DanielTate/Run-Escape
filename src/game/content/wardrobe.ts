@@ -221,6 +221,9 @@ const FOUND_PIECE_TROPHIES: Record<string, number[]> = {
     masori_body: [27238],
     masori_chaps: [27241],
     elidinis_ward: [27251, 27253],
+    // The Chambers of Xeric's chest: the five Xeric's capes, and the Twisted ancestral look
+    xerics_capes: [22390, 22392, 22394, 22396],
+    twisted_ancestral_colour_kit: [24664, 24666, 24668],
     // Thanksgiving Harvest, and every other look of the Chompy bird hat
     turkey_hat: [],
     chompy_hat: [

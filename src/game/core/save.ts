@@ -611,8 +611,11 @@ export function migrateSave(raw: unknown): SaveData {
         // The Wardrobe sold Ghommal's hilts until Combat Achievements (12) made them its rewards:
         // what they cost comes back, once
         if ((data.version ?? 0) < 12) {
-            save.coins += getHiltRefund(data.cosmetics);
+            save.coins += getFoundPieceRefund(data.cosmetics, (from) => from === "combatTier");
         }
+        // and the Chambers of Xeric's capes and Twisted ancestral until its chest: once too, as
+        // they're gone from the save from here on
+        save.coins += getFoundPieceRefund(data.cosmetics, (_, id) => SOLD_FINDS.includes(id));
     }
     // A time a Date can hold, or the reminder couldn't tell its day
     const exported = data.lastExported;
@@ -761,13 +764,19 @@ function getProgressMax(key: string): number {
     return 0;
 }
 
-// What a save's bought pieces that are Combat Achievements' rewards cost in the Wardrobe (the
-// hilts), each counted once
-function getHiltRefund(cosmetics: readonly unknown[]): number {
+// Finds the Wardrobe sold until the Chambers of Xeric's chest brought them
+const SOLD_FINDS = ["xerics_capes", "twisted_ancestral_colour_kit"];
+
+// What a save's bought pieces that are these finds now cost in the Wardrobe, each counted once
+function getFoundPieceRefund(
+    cosmetics: readonly unknown[],
+    sold: (kind: string, trophyId: string) => boolean,
+): number {
     let coins = 0;
     for (const id of new Set(cosmetics)) {
         const cosmetic = typeof id === "number" ? COSMETIC_BY_ID.get(id) : undefined;
-        if (cosmetic && getPieceTrophy(cosmetic.objId)?.from.kind === "combatTier") {
+        const trophy = cosmetic && getPieceTrophy(cosmetic.objId);
+        if (cosmetic && trophy && sold(trophy.from.kind, trophy.id)) {
             coins += getCosmeticPrice(cosmetic);
         }
     }

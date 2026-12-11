@@ -108,7 +108,7 @@ import {
     takesRelics,
 } from "../content/maps";
 import { canLevelPassive, getPassive, getPassiveGain } from "../content/passives";
-import { PET_BY_ID, PetDef, PetPowerDef } from "../content/pets";
+import { PETS, PET_BY_ID, PetDef, PetPowerDef, getPetTrophy } from "../content/pets";
 import {
     CANNON_BUILD_SECONDS,
     LANTERN_ID,
@@ -209,7 +209,13 @@ import {
     PUMPKIN_MIN_GAP,
     PUMPKIN_OUTCOMES,
 } from "../content/trickOrTreat";
-import { TROPHIES, TrophyDef, isEveryTimeTrophy } from "../content/trophies";
+import {
+    DARK_RELIC_LEVEL,
+    ENHANCED_DARK_RELIC_LEVEL,
+    TROPHIES,
+    TrophyDef,
+    isEveryTimeTrophy,
+} from "../content/trophies";
 import {
     AkkhaDef,
     ArenaPlaceDef,
@@ -1218,6 +1224,8 @@ export type Hero = {
     petCloud?: PetCloud;
     // Lil'viathan's bubble round them, while it's up (PetDef.power bubble)
     petBubble?: boolean;
+    // Their pet, in a raid, if it has a passive there (PetDef.raid: the Olmlet's forms)
+    raidPet?: PetDef;
     // A raid's points, for its supply chest, and damage taken before this room, which it's
     // scored on
     raidPoints: number;
@@ -2953,6 +2961,22 @@ export class Sim {
             this.updateFlowField();
         }
         this.use(this.heroes[this.focus]);
+        // The Dark relic's head start, in a raid alone: the run's level is the party's, so the
+        // best any of them has (trophies.ts)
+        if (this.map.raid || this.map.tombs) {
+            const level = Math.max(
+                ...this.heroes.map((hero) =>
+                    hero.trophiesFound?.has("enhanced_dark_relic")
+                        ? ENHANCED_DARK_RELIC_LEVEL
+                        : hero.trophiesFound?.has("dark_relic")
+                          ? DARK_RELIC_LEVEL
+                          : 0,
+                ),
+            );
+            if (level > 0) {
+                this.xp = this.xpForLevel(level);
+            }
+        }
         if (this.lighting) {
             for (const at of this.lighting.lanterns ?? []) {
                 const spot = this.walkableSpot(at.x, at.y);
@@ -2992,6 +3016,10 @@ export class Sim {
             trophiesFound: options.trophiesFound,
             armoury: options.armoury,
             ...fightingPet(options.pet),
+            raidPet:
+                this.map.raid || this.map.tombs
+                    ? PETS.find((pet) => pet.id === options.pet && pet.raid)
+                    : undefined,
             player: {
                 x: start.x,
                 y: start.y,
@@ -3605,6 +3633,14 @@ export class Sim {
             }
         };
         relic("fairys_flight", { moveSpeed: FAIRYS_FLIGHT.moveSpeed });
+        // Vespina along in a raid (PetDef.raid)
+        const petRaid = this.hero.raidPet?.raid;
+        if (petRaid?.kind === "speed") {
+            add({ moveSpeed: petRaid.amount }, () => {
+                const pet = getPetTrophy(this.hero.raidPet!);
+                return { kind: "pet", name: pet.name, iconObjId: pet.objId };
+            });
+        }
         relic("globetrotter", { powerUpRate: GLOBETROTTER.rate });
         relic("specialist", { weaponSlots: -SPECIALIST.slots, might: SPECIALIST.might });
         const blessings = this.map.blessings;
@@ -4718,6 +4754,11 @@ export class Sim {
         if (this.stats.regen > 0 && player.hp < player.maxHp && !this.invoked("dehydration")) {
             // Regen is hitpoints a minute, a little of it every tick
             this.heal(this.stats.regen / (60 * TICKS_PER_SECOND));
+        }
+        // Puppadile along in a raid: a share of their hitpoints back every so often (PetDef.raid)
+        const regen = this.hero.raidPet?.raid;
+        if (regen?.kind === "regen" && this.tick % secondsToTicks(regen.every!) === 0) {
+            this.heal(player.maxHp * regen.amount);
         }
         this.stepPoison();
     }
@@ -6346,6 +6387,11 @@ export class Sim {
         const hits = this.map.hits;
         if (hits) {
             damage *= hits.scale;
+        }
+        // Tektiny along in a raid: its bosses' hits do less (PetDef.raid)
+        const guard = this.hero.raidPet?.raid;
+        if (guard?.kind === "bossGuard" && ENEMY_BY_ID.get(enemyId)?.boss) {
+            damage *= 1 - guard.amount;
         }
         const armor =
             ignoreArmor || hits?.throughArmor
@@ -9563,8 +9609,9 @@ export class Sim {
             const current = this.hero;
             for (const hero of this.heroes) {
                 if (!hero.left) {
-                    hero.tombsPoints += TOMBS_POINTS.room;
-                    hero.raidPoints += TOMBS_POINTS.room;
+                    const points = Math.round(TOMBS_POINTS.room * this.petPoints(hero));
+                    hero.tombsPoints += points;
+                    hero.raidPoints += points;
                     if (!skipped) {
                         this.use(hero);
                         this.xp +=
@@ -15922,7 +15969,7 @@ export class Sim {
         this.gainCoins(coins);
         for (const hero of this.heroes) {
             this.use(hero);
-            const points = scores[hero.index];
+            const points = Math.round(scores[hero.index] * this.petPoints(hero));
             hero.raidPoints += points;
             hero.raidPointsEarned += points;
             this.emit(
@@ -16127,10 +16174,9 @@ export class Sim {
             this.use(hero);
             const [min, max] = PURPLE_CHANCE;
             const pool = missingOf(hero, false);
+            const points = this.map.raid?.purplePoints ?? PURPLE_POINTS;
             const chance =
-                pool.length > 0
-                    ? Math.min(max, Math.max(min, hero.raidPointsEarned / PURPLE_POINTS))
-                    : 0;
+                pool.length > 0 ? Math.min(max, Math.max(min, hero.raidPointsEarned / points)) : 0;
             const purple = pool.length > 0 && this.rng.chance(chance) ? pick(pool) : undefined;
             const hardPool = this.hard ? missingOf(hero, true) : [];
             const hardOne =
@@ -16174,6 +16220,12 @@ export class Sim {
         return chest.purpleLeft
             ? `The chest holds no unique this time (${Math.round(chest.chance * 100)}% chance).`
             : "The chest holds no unique this time.";
+    }
+
+    // Vanguard along in a raid: more of its points (PetDef.raid)
+    private petPoints(hero: Hero): number {
+        const raid = hero.raidPet?.raid;
+        return raid?.kind === "points" ? 1 + raid.amount : 1;
     }
 
     // Whether a hero has this trophy already: found this run, or before it (Hero.trophiesFound)
@@ -27969,6 +28021,9 @@ export class Sim {
             hasTag(enemy, targetBonus.tags)
                 ? 1 + targetBonus.damage
                 : 1;
+        // The Olmlet along in a raid: its bosses take more from his hero (PetDef.raid)
+        const petRaid = this.hero.raidPet?.raid;
+        const olmlet = enemy.boss && petRaid?.kind === "bossDamage" ? 1 + petRaid.amount : 1;
         // The Wardens' orbs soaked: each more against their obelisk (WARDENS.orbs.soak)
         const wardensFight = this.tombsWardens;
         const soaked =
@@ -27984,6 +28039,7 @@ export class Sim {
                     (1 + bossMight) *
                     (1 + bossBonus) *
                     targetScale *
+                    olmlet *
                     soaked *
                     (1 + drain) *
                     prayed *
@@ -28066,7 +28122,7 @@ export class Sim {
             const taken = onShield ? shown : Math.max(0, hpBefore - left);
             // Shared out by damage in co-op: a fair share of each boss is its whole worth
             const party = this.heroes.filter((hero) => !hero.left).length;
-            const points = (taken / pointsTo.maxHp) * worth * party;
+            const points = (taken / pointsTo.maxHp) * worth * party * this.petPoints(this.hero);
             this.hero.tombsPoints += points;
             // What's to spend is whole points, as the Theatre's are: the whole ones this crossed
             const gross = this.hero.tombsGross;
@@ -28124,7 +28180,13 @@ export class Sim {
         // What it really took, so life steal and heals go by that, not the hit a clamp cut short;
         // never more than the hit, though (the Wardens' core passes on five times what it takes)
         const landed = Math.min(damage, shown);
-        return floor > 0 ? Math.min(landed, Math.max(0, Math.round(enemyBefore - floor))) : landed;
+        const took =
+            floor > 0 ? Math.min(landed, Math.max(0, Math.round(enemyBefore - floor))) : landed;
+        // Vasa Minirio along in a raid: a share of what its bosses take, back as hitpoints
+        if (enemy.boss && petRaid?.kind === "bossLifesteal" && took > 0) {
+            this.heal(took * petRaid.amount);
+        }
+        return took;
     }
 
     // cause: the player's doing (the bot nuke's too, though what it kills

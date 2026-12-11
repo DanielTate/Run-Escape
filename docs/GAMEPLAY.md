@@ -592,7 +592,18 @@ version and how to run it.
   cloud for 4 seconds that slows what's in it by 45% and poisons it, then sleeps for 15 seconds.
   **Lil'viathan**, from the Awakened Leviathan, blows a bubble round you every 20 seconds that takes
   the next enemy's hit, up to a quarter of your hitpoints, and pops, knocking back what's within
-  2.5 tiles. Not in boss fights, where your kit is the whole run.
+  2.5 tiles. Not in boss fights, where your kit is the whole run. **The Olmlet**, the Chambers
+  of Xeric chest's rarest purple, spits acid round you when 6 or more enemies are within 3 tiles
+  (Baron's gas, 30% slower), and in a raid (the Theatre, the Tombs, the Chambers) its bosses take
+  5% more damage from you. Challenge Mode's Metamorphic dust brings his other forms, each with a
+  passive in a raid instead of his: Puppadile 1% of your hitpoints back every 5 seconds, Tektiny
+  8% off the bosses' hits, Vanguard 15% more raid points, Vasa Minirio 2% of the damage you do
+  to the bosses back as hitpoints, Vespina 8% faster.
+- **The Chambers of Xeric's chest** rolls a purple by your raid points, never one you've found:
+  the Dark relic (every raid, and only a raid, starts at level 8), Xeric's capes (all five in the
+  Wardrobe), an Onyx (the Collection log's), and rarest the Olmlet. Challenge Mode's own roll has
+  the Metamorphic dust, the Twisted ancestral colour kit (its look in the Wardrobe) and the
+  Enhanced dark relic (level 12 in its place).
 - **Random events** come every two or three minutes, the first between 1:30 and 2:30, and never the
   same one twice in a row. Most are someone appearing 7 to 11 tiles away, with an orange beam, a
   minimap dot and an arrow if they're off screen. They wait 30 seconds, blinking for the last 5, and

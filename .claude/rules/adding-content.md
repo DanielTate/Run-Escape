@@ -487,7 +487,9 @@ script marks `follower`, not the other one. It's baked as it's wanted (and by `s
 offered once found, with nothing else to add. A looks-only pet never goes in the sim; a fighting
 one (`PetDef.power`, Butch's leap, the Wisp's call, Baron's gas, Lil'viathan's bubble) is played by `Sim.stepPets`, and a new kind
 of power needs its case there and its line on the Pet row (`ui.pet.power_<kind>`): see Pets in
-`docs/DEVELOPMENT.md`.
+`docs/DEVELOPMENT.md`. A passive in a raid alone is `PetDef.raid` (the Olmlet's forms), a new
+kind read where its effect is and said on the Pet row (`PET_RAID_TEXT`); another form of a pet,
+found with one trophy, is a pet with `look`.
 
 A trophy (`trophies.ts`) shows in the Collection log under the map its `from` names (a pumpkin's
 under the Hallowed Night), with an entry of its own for a new map, and so do weapons whose

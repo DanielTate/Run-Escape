@@ -28,7 +28,8 @@ export const HARD_RAID_COINS = 1.5;
 export const EXPERT_RAID_COINS = 2;
 
 // The chest at the end: a purple's chance is a player's raid points over PURPLE_POINTS (all of
-// them, spent or not), held between these; on hard mode, a roll for its own as well
+// them, spent or not; a raid's own, RaidDef.purplePoints), held between these; on hard mode, a
+// roll for its own as well
 export const PURPLE_POINTS = 2500;
 export const PURPLE_CHANCE: [min: number, max: number] = [0.05, 0.65];
 export const HARD_UNIQUE_CHANCE = 0.25;

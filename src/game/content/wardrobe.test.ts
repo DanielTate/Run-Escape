@@ -148,6 +148,20 @@ describe("found pieces", () => {
         expect(save.cosmetics).toBeUndefined();
     });
 
+    it("bought before they were finds, cost what they cost back, once", () => {
+        // The Chambers of Xeric's capes and Twisted ancestral were sold before its chest
+        const xericCape = COSMETIC_BY_ID.get(22390)!;
+        const top = COSMETIC_BY_ID.get(24666)!;
+        expect(getPieceTrophy(xericCape.objId)?.id).toBe("xerics_capes");
+        expect(getPieceTrophy(top.objId)?.id).toBe("twisted_ancestral_colour_kit");
+        const save = createSave();
+        save.cosmetics = [hat.objId, xericCape.objId, top.objId, xericCape.objId];
+        const loaded = migrateSave(JSON.parse(JSON.stringify(save)));
+        expect(loaded.cosmetics).toEqual([hat.objId]);
+        expect(loaded.coins).toBe(save.coins + getCosmeticPrice(xericCape) + getCosmeticPrice(top));
+        expect(migrateSave(JSON.parse(JSON.stringify(loaded))).coins).toBe(loaded.coins);
+    });
+
     it("stay on a loaded look only with their trophy", () => {
         const [red, blue] = named(/^(red|blue) halloween mask$/i);
         const save = createSave();

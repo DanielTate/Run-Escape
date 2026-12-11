@@ -1398,6 +1398,7 @@ export type StatSource = {
         | "relic"
         | "blessing"
         | "invocation"
+        | "pet"
         | "level";
     name: string;
     value: number;
