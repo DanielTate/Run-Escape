@@ -1053,6 +1053,17 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         goal: { kind: "cleanPuzzle", puzzle: "crabs" },
     },
     {
+        // Over and back between their volleys: the keystone at the barrier takes the guards still
+        // up, which isn't a kill
+        id: "no_time_for_death",
+        name: "No Time for Death",
+        description: "Clear the Tightrope without killing a deathly ranger or mage.",
+        tier: "master",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "cleanPuzzle", puzzle: "tightrope" },
+    },
+    {
         // Every jump and pool stepped out of, and their spawn shot down before they go off. Its
         // two are Normal's: Challenge Mode's third is the first's again (RaidRoomDef.others)
         id: "shayzien_specialist",

@@ -281,6 +281,7 @@ import type {
     CrabsPuzzleDef,
     IceDemonPuzzleDef,
     RaidPuzzleDef,
+    TightropePuzzleDef,
 } from "../content/types";
 import { isAvailable } from "../content/unlocks";
 import { RUN_LENGTH } from "../content/waves";
@@ -1580,6 +1581,21 @@ export type CrabsPath = {
 // A crab's colours, in the order it cycles through them
 export const CRAB_COLOURS: CrabColour[] = ["white", "red", "green", "blue"];
 
+// The Tightrope while it's on (TightropePuzzleDef, Sim.stepTightrope): each guard's uid (and
+// whether it's been seen dead, killed: No Time for Death), when the guards next fire, and who's
+// carrying the keystone (a hero's index, -1 on its pedestal). Done once it's at the barrier, and
+// up straight after (there's no boss).
+export type TightropeRoom = {
+    kind: "tightrope";
+    def: TightropePuzzleDef;
+    guards: { uid: number; killed: boolean }[];
+    nextVolleyTick: number;
+    carrier: number;
+    done: boolean;
+    up: boolean;
+};
+export type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom;
+
 export type CrondisRoom = {
     palmUid: number;
     growth: number;
@@ -2301,7 +2317,7 @@ export class Sim {
     // The rooms this raid skips, rolled as it starts (RaidDef.rolls), by index
     readonly raidSkipped: boolean[] = [];
     // The room's puzzle while it's on (RaidRoomDef.puzzle)
-    raidPuzzle: IceDemonRoom | CrabsRoom | undefined;
+    raidPuzzle: RaidPuzzleRoom | undefined;
     // Deadly Prayers: until when each hero's open to a harder hit
     private readonly tombsOpenUntil = new Map<number, number>();
     // The Tombs' Nexus: the door each hero's at, if any (stepTombs), and the path the party's on,
@@ -14844,21 +14860,27 @@ export class Sim {
         return boss !== undefined;
     }
 
-    // ---- A raid room's puzzle (RaidRoomDef.puzzle): the Ice demon's, the crabs' ----
+    // ---- A raid room's puzzle (RaidRoomDef.puzzle): the Ice demon's, the crabs', the Tightrope ----
 
     private startRaidPuzzle(def: RaidPuzzleDef): void {
-        if (def.kind === "crabs") {
-            this.startCrabs(def);
-        } else {
-            this.startIceDemon(def);
+        switch (def.kind) {
+            case "crabs":
+                return this.startCrabs(def);
+            case "ice_demon":
+                return this.startIceDemon(def);
+            case "tightrope":
+                return this.startTightrope(def);
         }
     }
 
-    private stepRaidPuzzle(puzzle: IceDemonRoom | CrabsRoom): void {
-        if (puzzle.kind === "crabs") {
-            this.stepCrabs(puzzle);
-        } else {
-            this.stepIceDemon(puzzle);
+    private stepRaidPuzzle(puzzle: RaidPuzzleRoom): void {
+        switch (puzzle.kind) {
+            case "crabs":
+                return this.stepCrabs(puzzle);
+            case "ice_demon":
+                return this.stepIceDemon(puzzle);
+            case "tightrope":
+                return this.stepTightrope(puzzle);
         }
     }
 
@@ -15315,6 +15337,136 @@ export class Sim {
             total: puzzle.crabs.length,
             wants: path.crystal === undefined ? undefined : puzzle.def.crystals[path.crystal].wants,
         };
+    }
+
+    // ---- The Tightrope (TightropePuzzleDef) ----
+
+    // The guards out on their islands, their first volley a while off
+    private startTightrope(def: TightropePuzzleDef): void {
+        const guards = def.guards.map((guard) => {
+            this.useSpawnHero();
+            const enemy = this.spawnEnemy(getEnemy(guard.enemyId), "normal", guard);
+            if (enemy) {
+                // Their own toughness, not the run's clock's: a crossing leaves them be at any time
+                enemy.maxHp = enemy.hp = enemy.hp / this.enemyHpScale();
+            }
+            return { uid: enemy?.uid ?? -1, killed: false };
+        });
+        this.raidPuzzle = {
+            kind: "tightrope",
+            def,
+            guards,
+            nextVolleyTick: this.tick + secondsToTicks(this.tightropeEvery(def)),
+            carrier: -1,
+            done: false,
+            up: false,
+        };
+        this.emit({
+            type: "notice",
+            message: "Cross the rope between volleys, and bring the keystone back to the barrier!",
+        });
+    }
+
+    private tightropeEvery(def: TightropePuzzleDef): number {
+        return this.hard ? def.hardEvery : def.every;
+    }
+
+    // The guards' volleys down the rope, a guard's death (a mistake, for No Time for Death), and the
+    // keystone taken, dropped or brought to the barrier
+    private stepTightrope(puzzle: TightropeRoom): void {
+        const { def } = puzzle;
+        puzzle.guards.forEach((guard, i) => {
+            const enemy = this.enemies.find((e) => e.uid === guard.uid);
+            if (!guard.killed && (!enemy || enemy.dead)) {
+                guard.killed = true;
+                this.emit({ type: "raidPuzzleMistake", puzzle: "tightrope" });
+            }
+            if (this.tick >= puzzle.nextVolleyTick && enemy && !enemy.dead) {
+                this.tightropeVolley(def.guards[i], enemy);
+            }
+        });
+        if (this.tick >= puzzle.nextVolleyTick) {
+            puzzle.nextVolleyTick = this.tick + secondsToTicks(this.tightropeEvery(def));
+        }
+        const carrier = this.heroes[puzzle.carrier];
+        if (carrier && !this.isUp(carrier)) {
+            puzzle.carrier = -1;
+            this.emit({ type: "notice", message: "The keystone falls back to its pedestal..." });
+        }
+        for (const hero of this.heroes) {
+            const { x, y } = hero.player;
+            if (!this.isUp(hero)) {
+                continue;
+            }
+            if (puzzle.carrier === -1) {
+                if (fm.hypot(def.keystone.x - x, def.keystone.y - y) <= def.keystone.reach) {
+                    puzzle.carrier = hero.index;
+                    this.emit({ type: "notice", message: "You take the keystone crystal." }, true);
+                }
+            } else if (
+                puzzle.carrier === hero.index &&
+                fm.hypot(def.barrier.x - x, def.barrier.y - y) <= def.barrier.reach
+            ) {
+                this.endTightrope(puzzle);
+                return;
+            }
+        }
+    }
+
+    // A guard fires down its lane of the rope: whoever's on it is hit
+    private tightropeVolley(guard: TightropePuzzleDef["guards"][number], enemy: Enemy): void {
+        const { def } = this.raidPuzzle as TightropeRoom;
+        enemy.anim = "attack";
+        enemy.animStart = this.tick;
+        const [x0, x1] = this.tightropeLane(guard);
+        for (let x = x0; x < x1; x++) {
+            this.addEffect(guard.impact, x + 0.5, def.rope.y, 0, 20);
+        }
+        this.emit({ type: "bossAttack", enemyId: enemy.def.id, sound: -1, x: enemy.x, y: enemy.y });
+        this.forEachHeroInReach(() => {
+            const { x, y } = this.player;
+            if (x >= x0 && x < x1 && Math.abs(y - def.rope.y) < 1) {
+                this.damagePlayer(
+                    enemy.damage,
+                    enemy.def.id,
+                    false,
+                    undefined,
+                    false,
+                    true,
+                    guard.attack,
+                );
+            }
+        });
+    }
+
+    // A guard's stretch of the rope: from its west edge to past its east (world x), the rope's own
+    // tiles only
+    tightropeLane(guard: TightropePuzzleDef["guards"][number]): [number, number] {
+        const { def } = this.raidPuzzle as TightropeRoom;
+        const x = Math.floor(guard.x);
+        return [Math.max(def.rope.x0, x - def.lane), Math.min(def.rope.x1, x + def.lane + 1)];
+    }
+
+    // The keystone's at the barrier: it's gone, and so are the guards still up (not killed)
+    private endTightrope(puzzle: TightropeRoom): void {
+        puzzle.done = true;
+        puzzle.carrier = -1;
+        for (const guard of puzzle.guards) {
+            const enemy = this.enemies.find((e) => e.uid === guard.uid && !e.dead);
+            if (enemy) {
+                this.vanish(enemy);
+            }
+        }
+        this.emit({ type: "notice", message: "The keystone dispels the barrier!" });
+    }
+
+    // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across
+    get tightropeInfo(): { carrying: boolean; taken: boolean } | undefined {
+        const puzzle = this.raidPuzzle;
+        if (puzzle?.kind !== "tightrope" || puzzle.done) {
+            return undefined;
+        }
+        return { carrying: puzzle.carrier === this.hero.index, taken: puzzle.carrier !== -1 };
     }
 
     // Bones and coins still on the hall's floor when the boss comes would be lost, as the party

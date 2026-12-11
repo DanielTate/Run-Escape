@@ -3112,7 +3112,8 @@ export type CombatGoal =
     // tombsMistake: a pillar or vent left, a spill, a wrong step, a beam or orb)
     | { kind: "perfectRoom"; path: string }
     // A raid room's puzzle of this kind solved without a mistake once it's under way (Sim's
-    // raidPuzzleMistake: the Chambers' crabs, an orb wasted once a crystal's lit)
+    // raidPuzzleMistake: the Chambers' crabs, an orb wasted once a crystal's lit; the Tightrope, a
+    // guard killed)
     | { kind: "cleanPuzzle"; puzzle: string }
     // In one run, each of these tasks' goals met, whether they were done before or not (none of
     // them another allOf); win: and the map beaten
@@ -4984,7 +4985,26 @@ export type RaidRoomDef = {
 };
 
 // A raid room's puzzle (RaidRoomDef.puzzle), by its kind
-export type RaidPuzzleDef = IceDemonPuzzleDef | CrabsPuzzleDef;
+export type RaidPuzzleDef = IceDemonPuzzleDef | CrabsPuzzleDef | TightropePuzzleDef;
+
+// The Chambers of Xeric's Tightrope, a room with no boss. Its guards (deathly rangers and mages,
+// standing still where they are, out in the chasm) fire across the rope together every `every`
+// seconds (hardEvery on hard), each down the rope's tiles within lane tiles of its own column,
+// warned warn seconds before: a hit's the guard's own damage, named its attack, and a guard
+// that's dead fires no more. The keystone (drawn as keystone.locId) is taken standing within its
+// reach and carried back to the barrier (drawn as barrier.locId, turned yaw): there the room's
+// done, and the guards still up are gone. A carrier who goes down drops it back where it was.
+export type TightropePuzzleDef = {
+    kind: "tightrope";
+    rope: { y: number; x0: number; x1: number };
+    guards: { enemyId: string; x: number; y: number; attack: string; impact: number }[];
+    lane: number;
+    every: number;
+    hardEvery: number;
+    warn: number;
+    keystone: { x: number; y: number; locId: number; reach: number };
+    barrier: { x: number; y: number; locId: number; yaw: number; reach: number };
+};
 
 // A Jewelled crab's colour, and an orb's
 export type CrabColour = "white" | "red" | "green" | "blue";

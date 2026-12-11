@@ -4075,6 +4075,7 @@ const Hud = memo(function Hud({
                             <TombsCrondisInfo client={client} />
                             <IceDemonInfo client={client} />
                             <CrabsInfo client={client} />
+                            <TightropeInfo client={client} />
                             <TombsRoarInfo client={client} />
                         </>
                     )}
@@ -4406,6 +4407,20 @@ function CrabsInfo({ client }: { client: GameClient }): JSX.Element | null {
                 : t("ui.raid.crabs", { lit, total })}
         </div>
     );
+}
+
+// The Chambers' Tightrope: what to do with the keystone, or that someone has it
+function TightropeInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.tightrope);
+    if (!info) {
+        return null;
+    }
+    const key = info.carrying
+        ? "ui.raid.tightrope_carrying"
+        : info.taken
+          ? "ui.raid.tightrope_taken"
+          : "ui.raid.tightrope";
+    return <div className="ui-round">{t(key)}</div>;
 }
 
 // The Het room: the mirrors you're holding, and the caster's charge till its beam goes

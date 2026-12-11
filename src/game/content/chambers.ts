@@ -1,4 +1,9 @@
-import { CHAMBERS_OF_XERIC, COX_PLACES, CoxRoomId } from "../scaperune/maps/chambersOfXeric";
+import {
+    CHAMBERS_OF_XERIC,
+    COX_KEYSTONE,
+    COX_PLACES,
+    CoxRoomId,
+} from "../scaperune/maps/chambersOfXeric";
 import { getRecipeArena } from "../scaperune/recipe";
 import { GHORROCK_COLD } from "./ghorrock";
 import { allOf, roomEvents, roomWaves } from "./raidRooms";
@@ -13,6 +18,7 @@ import {
     IceDemonPuzzleDef,
     MapDef,
     RaidRoomDef,
+    TightropePuzzleDef,
 } from "./types";
 
 // The Chambers of Xeric (docs/design/chambers-of-xeric.md): its enemies, its bosses and its rooms.
@@ -997,6 +1003,69 @@ const VESPINE_SOLDIER: EnemyDef = {
             },
         ],
     },
+};
+
+// ---- The Tightrope ----
+
+// The rope across the chasm (the recipe opens it to walk on), the keystone on its pedestal past
+// its east end, and the gap the party came in by, where the barrier stands till it's brought
+const ropeRoom = COX_PLACES.rooms.find((room) => room.id === "tightrope")!;
+const ROPE_WEST = ropeRoom.at(3282, 5367);
+const ROPE_EAST = ropeRoom.at(3290, 5367);
+const ENTRANCE = ropeRoom.at(3279, 5345);
+
+// Never moving, out on the chasm's islands, and only firing across the rope (TightropePuzzleDef):
+// a lot of hitpoints, so it's a while to kill them all from the platforms, or a quick crossing
+// between volleys leaves them be
+const deathly = (id: string, name: string, npcId: number, idle: number, walk: number) =>
+    ({
+        id,
+        name,
+        npcId,
+        idleSeq: idle,
+        walkSeq: walk,
+        attackSeq: npcId === 7559 ? 426 : 711,
+        deathSeq: 836,
+        hp: 600,
+        damage: 4,
+        speed: 0,
+        radius: 0.35,
+        xp: 60,
+        stationary: true,
+        knockbackResist: 1,
+        sounds: { attack: 2564, hit: 513, death: 512 },
+    }) satisfies EnemyDef;
+const COX_DEATHLY_RANGER = deathly("cox_deathly_ranger", "Deathly ranger", 7559, 808, 819);
+const COX_DEATHLY_MAGE = deathly("cox_deathly_mage", "Deathly mage", 7560, 813, 1205);
+
+// Two of each, a ranger and a mage on each island (north of the rope, and south), each firing down
+// the rope's three tiles nearest it: rune arrows, and Fire Blast's burst
+const guard = (enemy: EnemyDef, x: number, y: number) => {
+    const ranger = enemy === COX_DEATHLY_RANGER;
+    return {
+        enemyId: enemy.id,
+        ...ropeRoom.at(x, y),
+        attack: ranger ? "Deathly arrows" : "Deathly blast",
+        impact: ranger ? 15 : 131,
+    };
+};
+
+const TIGHTROPE_PUZZLE: TightropePuzzleDef = {
+    kind: "tightrope",
+    rope: { y: ROPE_WEST.y, x0: ROPE_WEST.x - 0.5, x1: ROPE_EAST.x + 0.5 },
+    guards: [
+        guard(COX_DEATHLY_RANGER, 3284, 5370),
+        guard(COX_DEATHLY_MAGE, 3286, 5370),
+        guard(COX_DEATHLY_MAGE, 3285, 5363),
+        guard(COX_DEATHLY_RANGER, 3287, 5363),
+    ],
+    lane: 1,
+    every: 4.5,
+    hardEvery: 3.6,
+    warn: 1.5,
+    keystone: { ...ropeRoom.at(3292, 5370), locId: COX_KEYSTONE, reach: 1.3 },
+    // Shimmering barrier, across the gap's two tiles
+    barrier: { x: ENTRANCE.x + 0.5, y: ENTRANCE.y, locId: 29749, yaw: 512, reach: 2.5 },
 };
 
 // ---- Vasa Nistirio ----
@@ -2053,6 +2122,8 @@ export const CHAMBERS_ENEMIES: EnemyDef[] = [
     VESPULA_GROUNDED,
     LUX_GRUB,
     VESPINE_SOLDIER,
+    COX_DEATHLY_RANGER,
+    COX_DEATHLY_MAGE,
     VASA,
     VASA_CRYSTAL,
     COX_SHAMAN,
@@ -2169,6 +2240,12 @@ const COX_ROOMS: RaidRoomDef[] = [
         bossAt: PORTAL_AT,
         par: 90,
         roll: { floor: 1, kind: "combat" },
+    }),
+    room("tightrope", "The Tightrope", HALL_SECONDS, {
+        // Over and back with the keystone, and nothing to kill after
+        par: 60,
+        puzzle: TIGHTROPE_PUZZLE,
+        roll: { floor: 1, kind: "puzzle" },
     }),
     room("guardians", "The Guardians", HALL_SECONDS, {
         boss: COX_GUARDIAN.id,

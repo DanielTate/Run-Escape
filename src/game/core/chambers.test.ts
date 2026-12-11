@@ -11,9 +11,10 @@ import {
     IceDemonPuzzleDef,
     MapDef,
     RaidRoomDef,
+    TightropePuzzleDef,
     emptyStats,
 } from "../content/types";
-import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND } from "./Sim";
+import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND, TightropeRoom } from "./Sim";
 import { createSave, isHardUnlocked } from "./save";
 import { makeGrid } from "./world/testGrid";
 
@@ -743,6 +744,154 @@ describe("the Jewelled crabs' room", () => {
         }
         expect(crabsOf(sim).done).toBe(true);
         expect(mistakes).toEqual([]);
+    });
+});
+
+describe("the Tightrope", () => {
+    // The room moved onto the field: the rope along row 30 from x 20 to 28, the guards a few tiles
+    // off it either side, the keystone past its east end and the barrier past its west, where the
+    // party comes in
+    const puzzle = getMap("chambers_of_xeric").raid!.rooms.find(
+        (r) => r.puzzle?.kind === "tightrope",
+    )!.puzzle as TightropePuzzleDef;
+    const TEST_PUZZLE: TightropePuzzleDef = {
+        ...puzzle,
+        rope: { y: 1030.5, x0: 1020, x1: 1029 },
+        guards: puzzle.guards.map((guard, i) => ({
+            ...guard,
+            ...at([22, 24, 23, 25][i], i < 2 ? 33 : 27),
+        })),
+        keystone: { ...puzzle.keystone, ...at(31, 30) },
+        barrier: { ...puzzle.barrier, ...at(14, 30) },
+    };
+    const TIGHTROPE_MAP: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_tightrope",
+        events: [],
+        raid: {
+            rooms: [
+                {
+                    name: "room",
+                    par: 60,
+                    start: at(16, 30),
+                    arrive: at(16, 30),
+                    bossAt: at(30, 50),
+                    chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+                    at: 0,
+                    waves: [],
+                    events: [],
+                    puzzle: TEST_PUZZLE,
+                },
+                {
+                    name: "next",
+                    par: 60,
+                    start: at(30, 40),
+                    arrive: at(30, 40),
+                    bossAt: at(30, 50),
+                    chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+                    at: 0,
+                    waves: [],
+                    events: [],
+                    boss: "giant_rat",
+                    bossHp: 100,
+                },
+            ],
+            minWaveSeconds: 0,
+        },
+    };
+    MAP_BY_ID.set(TIGHTROPE_MAP.id, TIGHTROPE_MAP);
+    afterAll(() => {
+        MAP_BY_ID.delete(TIGHTROPE_MAP.id);
+    });
+    const roomOf = (sim: Sim) => sim.raidPuzzle as TightropeRoom;
+    // Steps till the guards' next volley's out, with the hits it landed
+    function untilVolley(sim: Sim, hold: () => void): string[] {
+        const hits: string[] = [];
+        const due = roomOf(sim).nextVolleyTick;
+        while (sim.tick <= due) {
+            hold();
+            sim.step();
+            for (const e of sim.takeEvents()) {
+                if (e.type === "playerHit" && e.attack) {
+                    hits.push(e.attack);
+                }
+            }
+        }
+        return hits;
+    }
+
+    it("fires down each guard's stretch of the rope, and a guard killed fires no more", () => {
+        const sim = fight(TIGHTROPE_MAP);
+        seconds(sim, 0.2);
+        const room = roomOf(sim);
+        expect(sim.raidStage).toBe("boss");
+        expect(room.guards.every((g) => g.uid !== -1)).toBe(true);
+        const ranger = TEST_PUZZLE.guards[0];
+        expect(sim.tightropeLane(ranger)).toEqual([1021, 1024]);
+        // On its stretch, then off the rope beside it
+        const stand = (x: number, y: number) => () => {
+            sim.player.x = x;
+            sim.player.y = y;
+            sim.player.invulnerable = 0;
+            sim.player.hp = sim.player.maxHp;
+        };
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([ranger.attack]);
+        expect(untilVolley(sim, stand(1021.5, 1028.5))).toEqual([]);
+        // Killed: a mistake, and its stretch is safe
+        const enemy = sim.enemies.find((e) => e.uid === room.guards[0].uid)!;
+        sim.damageEnemy(enemy, 1e9, 0, enemy.x, enemy.y);
+        let mistakes = 0;
+        for (let i = 0; i < 3; i++) {
+            sim.step();
+            mistakes += sim.takeEvents().filter((e) => e.type === "raidPuzzleMistake").length;
+        }
+        expect(mistakes).toBe(1);
+        expect(untilVolley(sim, stand(1020.5, 1030.5))).toEqual([]);
+    });
+
+    it("is cleared with the keystone brought to the barrier, its guards gone unkilled", () => {
+        const sim = fight(TIGHTROPE_MAP);
+        seconds(sim, 0.2);
+        const room = roomOf(sim);
+        sim.player.x = TEST_PUZZLE.keystone.x;
+        sim.player.y = TEST_PUZZLE.keystone.y;
+        seconds(sim, 0.2);
+        expect(room.carrier).toBe(0);
+        expect(sim.tightropeInfo).toEqual({ carrying: true, taken: true });
+        sim.player.x = TEST_PUZZLE.barrier.x + 1;
+        sim.player.y = TEST_PUZZLE.barrier.y;
+        const events: string[] = [];
+        for (let i = 0; i < 6; i++) {
+            sim.step();
+            events.push(...sim.takeEvents().map((e) => e.type));
+        }
+        expect(room.done).toBe(true);
+        expect(events).not.toContain("raidPuzzleMistake");
+        expect(room.guards.every((g) => !sim.enemies.some((e) => e.uid === g.uid && !e.dead))).toBe(
+            true,
+        );
+        seconds(sim, 0.2);
+        expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("is crossed and back by the bot between volleys, hit by none", () => {
+        for (const hard of [false, true]) {
+            const sim = fight(TIGHTROPE_MAP, hard);
+            const hits: string[] = [];
+            for (let i = 0; i < 60 * TICKS_PER_SECOND && !roomOf(sim)?.done; i++) {
+                sim.player.invulnerable = 0;
+                sim.player.hp = sim.player.maxHp;
+                const move = coxMove(sim) ?? { x: 0, y: 0 };
+                sim.step(move.x, move.y);
+                for (const e of sim.takeEvents()) {
+                    if (e.type === "playerHit" && e.attack) {
+                        hits.push(e.attack);
+                    }
+                }
+            }
+            expect(roomOf(sim).done).toBe(true);
+            expect(hits).toEqual([]);
+        }
     });
 });
 

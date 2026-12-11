@@ -1173,10 +1173,13 @@ export class GameAssets {
                     room.puzzle?.kind === "ice_demon" ? room.puzzle.cold : undefined,
                 ) ?? []),
             ];
-            // The crabs' lit crystal (CrabsPuzzleDef.litLocId)
+            // The crabs' lit crystal (CrabsPuzzleDef.litLocId), the Tightrope's keystone and
+            // barrier
             for (const room of map.raid?.rooms ?? []) {
                 if (room.puzzle?.kind === "crabs") {
                     realmLocs.add(room.puzzle.litLocId);
+                } else if (room.puzzle?.kind === "tightrope") {
+                    realmLocs.add(room.puzzle.keystone.locId).add(room.puzzle.barrier.locId);
                 }
             }
             for (const rule of colds) {

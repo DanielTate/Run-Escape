@@ -322,6 +322,8 @@ export type HudNumbers = {
     iceDemon?: { kindling: number; carry: number; melted: number };
     // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
     crabs?: { lit: number; total: number; wants?: CrabColour };
+    // The Chambers' Tightrope: whether you've the keystone, or someone has
+    tightrope?: { carrying: boolean; taken: boolean };
     // Seconds till Zebak roars, while he's about to
     tombsRoar?: number;
     // Dev server only: god mode's on (GameClient.toggleDevGod)

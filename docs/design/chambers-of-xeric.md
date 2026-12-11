@@ -377,6 +377,21 @@ puts you back at the start). The rangers and mages fire in rows across the rope 
 crossbow rows, `ArenaFeatures.bolts`). Kill them or time the crossing. Pick up the keystone at
 the far side, carry it back.
 
+Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `TightropePuzzleDef`), cleared once
+the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282 to 3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies, the
+chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751) is
+left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
+Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
+mages (raid copies of 7559 and 7560, never moving, with their own hitpoints rather than the run's
+clock's) stand on the chasm's two islands, either side of the rope, and fire together every 4.5
+seconds (3.6 on Challenge Mode), each down the three rope tiles nearest it (rune arrows, Fire
+Blast's burst), the tiles glowing for the 1.5 seconds before. A dead guard's stretch is safe, so
+it's kill them from the platforms (slow: they've a lot of hitpoints) or cross between volleys. A
+carrier who goes down drops the keystone back on its pedestal. The keystone at the barrier takes
+the guards still up, which isn't a kill: No Time for Death is no guard killed (a death is a
+`raidPuzzleMistake`, the `cleanPuzzle` goal). The bot waits by the rope till there's time to get
+past the guards' stretch before the next volley.
+
 ### Thieving
 
 OSRS: chests full of grubs (some poisoned, one full of bats); feed the grubs to the corrupted

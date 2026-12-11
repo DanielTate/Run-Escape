@@ -1128,6 +1128,7 @@ export class GameView {
         this.drawSarcophagi(actors, sim);
         this.drawHet(actors, sim);
         this.drawCrabs(actors, sim);
+        this.drawTightrope(actors, sim);
         this.drawAkkha(actors, sim);
         this.drawScabaras(actors, sim);
         this.drawKephri(actors, sim, alpha);
@@ -1931,6 +1932,45 @@ export class GameView {
         if (out) {
             orb(out.x + 0.5 + out.dx * out.part, out.y + 0.5 + out.dy * out.part, out.colour, 0, 1);
         }
+    }
+
+    // The Chambers' Tightrope: the barrier across the way in till the keystone's brought, the
+    // keystone on its pedestal or over its carrier's head, and the rope's tiles each guard's next
+    // volley will hit, glowing for its warning
+    private drawTightrope(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "tightrope" || puzzle.done) {
+            return;
+        }
+        const { def } = puzzle;
+        const loc = (locId: number, x: number, y: number, lift: number, yaw: number) => {
+            const model = this.assets.get(getRealmLocKey(locId));
+            const anim = model?.anims[0];
+            if (model && anim) {
+                const frame = anim.getFrame(sim.tick, true);
+                actors.draw(model, anim, frame, x, this.ground(sim, x, y) + lift, y, yaw);
+            }
+        };
+        loc(def.barrier.locId, def.barrier.x, def.barrier.y, 0, def.barrier.yaw);
+        const carrier = sim.heroes[puzzle.carrier]?.player;
+        if (carrier) {
+            loc(def.keystone.locId, carrier.x, carrier.y, -2.2, 0);
+        } else {
+            loc(def.keystone.locId, def.keystone.x, def.keystone.y, 0, 0);
+        }
+        if (puzzle.nextVolleyTick - sim.tick > def.warn * TICKS_PER_SECOND) {
+            return;
+        }
+        def.guards.forEach((guard, i) => {
+            const uid = puzzle.guards[i].uid;
+            if (!sim.enemies.some((e) => e.uid === uid && !e.dead)) {
+                return;
+            }
+            const [x0, x1] = sim.tightropeLane(guard);
+            for (let x = x0; x < x1; x++) {
+                this.drawGlowCircle(actors, sim, x + 0.5, def.rope.y, 0.9);
+            }
+        });
     }
 
     // Zebak's island: his acid, a puddle of it on each tile a pool covers, and his tidal waves,

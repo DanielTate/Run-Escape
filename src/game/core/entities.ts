@@ -1512,7 +1512,8 @@ type SimEventBody =
     // Nothing in the game reads it: it's for Combat Achievements (perfectRoom).
     | { type: "tombsMistake"; path: string }
     // A wasted orb in the Chambers' crabs room (RaidPuzzleDef crabs) once a crystal's lit: one
-    // that fizzled on a colour it didn't match. Only Combat Achievements read it (cleanPuzzle).
+    // that fizzled on a colour it didn't match; a guard killed on the Tightrope. Only Combat
+    // Achievements read it (cleanPuzzle).
     | { type: "raidPuzzleMistake"; puzzle: string }
     // A boss's big entrance has begun (the screen's going dark), and it's risen
     | { type: "bossIntro"; enemyId: string; sound: number }

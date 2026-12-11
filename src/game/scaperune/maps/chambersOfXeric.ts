@@ -1,6 +1,7 @@
+import { getWalkableLoc } from "../../../rs/config/loctype/LocOverrides";
 import { Ground } from "../Ground";
 import { SealRegion, assertReachable, sealFrom } from "../collision";
-import { MAP_SQUARE_SIZE, TILE_BLOCKED } from "../format";
+import { MAP_SQUARE_SIZE, TILE_BLOCKED, type TileGrid } from "../format";
 import type { GeneratedMap } from "../generator";
 import { cutPrefab } from "../prefab";
 import { BuildContext, MapPoint, MapRecipe } from "../recipe";
@@ -112,6 +113,26 @@ const OLM_SPLIT = 3232;
 const OLM_FILL = { x: 3230, width: 4 };
 // What isn't repeated with them: the barrier's ring, the steps and a rope, each one of a kind
 const OLM_FILL_SKIPS = new Set([29879, 29778, 29996]);
+
+// The Tightrope's rope (its row, end to end, world tiles), cut solid: its pieces block and so does
+// the chasm's floor under them, which would seal off the far platform. They're walked on here, the
+// only way across. The keystone on its pedestal is the puzzle's to draw, as it's taken and carried
+// (TightropePuzzleDef), so it's left out.
+const ROPE = { y: 5367, x0: 3282, x1: 3290 };
+const ROPE_PIECES = new Set([29750, 29834, 29835]);
+export const COX_KEYSTONE = 29751;
+
+function openRope(room: TileGrid, cut: RoomCut): void {
+    const y = ROPE.y - cut.y;
+    for (let x = ROPE.x0 - cut.x; x <= ROPE.x1 - cut.x; x++) {
+        room.levels[0].flags[x + y * room.sizeX] &= ~TILE_BLOCKED;
+    }
+    for (const loc of room.locs) {
+        if (loc.level === 0 && loc.y === y && ROPE_PIECES.has(loc.id)) {
+            loc.id = getWalkableLoc(loc.id);
+        }
+    }
+}
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 type Point = { x: number; y: number };
@@ -316,11 +337,15 @@ function buildDetail(context: BuildContext): GeneratedMap {
     for (const place of PLACES) {
         const cut = ROOMS[place.id];
         const room = cutPrefab(context.maps, cut.x, cut.y, ROOM, ROOM, { plane: cut.plane });
+        if (place.id === "tightrope") {
+            openRope(room, cut);
+        }
         ground.stamp(room, place.rect.x0, place.rect.y0, {
             floor: "all",
             feather: 0,
             flatten: true,
             height: FLOOR_HEIGHT,
+            skipLoc: (loc) => place.id === "tightrope" && loc.id === COX_KEYSTONE,
         });
     }
     stampOlm(ground, context);

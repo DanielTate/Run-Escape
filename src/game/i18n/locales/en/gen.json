@@ -444,6 +444,8 @@
   "combat.task.cryo_no_more.desc": "Kill the Ice demon without taking damage from him.",
   "combat.task.playing_with_lasers.name": "Playing with Lasers",
   "combat.task.playing_with_lasers.desc": "Clear the Jewelled crabs without wasting an orb after the first crystal's lit.",
+  "combat.task.no_time_for_death.name": "No Time for Death",
+  "combat.task.no_time_for_death.desc": "Clear the Tightrope without killing a deathly ranger or mage.",
   "combat.task.shayzien_specialist.name": "Shayzien Specialist",
   "combat.task.shayzien_specialist.desc": "Kill the Lizardman shamans without being hit by one or their spawn.",
   "combat.task.dancing_with_statues.name": "Dancing with Statues",

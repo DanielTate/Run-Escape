@@ -1,10 +1,15 @@
 // The balance bot's Chambers of Xeric puzzle rooms (RaidRoomDef.puzzle), as a person who knows
 // them plays: the Ice demon's kindling from the saplings to the braziers, each icefiend headed for
 // one caught on its way; the crabs' orb read ahead, and the crab it's to turn off held in the
-// colour its crystal wants. It only moves (weapons fire on their own); once the puzzle's done the
+// colour its crystal wants; the Tightrope crossed between volleys. It only moves (weapons fire on their own); once the puzzle's done the
 // usual steering fights the boss. Nothing here touches the DOM or Node (the dev menu's Auto play
 // runs it too).
-import { type CrabsRoom, type Sim, TICKS_PER_SECOND } from "../../src/game/core/Sim";
+import {
+    type CrabsRoom,
+    type Sim,
+    TICKS_PER_SECOND,
+    type TightropeRoom,
+} from "../../src/game/core/Sim";
 import { findFreeSpot } from "../../src/game/core/world/Collision";
 import { walkTo } from "./tombsBot";
 
@@ -14,6 +19,10 @@ type Point = { x: number; y: number };
 const HURT = 0.35;
 // An icefiend this near the brazier it's after is worth stepping over to
 const FIEND_NEAR = 7;
+// Tiles a second it counts on crossing the rope at, a little under a hero's pace, and the tiles it
+// keeps to spare past the guards' stretch of it
+const ROPE_PACE = 3;
+const ROPE_SPARE = 1.2;
 
 // Each hero's errand: cutting kindling till it's full, or feeding it in till it's gone
 const feeding = new WeakMap<Sim, Map<number, boolean>>();
@@ -21,6 +30,10 @@ const feeding = new WeakMap<Sim, Map<number, boolean>>();
 export function coxMove(sim: Sim): Point | undefined {
     const puzzle = sim.raidPuzzle;
     const player = sim.player;
+    // Nothing on the Tightrope to fight off but its guards, out of reach
+    if (puzzle?.kind === "tightrope") {
+        return tightropeMove(sim, puzzle);
+    }
     if (!puzzle || player.hp < player.maxHp * HURT) {
         return undefined;
     }
@@ -74,6 +87,39 @@ export function coxMove(sim: Sim): Point | undefined {
         Math.hypot(b.x - midX, b.y - midY) < Math.hypot(a.x - midX, a.y - midY) ? b : a,
     );
     return near(sim, sapling.x, sapling.y, 1.1);
+}
+
+// The Tightrope: to the keystone, and back with it to the barrier, onto the guards' stretch of the
+// rope only with the time to get past it before their next volley
+function tightropeMove(sim: Sim, puzzle: TightropeRoom): Point | undefined {
+    const player = sim.player;
+    const hero = sim.heroes.findIndex((h) => h.player === player);
+    if (puzzle.done || (puzzle.carrier !== -1 && puzzle.carrier !== hero)) {
+        return undefined;
+    }
+    const { def } = puzzle;
+    const goal = puzzle.carrier === hero ? def.barrier : def.keystone;
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    def.guards.forEach((guard, i) => {
+        if (sim.enemies.some((e) => e.uid === puzzle.guards[i].uid && !e.dead)) {
+            const [a, b] = sim.tightropeLane(guard);
+            x0 = Math.min(x0, a);
+            x1 = Math.max(x1, b);
+        }
+    });
+    const byRope =
+        Math.abs(player.y - def.rope.y) < 1.5 &&
+        player.x > def.rope.x0 - 2 &&
+        player.x < def.rope.x1 + 2;
+    if (x0 < x1 && byRope && (player.x < x0 - 0.4 || player.x > x1 + 0.4)) {
+        const across = goal.x > player.x ? x1 - player.x : player.x - x0;
+        const needs = ((across + ROPE_SPARE) / ROPE_PACE) * TICKS_PER_SECOND;
+        if (across > 0 && puzzle.nextVolleyTick - sim.tick < needs) {
+            return { x: 0, y: 0 };
+        }
+    }
+    return walkTo(sim, goal.x, goal.y);
 }
 
 // The crabs: by the crab the orb's to turn off first (or once it's past, the next orb's) once it
