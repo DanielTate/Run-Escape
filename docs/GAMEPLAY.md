@@ -880,6 +880,16 @@ version and how to run it.
       turns faces where he'll stare and says which side, and hurts whoever hits him from in front,
       and Verzik's spider throws a ball that kills anyone outside its glowing circle. Twice the
       coins, and one of Lil' Zik's looks each clear (one you haven't got, till you have all five).
+- **The Chambers of Xeric**, on the Raids tab, open from the start: three floors under Mount
+  Quidamortem, each a hall of scavengers and then its rooms, and the Great Olm at the bottom. Each
+  raid rolls which rooms it has: Tekton and the Lizardman shamans with the Jewelled crabs or the
+  Ice demon on the first floor; the Vanguards and Vespula with Thieving or the Tightrope on the
+  second; two of the Guardians, Vasa Nistirio, the Skeletal mystics and the Muttadiles on the
+  third. The puzzles: bounce the crabs' orbs into the crystals of their colour, cut kindling and
+  light braziers to melt the Ice demon out, feed the corrupted scavenger grubs from the chests, and
+  cross the Tightrope between the guards' volleys to bring back the keystone. The Olm rises on one
+  side of his chamber with both claws, sinks to the other side each time they fall, and after the
+  third time fights with his head alone.
 - **Beneath Cursed Sands**, the Tombs of Amascut's quest: a boss fight in four parts, open once the
   desert's beaten, played alone as the Sands Delver (desert robes and a Crystal bow). Coenus the
   Head Menaphite Guard, the two Scarab Mages, the Champion of Scabaras and the Menaphite Akh, each
