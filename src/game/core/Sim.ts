@@ -2312,6 +2312,8 @@ export class Sim {
     tombsZebak?: ZebakFight;
     // The Wardens' fight, once the party's in their room
     tombsWardens?: WardensFight;
+    // What grows back on Challenge Mode, and when (EnemyDef.regrows)
+    regrowths: { id: string; x: number; y: number; tick: number }[] = [];
     // Rocks Ba-Ba's boulders left, solid, to take cover by (BossAttackDef.leavesCover)
     tombsCover: { x: number; y: number; radius: number; endTick: number; look: string }[] = [];
     // A path boss's arena's sarcophagi, while it's up: open until openUntil, firing next at nextTick
@@ -4448,6 +4450,12 @@ export class Sim {
             this.nextRound();
         }
         this.stepRaid();
+        // Rocks left to take cover by off the Tombs (the Guardians' rockfall: the Tombs step
+        // theirs with their fights), and what grows back
+        if (!this.map.tombs) {
+            this.stepTombsCover();
+        }
+        this.stepRegrowths();
         for (const lair of this.lairs) {
             this.stepLair(lair);
         }
@@ -9585,6 +9593,24 @@ export class Sim {
         this.stepTombsPit(boss);
         this.stepTombsPeels();
         this.stepSarcophagi(boss);
+    }
+
+    // What's grown back (EnemyDef.regrows), while a boss is still up to need it
+    private stepRegrowths(): void {
+        if (this.regrowths.length === 0) {
+            return;
+        }
+        if (!this.enemies.some((e) => e.boss && !e.dead)) {
+            this.regrowths = [];
+            return;
+        }
+        for (const due of this.regrowths.filter((r) => this.tick >= r.tick)) {
+            const grown = this.spawnEnemy(getEnemy(due.id), "normal", { x: due.x, y: due.y });
+            if (grown) {
+                grown.regrown = true;
+            }
+        }
+        this.regrowths = this.regrowths.filter((r) => this.tick < r.tick);
     }
 
     // Her boulders' rocks: gone in time, and solid meanwhile, the party pushed out of them
@@ -14743,7 +14769,7 @@ export class Sim {
                 this.spawnBoss(
                     getEnemy(other.boss),
                     "boss",
-                    room.bossHp,
+                    other.hp ?? room.bossHp,
                     other.at,
                     undefined,
                     true,
@@ -19737,28 +19763,55 @@ export class Sim {
                 this.startBossAttack(enemy, attacks.find((a) => a.name === retreat.then)!);
                 return true;
             }
-            if ((state.retreatAttacks ?? 0) < retreat.every || state.chain || state.follow) {
+            // Down to its share, so many times at most, or every so many attacks
+            const below = retreat.below;
+            const due = below
+                ? enemy.hp <= enemy.maxHp * below.share && (state.retreats ?? 0) < below.times
+                : (state.retreatAttacks ?? 0) >= retreat.every;
+            if (!due || state.chain || state.follow) {
+                return false;
+            }
+            // Beside what it goes to, if that's up (the meat tree)
+            const to = retreat.to
+                ? this.enemies.find((e) => !e.dead && e.def.id === retreat.to)
+                : undefined;
+            if (retreat.to && !to) {
                 return false;
             }
             const walk = attacks.find((a) => a.name === retreat.walk)!;
             const spot = retreat.at.length > 1 ? this.rng.int(retreat.at.length) : 0;
-            state.retreat = { nextAttack: 0, spot };
+            let toX = retreat.at[spot]?.x ?? enemy.x;
+            let toY = retreat.at[spot]?.y ?? enemy.y;
+            if (to) {
+                const dx = enemy.x - to.x;
+                const dy = enemy.y - to.y;
+                const away = Math.max(0.001, fm.hypot(dx, dy));
+                const reach = to.radius + enemy.radius + 0.2;
+                toX = to.x + (dx / away) * reach;
+                toY = to.y + (dy / away) * reach;
+            }
+            state.retreat = { nextAttack: 0, spot, to: to?.uid };
             state.retreatAttacks = 0;
             state.retreats = (state.retreats ?? 0) + 1;
             this.emit({ type: "notice", message: retreat.message });
             this.startSurge(enemy, walk, {
                 fromX: enemy.x,
                 fromY: enemy.y,
-                toX: retreat.at[spot].x,
-                toY: retreat.at[spot].y,
+                toX,
+                toY,
                 halfWidth: walk.radius ?? enemy.radius,
             });
             return true;
         }
         const summon = retreat.summon;
-        if (at.until === undefined) {
+        // What it's gone to killed on its way or while it's there: no more of it
+        const gone = at.to !== undefined && !this.enemies.some((e) => e.uid === at.to && !e.dead);
+        if (at.until === undefined && !gone) {
             // There: it sets to work
             at.until = this.tick + secondsToTicks(retreat.seconds);
+            if (retreat.to) {
+                this.emit({ type: "enemyHealed", enemyId: enemy.def.id, healerId: retreat.to });
+            }
             enemy.vx = enemy.vy = 0;
             enemy.anim = "attack";
             enemy.attackSeq = retreat.seq;
@@ -19787,9 +19840,9 @@ export class Sim {
         const standing = at.summons?.filter((uid) =>
             this.enemies.some((e) => e.uid === uid && !e.dead),
         );
-        // Its crystals broken: it's done, unhealed
-        const broken = summon !== undefined && standing!.length === 0;
-        if (this.tick >= at.until || broken) {
+        // Its crystals broken, or what it went to: it's done, unhealed
+        const broken = (summon !== undefined && standing!.length === 0) || gone;
+        if (this.tick >= at.until! || broken) {
             state.retreat = undefined;
             if (summon) {
                 enemy.shieldEnd = this.tick;
@@ -21221,8 +21274,11 @@ export class Sim {
         dirX: number,
         dirY: number,
         length: number,
+        rocks = false,
     ): { x: number; y: number; stuck: boolean } {
         const pillars = this.map.features?.pillars;
+        // A rock it's already against doesn't stop it (line.rocks): only one it runs into
+        const against = rocks && this.inCoverRock(enemy.x, enemy.y, enemy.radius);
         let x = enemy.x;
         let y = enemy.y;
         for (let along = DASH_STEP; along <= length + 1e-9; along += DASH_STEP) {
@@ -21234,7 +21290,10 @@ export class Sim {
             // One of Ba-Ba's boulders' rocks: stopped short of it. Only her Rampage is stunned by one
             // (stepSurge), so hiding behind a rock from her lunges doesn't stun her every time.
             if (this.tombsCover.length > 0 && this.inCoverRock(nx, ny, enemy.radius)) {
-                return { x, y, stuck: false };
+                if (!against) {
+                    return { x, y, stuck: rocks };
+                }
+                continue;
             }
             const inTheWay = this.heroes.some(
                 (hero) =>
@@ -21256,7 +21315,7 @@ export class Sim {
         if (!dash) {
             return;
         }
-        const end = this.dashEnd(enemy, windup.dirX, windup.dirY, dash);
+        const end = this.dashEnd(enemy, windup.dirX, windup.dirY, dash, attack.line?.rocks);
         const length = fm.hypot(end.x - enemy.x, end.y - enemy.y);
         enemy.bossState!.dash = {
             attack,
@@ -21297,7 +21356,7 @@ export class Sim {
                 enemy.x + (dx / length) * enemy.radius,
                 enemy.y + (dy / length) * enemy.radius,
             );
-            this.dropGuard(enemy, guard.stun, true, "Pillar");
+            this.dropGuard(enemy, guard.stun, true, dash.attack.line?.rocks ? "Rubble" : "Pillar");
         }
     }
 
@@ -22578,6 +22637,18 @@ export class Sim {
                     (e) => e !== dead && !e.dead && e !== enemy && partner.ids.includes(e.def.id),
                 )
             ) {
+                continue;
+            }
+            // Up as another, out onto the nearest ground it fits (the big Muttadile from her pool)
+            if (partner.into) {
+                this.changeForm(enemy, partner.into, partner.seq);
+                const spot = findFreeSpot(this.grid, enemy.x, enemy.y, enemy.radius);
+                enemy.x = enemy.prevX = spot.x;
+                enemy.y = enemy.prevY = spot.y;
+                enemy.attackCooldown = Math.max(enemy.attackCooldown, TICKS_PER_SECOND * 2);
+                if (partner.message) {
+                    this.emit({ type: "notice", message: partner.message });
+                }
                 continue;
             }
             if (!state.enraged) {
@@ -26360,6 +26431,11 @@ export class Sim {
             }
             let spawned = 0;
             for (let i = 0; i < summon.count; i++) {
+                // At its own spot (the meat tree)
+                if (summon.at) {
+                    spawned += this.spawnEnemy(summoned, "normal", summon.at) ? 1 : 0;
+                    continue;
+                }
                 const distance = summon.distance ?? 2;
                 const attempts = all ? 8 : 3;
                 // Against a wall, where it says may be in it or past it: then nearer the boss,
@@ -27155,7 +27231,15 @@ export class Sim {
         }
         // Up in the air, out of reach but for a share (BossPhasesDef lift)
         const lifted = this.isLifted(enemy) ? this.liftShare(enemy) : 1;
-        const prayed = this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted;
+        // Only hurt up close, from whoever's hit it (EnemyDef.upClose: the Guardians)
+        const upClose = enemy.def.upClose;
+        const far =
+            upClose &&
+            fm.hypot(this.player.x - enemy.x, this.player.y - enemy.y) - enemy.radius >
+                upClose.reach
+                ? upClose.share
+                : 1;
+        const prayed = this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far;
         // Damage that ignores the damage bonus (mightScale 0: the nuke's share
         // of a boss's hitpoints, a ruby bolt's) ignores this one too
         const bossMight = enemy.boss && mightScale > 0 ? this.stats.bossMight : 0;
@@ -27413,6 +27497,15 @@ export class Sim {
             this.glyphs = this.glyphs.filter((glyph) => glyph.bossUid !== enemy.uid);
             this.endBossFight(enemy);
             this.enragePartners(enemy);
+        }
+        // Challenge Mode: it grows back, once (EnemyDef.regrows: the meat tree)
+        if (enemy.def.regrows !== undefined && this.hardBosses && !enemy.regrown) {
+            this.regrowths.push({
+                id: enemy.def.id,
+                x: enemy.x,
+                y: enemy.y,
+                tick: this.tick + secondsToTicks(enemy.def.regrows),
+            });
         }
         this.rule?.onKill(enemy.uid, enemy.x, enemy.y);
         this.gainSouls(enemy);

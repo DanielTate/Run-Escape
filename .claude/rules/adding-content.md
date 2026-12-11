@@ -449,7 +449,15 @@ cleared once they're all down; an entry with `hard` is only in hard mode (Challe
 shaman). Their attacks of a `spaced` group with `shared` take turns across all of them (the
 shamans' jumps, one mystic faded at a time), and an attack with `fades` is out of reach and drawn
 dark for its windup (the mystics' Fade, a teleport). A summon's `bursts.name` counts its burst by
-name, as a boss attack's, for Combat Achievements.
+name, as a boss attack's, for Combat Achievements. An entry's `hp` is its own hitpoints rather
+than the room's.
+
+A boss can eat from something (`BossDef.retreat` with `below` and `to`: the Muttadiles at their
+meat tree, below half, three times, only while it stands, each stay an `enemyHealed`), come up as
+another once its partner's dead (`enrage.partner.into`: the big Muttadile out of her pool), or call
+a summon up at a spot of its own (`summonsAt` `at`). `EnemyDef.upClose` keeps a boss to blows from
+close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, and a lunge with
+`line.rocks` is stunned by a rock `leavesCover` left in its way, as by a pillar.
 
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in
 `docs/design/tombs-of-amascut.md`) is on the Raids tab, behind its quest, Beneath Cursed Sands

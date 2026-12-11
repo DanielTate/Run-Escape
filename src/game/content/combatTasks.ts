@@ -1056,6 +1056,38 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
             without: [{ attacks: ["Jump", "Acid spit", "Claws", "Spawn explosion"] }],
         },
     },
+    {
+        // Every rock stepped out from under as its shadow falls, either guardian's (their slashes
+        // and charges aside)
+        id: "dancing_with_statues",
+        name: "Dancing with Statues",
+        description: "Kill a Guardian without being hit by a rockfall.",
+        tier: "elite",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["cox_guardian", "cox_guardian_2"],
+            without: [{ attacks: ["Rockfall"] }],
+        },
+    },
+    {
+        // The tree cut down before either gets to it below half, or they're kept from it (and
+        // on Challenge Mode, cut down again as it grows back)
+        id: "mutta_diet",
+        name: "Mutta-diet",
+        description: "Kill the Muttadiles without either eating from the meat tree.",
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["cox_muttadile", "cox_muttadile_big"],
+            all: true,
+            without: ["heals"],
+            healers: ["cox_meat_tree"],
+        },
+    },
 
     // Beneath Cursed Sands
     {

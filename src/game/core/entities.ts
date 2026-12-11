@@ -279,7 +279,14 @@ export type BossState = {
     // back, or there until `until`, which of its spots, what it called up there), the attacks
     // it's still enraged for after one, and how many it's been on
     retreatAttacks?: number;
-    retreat?: { until?: number; nextAttack: number; spot: number; summons?: number[] };
+    // (to: the uid of what it's gone to, BossDef.retreat to)
+    retreat?: {
+        until?: number;
+        nextAttack: number;
+        spot: number;
+        summons?: number[];
+        to?: number;
+    };
     retreatFury?: number;
     retreats?: number;
     // BossDef.lands: down until this tick, as what it was before it landed
@@ -794,6 +801,8 @@ export type Enemy = {
     risingEnd: number;
     // On its way off the map (BossDef.intro)
     leaving?: EnemyLeaving;
+    // Grown back once already (EnemyDef.regrows)
+    regrown?: boolean;
     // One of a boss's totems (BossPhasesDef): its hitpoints are the charge it
     // still needs, and it can't die
     totemOf?: Enemy;

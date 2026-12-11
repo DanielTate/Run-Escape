@@ -993,6 +993,10 @@ export class GameAssets {
             enemy.boss?.burrows?.riseSeq ?? -1,
             enemy.boss?.lands?.seq ?? -1,
             enemy.boss?.lands?.riseSeq ?? -1,
+            // Up as this from another's form (BossDef enrage.partner into: the big Muttadile)
+            ...ENEMIES.map((e) =>
+                e.boss?.enrage.partner?.into === enemy.id ? (e.boss.enrage.partner.seq ?? -1) : -1,
+            ),
             enemy.boss?.retreat?.seq ?? -1,
             // Its phases' own thresholds' and what an unleash plays as it lands
             ...(enemy.boss?.phases?.phases.flatMap((p) => [

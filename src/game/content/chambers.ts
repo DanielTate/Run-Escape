@@ -1150,6 +1150,395 @@ const COX_MYSTIC = mystic("cox_skeletal_mystic", 7604, {
 const COX_MYSTIC_2 = mystic("cox_skeletal_mystic_2", 7605);
 const COX_MYSTIC_3 = mystic("cox_skeletal_mystic_3", 7606);
 
+// ---- The Guardians ----
+
+// The two stone guardians (7569, 7570: their dormant pair, 7571 and 7572, never fight). Their
+// swing, the slam that brings the roof down, their charge, and their crumble (picked by their
+// reach and height: the cache doesn't name them)
+const GUARDIAN_SLASH = 7527;
+const GUARDIAN_SLAM = 7516;
+const GUARDIAN_CHARGE = 7528;
+const GUARDIAN_DEATH = 7533;
+// A rock landing (Vasa's)
+const GUARDIAN_ROCK_LANDS = 1358;
+
+const guardianRoom = COX_PLACES.rooms.find((room) => room.id === "guardians")!;
+// Either side of the cave's middle, where the way from the passage comes down into it
+const GUARDIAN_SPOTS = [guardianRoom.at(3279, 5268), guardianRoom.at(3283, 5273)];
+
+// Never spawned: what falls, and the rock it leaves (the room's boulder, loc 29740's model)
+const GUARDIAN_BOULDER: EnemyDef = {
+    id: "cox_guardian_boulder",
+    name: "Boulder",
+    npcId: 4502,
+    idleSeq: -1,
+    walkSeq: -1,
+    attackSeq: -1,
+    deathSeq: -1,
+    hp: 1,
+    damage: 0,
+    speed: 0,
+    radius: 1,
+    xp: 0,
+    sounds: { attack: -1, hit: -1, death: -1 },
+};
+
+const GUARDIAN_ATTACKS: BossAttackDef[] = [
+    {
+        name: "Slash",
+        kind: "swing",
+        seq: GUARDIAN_SLASH,
+        damage: 6,
+        windup: 1.1,
+        cooldown: 0,
+        range: 3,
+        radius: 2.6,
+        weight: 4,
+        opens: 1,
+    },
+    {
+        // A 3 by 3 of the roof on where you stood, under its shadow, leaving its rock: what to
+        // stand behind from a charge. The two take turns.
+        name: "Rockfall",
+        kind: "blast",
+        seq: GUARDIAN_SLAM,
+        damage: 6,
+        windup: 1.8,
+        cooldown: 2,
+        range: 30,
+        radius: 1.5,
+        weight: 3,
+        shadow: {},
+        falls: { look: GUARDIAN_BOULDER.id, height: 10, scale: 1 },
+        impactSpotAnim: GUARDIAN_ROCK_LANDS,
+        leavesCover: { seconds: 10, radius: 0.8, looks: [GUARDIAN_BOULDER.id] },
+        spaced: { group: "guardian rockfall", seconds: 2, shared: true },
+    },
+    {
+        // Borrowed from Justiciar Zachariah: a charge down a strip at you that a fallen rock in
+        // its way stops dead, stunned and open (line.rocks)
+        name: "Charge",
+        kind: "swing",
+        seq: GUARDIAN_CHARGE,
+        damage: 7,
+        windup: 1.4,
+        cooldown: 8,
+        range: 9,
+        weight: 2,
+        line: { width: 2.2, length: 9, dash: 8, rocks: true },
+        opens: 2,
+        message: "A guardian charges! Put a fallen rock between you and it to stop it dead.",
+    },
+];
+
+function guardian(id: string, npcId: number, rest: Partial<EnemyDef> = {}): EnemyDef {
+    return {
+        id,
+        name: "Guardian",
+        npcId,
+        idleSeq: 7526,
+        walkSeq: 7526,
+        attackSeq: GUARDIAN_SLASH,
+        deathSeq: GUARDIAN_DEATH,
+        hp: 3000,
+        damage: 0,
+        speed: 0,
+        radius: 1,
+        xp: 500,
+        sounds: { attack: 3317, hit: 3836, death: 3847 },
+        knockbackResist: 1,
+        stationary: true,
+        healthBar: true,
+        // OSRS's pickaxes, as a reach rule: from further off, a hit only chips the stone
+        upClose: { reach: 3, share: 0.3 },
+        ...rest,
+        boss: {
+            attackInterval: 2.2,
+            enrage: { at: 0, message: "" },
+            guard: { damage: 2, stun: 3, stunGrace: 6 },
+            attacks: GUARDIAN_ATTACKS,
+        },
+    };
+}
+
+const COX_GUARDIAN = guardian("cox_guardian", 7569, {
+    spawnMessage: "The guardians stir! Only blows up close crack their stone.",
+});
+const COX_GUARDIAN_2 = guardian("cox_guardian_2", 7570);
+
+// ---- The Muttadiles ----
+
+// Their bite and spit, eating at the tree, the big one's stomp, her rise from the pool and their
+// fall (picked by their reach and height: the cache doesn't name them)
+const MUTTADILE_BITE = 7420;
+const MUTTADILE_SPIT = 7421;
+const MUTTADILE_EAT = 7422;
+const MUTTADILE_STOMP = 7424;
+const MUTTADILE_RISE = 7423;
+const MUTTADILE_DEATH = 7426;
+// Water blast's bolt and splash, the big one's from under the water
+const WATER_BOLT = 136;
+const WATER_SPLASH = 137;
+
+const muttadileRoom = COX_PLACES.rooms.find((room) => room.id === "muttadiles")!;
+// The small one down the band of floor along the pool's south shore; the big one under the pool
+// north of it; the meat tree up the west corridor, a run from the fight
+const MUTTADILE_AT = muttadileRoom.at(3272, 5290);
+const MUTTADILE_POOL = muttadileRoom.at(3279, 5298);
+const MEAT_TREE_AT = muttadileRoom.at(3269, 5299);
+
+// What they eat from: kill it and neither heals. The NPC's model is an invisible box: the cache's
+// own tree (loc 30013) stands in. Challenge Mode: it grows back once.
+const MEAT_TREE: EnemyDef = {
+    id: "cox_meat_tree",
+    name: "Meat tree",
+    npcId: 7564,
+    locLook: { locId: 30013, scale: 1 },
+    idleSeq: -1,
+    walkSeq: -1,
+    attackSeq: -1,
+    deathSeq: -1,
+    hp: 300,
+    damage: 0,
+    speed: 0,
+    radius: 1,
+    xp: 60,
+    sounds: { attack: -1, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    stationary: true,
+    healthBar: true,
+    regrows: 20,
+};
+
+// Below half, to the tree to eat (three times at most), a fifth back each time
+function eats(walk: string, attack: string): NonNullable<BossDef["retreat"]> {
+    return {
+        every: 0,
+        below: { share: 0.5, times: 3 },
+        to: MEAT_TREE.id,
+        at: [],
+        walk,
+        seconds: 4,
+        seq: MUTTADILE_EAT,
+        heal: 0.05,
+        attack,
+        interval: 2,
+        message: "The Muttadile runs to the meat tree to eat! Cut it down!",
+    };
+}
+
+const MUTTADILE: EnemyDef = {
+    id: "cox_muttadile",
+    name: "Muttadile",
+    npcId: 7562,
+    idleSeq: 7417,
+    walkSeq: 7419,
+    attackSeq: MUTTADILE_BITE,
+    deathSeq: MUTTADILE_DEATH,
+    hp: 3000,
+    damage: 0,
+    speed: 1.8,
+    radius: 1.2,
+    xp: 600,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    healthBar: true,
+    spawnMessage: "A Muttadile snaps at you from the shore!",
+    boss: {
+        attackInterval: 2,
+        enrage: { at: 0, message: "" },
+        // The meat tree, as she wakes
+        summonsAt: [{ hp: 1, enemyId: MEAT_TREE.id, count: 1, at: MEAT_TREE_AT }],
+        retreat: eats("Scramble", "Snap"),
+        attacks: [
+            {
+                name: "Snap",
+                kind: "swing",
+                seq: MUTTADILE_BITE,
+                damage: 5,
+                windup: 0.9,
+                cooldown: 0,
+                range: 2.6,
+                radius: 2.3,
+                weight: 4,
+            },
+            {
+                // From further off she spits instead, as OSRS's does
+                name: "Spit",
+                kind: "projectile",
+                seq: MUTTADILE_SPIT,
+                spotAnim: 1291,
+                damage: 4,
+                windup: 0.8,
+                cooldown: 0,
+                range: 14,
+                minRange: 3,
+                weight: 3,
+                speed: 8,
+            },
+            {
+                // To the tree, over whoever's in her way (BossDef.retreat)
+                name: "Scramble",
+                kind: "surge",
+                damage: 3,
+                windup: 0,
+                cooldown: 0,
+                range: -1,
+                weight: 0,
+                speed: 6,
+                radius: 1.2,
+            },
+        ],
+    },
+};
+
+// Borrowed from Zebak: the big one fights from the pool while her baby's up, waves rolling out
+// of it with a way through and bolts of water, out of reach under it, and rises once it's dead
+const MUTTADILE_SUBMERGED: EnemyDef = {
+    id: "cox_muttadile_submerged",
+    name: "Muttadile",
+    // The big one sunk, all but her back
+    npcId: 7561,
+    idleSeq: 7425,
+    walkSeq: 7425,
+    attackSeq: 7425,
+    deathSeq: -1,
+    hp: 3000,
+    damage: 0,
+    speed: 0,
+    radius: 1.4,
+    xp: 0,
+    sounds: { attack: 3317, hit: -1, death: -1 },
+    knockbackResist: 1,
+    stationary: true,
+    unhittable: true,
+    boss: {
+        attackInterval: 3.2,
+        enrage: {
+            at: 0,
+            message: "",
+            partner: {
+                ids: [MUTTADILE.id],
+                into: "cox_muttadile_big",
+                seq: MUTTADILE_RISE,
+                message: "The big Muttadile rises from the pool!",
+            },
+        },
+        attacks: [
+            {
+                name: "Tidal wave",
+                kind: "pattern",
+                damage: 4,
+                windup: 1,
+                cooldown: 0,
+                range: 40,
+                weight: 3,
+                pattern: {
+                    shape: "wall",
+                    count: 9,
+                    spacing: 1.6,
+                    gap: 1,
+                    volleys: 1,
+                    interval: 1,
+                    speed: 3,
+                    range: 18,
+                    radius: 0.6,
+                    from: 2,
+                    look: "zebak_wave",
+                    knockback: 1,
+                    bright: 0.5,
+                },
+            },
+            {
+                name: "Water bolt",
+                kind: "projectile",
+                spotAnim: WATER_BOLT,
+                impactSpotAnim: WATER_SPLASH,
+                damage: 4,
+                windup: 0.8,
+                cooldown: 0,
+                range: 40,
+                weight: 2,
+                speed: 7,
+            },
+        ],
+    },
+};
+
+const MUTTADILE_BIG: EnemyDef = {
+    id: "cox_muttadile_big",
+    name: "Muttadile",
+    npcId: 7563,
+    idleSeq: 7417,
+    walkSeq: 7419,
+    attackSeq: MUTTADILE_BITE,
+    deathSeq: MUTTADILE_DEATH,
+    hp: 3000,
+    damage: 0,
+    speed: 1.6,
+    // Size 5, but the floor along the pool's three tiles across
+    radius: 1.4,
+    xp: 1200,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    healthBar: true,
+    boss: {
+        attackInterval: 1.9,
+        enrage: { at: 0, message: "" },
+        retreat: eats("Barge", "Chomp"),
+        attacks: [
+            {
+                name: "Chomp",
+                kind: "swing",
+                seq: MUTTADILE_BITE,
+                damage: 7,
+                windup: 1,
+                cooldown: 0,
+                range: 3,
+                radius: 2.6,
+                weight: 4,
+            },
+            {
+                // Up close, a stomp all round her
+                name: "Shockwave",
+                kind: "swing",
+                seq: MUTTADILE_STOMP,
+                damage: 8,
+                windup: 1.3,
+                cooldown: 4,
+                range: 2.5,
+                radius: 3.2,
+                weight: 3,
+                impact: { shake: 0.4 },
+            },
+            {
+                name: "Glob",
+                kind: "projectile",
+                seq: MUTTADILE_SPIT,
+                spotAnim: 1291,
+                damage: 5,
+                windup: 0.8,
+                cooldown: 0,
+                range: 14,
+                minRange: 3.5,
+                weight: 3,
+                speed: 8,
+            },
+            {
+                name: "Barge",
+                kind: "surge",
+                damage: 4,
+                windup: 0,
+                cooldown: 0,
+                range: -1,
+                weight: 0,
+                speed: 5,
+                radius: 1.4,
+            },
+        ],
+    },
+};
+
 // ---- The Great Olm ----
 
 // His head's attack, and his rise and his sink into the wall (skeleton 1661); his claws' idles
@@ -1534,6 +1923,13 @@ export const CHAMBERS_ENEMIES: EnemyDef[] = [
     COX_MYSTIC,
     COX_MYSTIC_2,
     COX_MYSTIC_3,
+    COX_GUARDIAN,
+    COX_GUARDIAN_2,
+    GUARDIAN_BOULDER,
+    MUTTADILE,
+    MUTTADILE_SUBMERGED,
+    MUTTADILE_BIG,
+    MEAT_TREE,
     GREAT_OLM,
     ...OLM_CLAWS,
 ];
@@ -1630,6 +2026,14 @@ const COX_ROOMS: RaidRoomDef[] = [
         par: 90,
         roll: { floor: 1, kind: "combat" },
     }),
+    room("guardians", "The Guardians", HALL_SECONDS, {
+        boss: COX_GUARDIAN.id,
+        bossHp: 6000,
+        bossAt: GUARDIAN_SPOTS[0],
+        others: [{ boss: COX_GUARDIAN_2.id, at: GUARDIAN_SPOTS[1] }],
+        par: 90,
+        roll: { floor: 2, kind: "combat" },
+    }),
     room("vasa", "Vasa Nistirio", HALL_SECONDS, {
         boss: "vasa_nistirio",
         bossHp: 20000,
@@ -1646,6 +2050,15 @@ const COX_ROOMS: RaidRoomDef[] = [
             { boss: COX_MYSTIC.id, at: MYSTIC_SPOTS[3], hard: true },
         ],
         par: 90,
+        roll: { floor: 2, kind: "combat" },
+    }),
+    room("muttadiles", "The Muttadiles", HALL_SECONDS, {
+        boss: MUTTADILE.id,
+        bossHp: 7000,
+        bossAt: MUTTADILE_AT,
+        // The big one under the pool, risen once the small one's dead
+        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 11000 }],
+        par: 120,
         roll: { floor: 2, kind: "combat" },
     }),
     {

@@ -700,3 +700,151 @@ describe("the Skeletal mystics", () => {
         expect(moved).toBeGreaterThan(0);
     });
 });
+
+// A boss's attack started there and then, by name
+function startAttack(sim: Sim, enemy: ReturnType<typeof boss>, name: string): void {
+    const attack = enemy.def.boss!.attacks.find((a) => a.name === name)!;
+    (
+        sim as unknown as { startBossAttack(e: typeof enemy, a: typeof attack): void }
+    ).startBossAttack(enemy, attack);
+}
+
+describe("the Guardians", () => {
+    const ids = ["cox_guardian", "cox_guardian_2"];
+    const map = severalMap("test_guardians", ids);
+    afterAll(() => {
+        MAP_BY_ID.delete(map.id);
+    });
+
+    it("are only hurt up close: from further off a hit only chips them", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const guardian = boss(sim, "cox_guardian");
+        guardian.hp = guardian.maxHp;
+        sim.player.x = guardian.x + guardian.radius + 1;
+        sim.player.y = guardian.y;
+        const near = sim.damageEnemy(guardian, 1000, 0, sim.player.x, sim.player.y);
+        sim.player.x = guardian.x + guardian.radius + 8;
+        const far = sim.damageEnemy(guardian, 1000, 0, guardian.x, guardian.y);
+        expect(far).toBeLessThan(near * 0.45);
+        expect(far).toBeGreaterThan(0);
+    });
+
+    it("are stunned charging into a fallen rock, but not by one they start against", () => {
+        for (const against of [false, true]) {
+            const sim = fight(map);
+            seconds(sim, 0.5);
+            const guardian = boss(sim, "cox_guardian");
+            for (const e of sim.enemies) {
+                if (e !== guardian && !e.dead) {
+                    e.x = 1010.5;
+                    e.y = 1010.5;
+                }
+            }
+            sim.player.x = guardian.x;
+            sim.player.y = guardian.y + 7;
+            const rockY = against ? guardian.y + guardian.radius + 0.5 : guardian.y + 4;
+            sim.tombsCover.push({
+                x: guardian.x,
+                y: rockY,
+                radius: 0.8,
+                endTick: sim.tick + 20 * TICKS_PER_SECOND,
+                look: "cox_guardian_boulder",
+            });
+            guardian.bossState!.windup = undefined;
+            startAttack(sim, guardian, "Charge");
+            let stunned = false;
+            for (let i = 0; i < 3 * TICKS_PER_SECOND; i++) {
+                sim.player.x = guardian.x;
+                sim.player.invulnerable = 1e6;
+                sim.step();
+                stunned ||= sim.isStunned(guardian);
+            }
+            expect(stunned).toBe(!against);
+        }
+    });
+});
+
+describe("the Muttadiles", () => {
+    // Her tree on the field, north-west of where she wakes
+    const small = getEnemy("cox_muttadile");
+    const treeAt = at(20, 40);
+    const testSmall: EnemyDef = {
+        ...small,
+        boss: {
+            ...small.boss!,
+            summonsAt: [{ ...small.boss!.summonsAt![0], at: treeAt }],
+        },
+    };
+    ENEMY_BY_ID.set(small.id, testSmall);
+    const map = severalMap("test_muttadiles", ["cox_muttadile", "cox_muttadile_submerged"]);
+    afterAll(() => {
+        ENEMY_BY_ID.set(small.id, small);
+        MAP_BY_ID.delete(map.id);
+    });
+
+    function healsIn(sim: Sim, count: number): string[] {
+        const heals: string[] = [];
+        for (let i = 0; i < count * TICKS_PER_SECOND && !sim.runOver; i++) {
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            for (const e of sim.takeEvents()) {
+                if (e.type === "enemyHealed") {
+                    heals.push(e.enemyId);
+                }
+            }
+        }
+        return heals;
+    }
+
+    it("run to the meat tree below half to eat, three times at most, and not once it's down", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const mutt = boss(sim, "cox_muttadile");
+        const tree = boss(sim, "cox_meat_tree");
+        expect(Math.hypot(tree.x - treeAt.x, tree.y - treeAt.y)).toBeLessThan(0.1);
+        let eaten = 0;
+        for (let round = 0; round < 5; round++) {
+            mutt.hp = mutt.maxHp * 0.3;
+            const heals = healsIn(sim, 10);
+            eaten += heals.length;
+            expect(heals.every((id) => id === "cox_muttadile")).toBe(true);
+        }
+        expect(eaten).toBe(3);
+
+        const again = fight(map);
+        seconds(again, 0.5);
+        const hungry = boss(again, "cox_muttadile");
+        again.damageEnemy(boss(again, "cox_meat_tree"), 1e9, 0, treeAt.x, treeAt.y);
+        hungry.hp = hungry.maxHp * 0.3;
+        expect(healsIn(again, 10)).toEqual([]);
+        expect(hungry.hp).toBeLessThan(hungry.maxHp * 0.31);
+    });
+
+    it("has the big one out of reach in the pool till the small one's dead, then up", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const big = boss(sim, "cox_muttadile_submerged");
+        expect(sim.damageEnemy(big, 1000, 0, big.x, big.y)).toBe(0);
+        const mutt = boss(sim, "cox_muttadile");
+        sim.damageEnemy(mutt, 1e9, 0, mutt.x, mutt.y);
+        seconds(sim, 1);
+        expect(big.def.id).toBe("cox_muttadile_big");
+        expect(big.dead).toBe(false);
+        expect(sim.damageEnemy(big, 1000, 0, big.x, big.y)).toBeGreaterThan(0);
+    });
+
+    it("has the tree grow back once on Challenge Mode", () => {
+        const sim = fight(map, true);
+        seconds(sim, 0.5);
+        const standing = () =>
+            sim.enemies.filter((e) => e.def.id === "cox_meat_tree" && !e.dead).length;
+        for (const after of [1, 0]) {
+            const tree = boss(sim, "cox_meat_tree");
+            sim.damageEnemy(tree, 1e9, 0, tree.x, tree.y);
+            expect(standing()).toBe(0);
+            seconds(sim, 22);
+            expect(standing()).toBe(after);
+        }
+    });
+});

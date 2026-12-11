@@ -179,6 +179,21 @@ Ours:
   throws waves and bolts from the pool, so the small one's fight is never quiet.
 - **CM**: the tree regrows once.
 
+Built as: the small one (7562) is the room's boss on the band of floor along the pool's south
+shore; the big one is an `others` entry with its own hitpoints (`hp`), in the pool as her sunk
+NPC (7561, its idle her back out of the water), `unhittable` and `stationary`, throwing Tidal
+wave (a `wall` pattern of Zebak's waves with a gap) and Water bolt (Water blast's, 136 and 137).
+Her `enrage.partner` has `into`: once the small one's dead she comes up as the big one (7563) on
+the nearest free floor, playing her rise (7423). The meat tree (7564's model is an invisible box:
+loc 30013 stands in, `locLook`) is called up at its spot up the west corridor as the small one
+wakes (`summonsAt` with `at`), a plain enemy so the room clears without it. Both eat with
+`BossDef.retreat`'s `below` (half, three times) and `to` (beside the tree, only while it's up,
+over a `surge`), each stay an `enemyHealed` from the tree; killed meanwhile, the stay's over.
+CM: `EnemyDef.regrows`, the tree back 20 seconds after it's cut down, once. The big one's
+Shockwave is a swing all round her up close. Mutta-diet is a `kill` of both, `all`, `without:
+["heals"]` with the tree as `healers`. Their bite, spit, eat, stomp and death seqs (7420, 7421,
+7422, 7424, 7426) are picked by reach and height, not seen.
+
 ### The Vanguards (floor 2)
 
 OSRS: three Vanguards (melee, ranged, magic) fought together. Keep their health level: if one
@@ -252,6 +267,17 @@ Ours: two guardians, rocks falling 3x3 on the player's spot. **Only hurt up clos
 pickaxe becomes a reach rule, so melee and short-range builds shine and others must close in.
 **Borrowed, from Justiciar Zachariah: the rockfall leaves cover** that a guardian's charge
 breaks on (`leavesCover`, stunned by a lunge into cover).
+
+Built as: two guardians (7569, 7570; the dormant 7571 and 7572 never fight) are the room's boss
+and its `others`, `stationary`, in the cave the passage comes down into. `EnemyDef.upClose`: a
+hit from a hero more than 3 tiles from a guardian's edge does 30% (the bot walks up to them).
+Rockfall is a `blast` under a `shadow` with a boulder (NPC 4502, loc 29740's model) falling into
+it, `spaced` and `shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds,
+solid (off the Tombs, `stepTombsCover` runs from the main step). Charge is a lunge with
+`line.rocks`: a rock in its way stops it dead and stuns it (`guard`, `stunGrace`), one it's
+already against doesn't. Dancing with Statues is a `kill` of either without a Rockfall. Their
+slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
+seen.
 
 ### The Great Olm (the end)
 

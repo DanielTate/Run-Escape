@@ -877,6 +877,26 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     if (crystal) {
         return crystal;
     }
+    // Up to a boss only hurt up close (EnemyDef.upClose: the Guardians), the nearest of them, as
+    // from further off the weapons only chip it
+    let close: Enemy | undefined;
+    for (const e of sim.enemies) {
+        if (
+            e.boss &&
+            !e.dead &&
+            e.def.upClose &&
+            (!close ||
+                Math.hypot(e.x - player.x, e.y - player.y) <
+                    Math.hypot(close.x - player.x, close.y - player.y))
+        ) {
+            close = e;
+        }
+    }
+    if (close && Math.hypot(close.x - player.x, close.y - player.y) - close.radius > 2.2) {
+        const to = wayTo(sim, close.x, close.y);
+        const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+        return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+    }
     // Up to a shielded boss while what shields it is down, as that's the time to break it
     // (Vespula landed: her portal's open, BossDef.pact), out of its partner's strafe first
     const pact = boss && !boss.dead && boss.def.boss?.provokes ? boss.def.boss.pact : undefined;

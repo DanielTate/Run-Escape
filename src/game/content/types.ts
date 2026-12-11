@@ -181,6 +181,12 @@ export type EnemyDef = {
     // Drawn by its fight, not as its NPC (the Great Olm's head and claws, which are locs in the wall:
     // the NPC's only what's hit)
     unseen?: boolean;
+    // Only hurt up close: a hit from a hero further than reach tiles from its edge does share of
+    // its damage (the Guardians: OSRS's pickaxes, as a reach rule)
+    upClose?: { reach: number; share: number };
+    // Challenge Mode: once killed, it grows back where it stood this many seconds later, once
+    // (the Muttadiles' meat tree)
+    regrows?: number;
     // Drawn as this loc's model instead of its NPC's, or this spot animation's, scaled (Vasa's
     // Glowing crystal: the NPC's model is an invisible hitbox, and OSRS shows the crystal as
     // scenery; Vespula's portal, whose model draws nothing here)
@@ -1329,10 +1335,11 @@ export type BossAttackDef = {
     // the way it faced as it began, rather than round it (a lunge)
     // dash: the boss goes that far along it as it lands, stopping short at anything in its
     // way, and stunned if that's one of the map's pillars (BossDef.guard); a rock left by
-    // leavesCover only stops it short (a surge's stopped and stunned by such a rock)
+    // leavesCover only stops it short (a surge's stopped and stunned by such a rock), unless
+    // rocks: then it's stunned by one as by a pillar (the Guardians' charge into their rockfall)
     // track: for this many seconds of its windup the strip turns after the nearest player (no
     // quicker than LINE_TRACK_TURN), then it's locked: a step taken too soon is followed
-    line?: { width: number; length: number; dash?: number; track?: number };
+    line?: { width: number; length: number; dash?: number; track?: number; rocks?: boolean };
     // A miss (no one's hit) leaves its guard down for this many seconds (BossDef.guard): a swing
     // or blast, a wave or boomerang that reached no one, a surge that crossed without hitting
     // anyone, a ground mark that landed on no one
@@ -2229,7 +2236,8 @@ export type BossDef = {
     // partner: when a boss with one of these ids dies, it's enraged at once (if it's up), with
     // shout and message, its interval times tempo rather than the usual enraged one (the Scarab
     // Mages: kill one and the other's furious); last: only once every one of them's dead (the
-    // last Vanguard standing)
+    // last Vanguard standing). into: it comes up as this enemy instead of enraging, on the
+    // nearest free ground, playing seq (the big Muttadile out of her pool once her baby's dead)
     enrage: {
         message: string;
         shout?: string;
@@ -2240,6 +2248,8 @@ export type BossDef = {
             message?: string;
             tempo?: number;
             last?: boolean;
+            into?: string;
+            seq?: number;
         };
     };
     // Calls in enemies around itself as its hitpoints drop to each fraction
@@ -2255,6 +2265,8 @@ export type BossDef = {
         shout?: string;
         // Pulls the party into the realm first, on a map of two worlds (RealmRuleDef)
         realm?: boolean;
+        // At this spot (world tiles) rather than round the boss (the Muttadiles' meat tree)
+        at?: { x: number; y: number };
     }[];
     // While any of these enemies is up, it takes this share of what hits it (K'ril's bodyguards)
     pact?: { enemyIds: string[]; taken: number };
@@ -2416,6 +2428,13 @@ export type BossDef = {
         // An attack (by name) it opens the fight with, and uses as it leaves after a whole stay
         // (Vasa's teleport)
         then?: string;
+        // It goes once its hitpoints are down to share of them rather than every `every`
+        // attacks, at most times times (the Muttadiles, below half)
+        below?: { share: number; times: number };
+        // It goes to this enemy (by id) rather than to at, standing beside it, and only while
+        // one's up: killed, there's no going, and a stay's over unhealed from then. Each stay's
+        // heal is an enemyHealed from it (the Muttadiles' meat tree)
+        to?: string;
     };
     // Further than this from the player, it blinks back to about keep tiles
     // from them (a fight across a big arena stays on the screen). With jump,
@@ -4941,8 +4960,9 @@ export type RaidRoomDef = {
     boss?: string;
     bossHp?: number;
     // More bosses at once with it, each with bossHp and at its spot (the Vanguards): the room's
-    // cleared once they're all down. hard: only in hard mode (Challenge Mode's third shaman)
-    others?: { boss: string; at: { x: number; y: number }; hard?: boolean }[];
+    // cleared once they're all down. hard: only in hard mode (Challenge Mode's third shaman);
+    // hp: its own hitpoints rather than bossHp (the big Muttadile)
+    others?: { boss: string; at: { x: number; y: number }; hard?: boolean; hp?: number }[];
     // Seconds its boss can take for all of a room's speed points (getRoomPoints): what its fight's
     // tuned to take a strong player
     par: number;
