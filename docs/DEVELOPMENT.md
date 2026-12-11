@@ -3221,7 +3221,9 @@ the frames' memory is given back.
 ### Changing the balance bot
 
 The bot's steering is `scripts/game/botSteer.ts` (`botMove` for the waves, `fightMove` for a
-boss with phases), shared by `simulate-run.ts` and the dev menu's Auto play. A change to how it
+boss with phases, and the Chambers of Xeric's bosses, which have none, in `coxFightMove` and
+`coxBlastDodge`: only on that map, so no other map's sims move), shared by `simulate-run.ts` and
+the dev menu's Auto play. A change to how it
 plays moves every sim's numbers, so it has to be better where it changes anything, not only on
 average. `scripts/dev/compare-bots.ts` checks that: it plays the bot at another commit and this
 checkout's on the same seeds, and marks each number `+` (clearly better), `!` (clearly worse: by

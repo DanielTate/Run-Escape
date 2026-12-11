@@ -1326,8 +1326,21 @@ function coxFightMove(sim: Sim): { x: number; y: number } | undefined {
     // a boss that can't come to it, to 2.5 tiles, as the Theatre's Maiden wants)
     const olm = sim.olm;
     if (olm) {
-        const hands = olm.hands.filter((hand) => !hand.dead);
         const head = sim.enemies.find((e) => e.uid === olm.uid && !e.dead);
+        const sides = head?.def.boss?.olm?.sides;
+        // Sunk into the wall: the chamber's middle, out of his way back up on the other side
+        if (olm.sinkUntil !== undefined && sides) {
+            const x = (sides[0].head.x + sides[1].head.x) / 2;
+            const y = (sides[0].head.y + sides[1].head.y) / 2;
+            const to = Math.hypot(x - player.x, y - player.y);
+            return to < 1
+                ? { x: 0, y: 0 }
+                : slide(sim, { x: (x - player.x) / to, y: (y - player.y) / to }, SLIDE_LOOK);
+        }
+        // Not a clenched claw, which nothing hurts
+        const alive = olm.hands.filter((hand) => !hand.dead);
+        const open = alive.filter((hand) => hand.shieldEnd <= sim.tick);
+        const hands = open.length > 0 ? open : alive;
         let target: Enemy | undefined;
         let near = Infinity;
         for (const e of hands.length > 0 ? hands : head ? [head] : []) {
