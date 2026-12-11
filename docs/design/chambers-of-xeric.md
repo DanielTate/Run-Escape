@@ -73,11 +73,11 @@ many, so a good clear's chance is about the Theatre's). Challenge Mode adds a ro
 
 Rewards are unlocks, so the chest never gives one already found (`Sim.hasTrophy`).
 
-**What the chest unlocks (agreed with Steven, 2026-12-11).** Most of OSRS's CoX uniques are in the game
-already by other routes (the Twisted bow and Elder maul from the start, Kodai and Dinh's from
-Kourend, the Dragon hunter crossbow from the Fremennik map, Dragon claws from the Bloat, Rigour
-and Augury as passives, the Ancestral set and Twisted buckler as casket gear), and saves already
-hold them, so they stay where they are. Built as (`trophies.ts`, weights in brackets):
+**What the chest unlocks (agreed with Steven, 2026-12-11).** Most of OSRS's CoX uniques are in the
+game already by other routes (the Twisted bow and Elder maul from the start, Kodai and Dinh's from
+Kourend, the Dragon hunter crossbow from the Fremennik map, Dragon claws from the Bloat, Rigour and
+Augury as passives, the Ancestral set and Twisted buckler as casket gear), and saves already hold
+them, so they stay where they are. Built as (`trophies.ts`, weights in brackets):
 
 | Purple                       | Chest          | Unlocks                                                                |
 | ---------------------------- | -------------- | ---------------------------------------------------------------------- |
@@ -112,8 +112,8 @@ Xeric's capes and the Twisted ancestral look are Wardrobe pieces sold only once 
 (`getPieceUnlock` in `content/wardrobe.ts`, `isPieceForSale` in `save.ts`): the chest's find opens
 them to buy, at the store's price, and a piece bought before that stays bought (Steven's call,
 2026-12-11: nothing's taken from a save). With Challenge Mode held back the kit can't drop, so the
-Twisted look can't be bought meanwhile. Until then the Collection log and the cards leave Challenge Mode's three
-out (`isTrophyHeldBack`).
+Twisted look can't be bought meanwhile. Until then the Collection log and the cards leave Challenge
+Mode's three out (`isTrophyHeldBack`).
 
 ## 5. The bosses
 
@@ -265,12 +265,12 @@ several; the fun is many jumps at once. **CM**: three shamans.
 Built as: two shamans (7573, 7574, raid copies of Kourend's) are the room's boss and one of
 `RaidRoomDef.others`; Challenge Mode's third is an `others` entry with `hard`, under the first's id.
 Jump is a `leap` blast onto where you stood, Acid spit a `ground` pool that `lingers` (the Olm's
-acid, 1354, as the cache's own shaman splash couldn't be told apart), Claws up close, and Spawn calls
-two spawn (7575) with `bursts`: they run at you and go off by your feet (`arm`) or after six seconds,
-unless shot down first (`shootable`), so killing one beside you never blows up in your face. Their
-jumps are `spaced` with `shared`: no shaman begins one within 2.2 seconds of another's, so the
-landings come one after another, each its own to step out of. Shayzien Specialist is a `kill` of
-`all` of Normal's two without their four hits by name; the spawn's burst counts by its
+acid, 1354, as the cache's own shaman splash couldn't be told apart), Claws up close, and Spawn
+calls two spawn (7575) with `bursts`: they run at you and go off by your feet (`arm`) or after six
+seconds, unless shot down first (`shootable`), so killing one beside you never blows up in your
+face. Their jumps are `spaced` with `shared`: no shaman begins one within 2.2 seconds of another's,
+so the landings come one after another, each its own to step out of. Shayzien Specialist is a `kill`
+of `all` of Normal's two without their four hits by name; the spawn's burst counts by its
 `bursts.name` (Spawn explosion), summed as a boss attack is.
 
 ### Skeletal mystics (floor 3)
@@ -380,18 +380,18 @@ braziers to put them out (kill them). All four lit long enough melts the demon o
 
 Built as: the raid's first puzzle room, `RaidRoomDef.puzzle` (an `IceDemonPuzzleDef`). The room
 keeps its `boss` (7584), which comes only once the puzzle's solved (`Sim.stepRaidPuzzle`, from
-`stepRaid`'s boss stage), so the room clears as any other. The storm is Ghorrock's `ColdRule`,
-added as the room starts and taken away as he melts out (as an invader's pocket is), its
-braziers the room's own (29747, drawn lit as 29748: `look.litLocId`),
-started out and lit only by kindling (no relighting by standing). Kindling is cut standing by a
-sapling (22 of them, 6 carried) and fed in standing by a brazier, 6 seconds of burn each, 30 at
-most; the storm melts by how many are lit (25 seconds of all four). Icefiends (7586, a raid copy)
-come out of the mound and walk to the nearest lit brazier (`Enemy.goal`), putting it out if left
-there 4 seconds; scavengers and lizardmen come in round the party. Hard: icefiends two at a time.
-Till he's out, the cache's Ice storm (29876, 2 by 2 as he is) swirls where he'll rise
-(`IceDemonPuzzleDef.stormLocId`, drawn by `GameView.drawIceStorm`), gone as he breaks free. The demon throws a
-Snowball and an Ice burst, 3 by 3 at where you stood. Cryo No More is killing
-him without either landing. The bot's steps are `scripts/game/coxBot.ts`.
+`stepRaid`'s boss stage), so the room clears as any other. The storm is Ghorrock's `ColdRule`, added
+as the room starts and taken away as he melts out (as an invader's pocket is), its braziers the
+room's own (29747, drawn lit as 29748: `look.litLocId`), started out and lit only by kindling (no
+relighting by standing). Kindling is cut standing by a sapling (22 of them, 6 carried) and fed in
+standing by a brazier, 6 seconds of burn each, 30 at most; the storm melts by how many are lit (25
+seconds of all four). Icefiends (7586, a raid copy) come out of the mound and walk to the nearest
+lit brazier (`Enemy.goal`), putting it out if left there 4 seconds; scavengers and lizardmen come in
+round the party. Hard: icefiends two at a time. Till he's out, the cache's Ice storm (29876, 2 by 2
+as he is) swirls where he'll rise (`IceDemonPuzzleDef.stormLocId`, drawn by
+`GameView.drawIceStorm`), gone as he breaks free. The demon throws a Snowball and an Ice burst, 3 by
+3 at where you stood. Cryo No More is killing him without either landing. The bot's steps are
+`scripts/game/coxBot.ts`.
 
 ### The Tightrope
 
@@ -404,21 +404,22 @@ crossbow rows, `ArenaFeatures.bolts`). Kill them or time the crossing. Pick up t
 the far side, carry it back.
 
 Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `TightropePuzzleDef`), cleared once
-the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282 to 3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies, the
+the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282 to
+3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies, the
 chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751) is
 left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
 Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
 mages (raid copies of 7559 and 7560, never moving, with their own hitpoints rather than the run's
-clock's, enough that a crossing's weapons fire leaves them standing) stand on the chasm's two islands, either side of the rope, and fire together every 4.5
-seconds (3.6 on Challenge Mode), each down the three rope tiles nearest it (rune arrows, Fire
-Blast's burst), the tiles glowing for the 1.5 seconds before. A dead guard's stretch is safe, so
-it's kill them from the platforms (slow: they've a lot of hitpoints) or cross between volleys. A
-carrier who goes down drops the keystone back on its pedestal. The keystone at the barrier takes
-the guards still up, which isn't a kill: No Time for Death is no guard killed (a death is a
-`raidPuzzleMistake`, the `cleanPuzzle` goal). The bot waits by the rope till there's time to get
-past the guards' stretch before the next volley, and on the rope steers along it, nudged back to its
-middle (a tile-by-tile walk, its steps a moment late, swung either side of the rope's end and never
-got on).
+clock's, enough that a crossing's weapons fire leaves them standing) stand on the chasm's two
+islands, either side of the rope, and fire together every 4.5 seconds (3.6 on Challenge Mode), each
+down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tiles glowing for the
+1.5 seconds before. A dead guard's stretch is safe, so it's kill them from the platforms (slow:
+they've a lot of hitpoints) or cross between volleys. A carrier who goes down drops the keystone
+back on its pedestal. The keystone at the barrier takes the guards still up, which isn't a kill: No
+Time for Death is no guard killed (a death is a `raidPuzzleMistake`, the `cleanPuzzle` goal). The
+bot waits by the rope till there's time to get past the guards' stretch before the next volley, and
+on the rope steers along it, nudged back to its middle (a tile-by-tile walk, its steps a moment
+late, swung either side of the rope's end and never got on).
 
 ### Thieving
 
@@ -429,18 +430,18 @@ Ours: standing on a chest opens it: grubs, a poison cloud, or a swarm of bats. C
 scavenger's trough. **Poisoned chests have a tell** (a green drip) for the observant. Enough
 grubs and it falls asleep, and the way opens. It goes hungry and starts over a little if left.
 
-Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `ThievingPuzzleDef`), cleared once
-the scavenger's full (`Sim.stepThieving`). The template's 64 chests (29742) are left out of the
-cut and drawn by the puzzle, so they're stood on: shut, open with grubs still in (29744), or open
-and empty (29743). Most hold 1 to 3 grubs, and shut again 20 seconds after they're emptied, to be searched again (so the room never runs dry); three (picked as the room starts) a
-poison cloud (the Olm's acid, 1354, hurting whoever's in it for 6 seconds), each dripping the
-Spitting Scarab's green splash (2155) now and then for the observant, and one a swarm of psykk
-bats (7593, four a hero). A hero carries 10 at most, the rest left in the chest, and feeds them
-in standing by the trough (29746) to the corrupted scavenger (7602, never hurt, asleep as 7603
-once full): 30 grubs solo, 15 more for each other hero. Left unfed 25 seconds it loses a grub
-every 3. Scavengers and lizardmen come in meanwhile. No Combat Achievement (OSRS has none). The
-bot searches the nearest chest with grubs that doesn't drip, and feeds at 10 or at what's still
-wanted.
+Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `ThievingPuzzleDef`), cleared once the
+scavenger's full (`Sim.stepThieving`). The template's 64 chests (29742) are left out of the cut and
+drawn by the puzzle, so they're stood on: shut, open with grubs still in (29744), or open and empty
+(29743). Most hold 1 to 3 grubs, and shut again 20 seconds after they're emptied, to be searched
+again (so the room never runs dry); three (picked as the room starts) a poison cloud (the Olm's
+acid, 1354, hurting whoever's in it for 6 seconds), each dripping the Spitting Scarab's green splash
+(2155) now and then for the observant, and one a swarm of psykk bats (7593, four a hero). A hero
+carries 10 at most, the rest left in the chest, and feeds them in standing by the trough (29746) to
+the corrupted scavenger (7602, never hurt, asleep as 7603 once full): 30 grubs solo, 15 more for
+each other hero. Left unfed 25 seconds it loses a grub every 3. Scavengers and lizardmen come in
+meanwhile. No Combat Achievement (OSRS has none). The bot searches the nearest chest with grubs that
+doesn't drip, and feeds at 10 or at what's still wanted.
 
 ## 7. Challenge Mode
 
@@ -589,7 +590,7 @@ down). Raising the later bosses' hitpoints and hits went past that, chasing the 
 playtests find floors 2 and 3 too hard, that's the change to undo first.
 
 The finds, checked the same way (seeds 1-12): the Dark relic's level 8 start leaves a hero about 2
-levels on after the first hall and 1.5 after the others (wizard, 9 raids: 3 won, against 4
-without), so it's in line. Vasa Minirio's siphon is not: with it along the wizard won 10 raids in
-12 and the ranger all 12 (6 each without), as 1% of what a raid's bosses take is about 1900
-hitpoints back over a raid, 780 of them at the Olm, against a hero's 50 to 60. So it's halved, to 0.5%.
+levels on after the first hall and 1.5 after the others (wizard, 9 raids: 3 won, against 4 without),
+so it's in line. Vasa Minirio's siphon is not: with it along the wizard won 10 raids in 12 and the
+ranger all 12 (6 each without), as 1% of what a raid's bosses take is about 1900 hitpoints back over
+a raid, 780 of them at the Olm, against a hero's 50 to 60. So it's halved, to 0.5%.
