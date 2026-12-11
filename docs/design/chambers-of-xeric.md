@@ -72,7 +72,7 @@ ancestral colour kit, as OSRS's timed completions do.
 
 Rewards are unlocks, so the chest never gives one already found (`Sim.hasTrophy`).
 
-**Open question for Steven: what the chest unlocks.** Most of OSRS's CoX uniques are in the game
+**What the chest unlocks (agreed with Steven, 2026-12-11).** Most of OSRS's CoX uniques are in the game
 already by other routes (the Twisted bow and Elder maul from the start, Kodai and Dinh's from
 Kourend, the Dragon hunter crossbow from the Fremennik map, Dragon claws from the Bloat, Rigour
 and Augury as passives, the Ancestral set and Twisted buckler as casket gear), and saves already
@@ -84,7 +84,12 @@ hold them, so they stay where they are. The proposal:
 | Metamorphic dust (CM, timed)             | Olmlet's other looks: Puppadile, Tektiny, Vanguard, Vasa Minirio, Vespina |
 | Twisted ancestral colour kit (CM, timed) | The Twisted ancestral look in the Wardrobe                                |
 | Onyx (Tekton)                            | Collection log only                                                       |
-| Xerician capes                           | Wardrobe pieces for Challenge Mode clears                                 |
+| Xerician capes                           | Wardrobe pieces for clearing the raid                                     |
+| Dark relic                               | A head start in every raid: runs start with extra experience, raids only  |
+
+The Dark relic's head start is for the Theatre, the Tombs and the Chambers alone, so the campaign's
+balance is untouched. While Challenge Mode is held back (`MapDef.hardOff`), the dust and the kit
+are in Normal's chest.
 
 ## 5. The bosses
 
