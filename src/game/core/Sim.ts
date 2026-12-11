@@ -274,7 +274,14 @@ import {
     ZebakDef,
     emptyStats,
 } from "../content/types";
-import type { CharacterTraitDef, ColdRuleDef, IceDemonPuzzleDef } from "../content/types";
+import type {
+    CharacterTraitDef,
+    ColdRuleDef,
+    CrabColour,
+    CrabsPuzzleDef,
+    IceDemonPuzzleDef,
+    RaidPuzzleDef,
+} from "../content/types";
 import { isAvailable } from "../content/unlocks";
 import { RUN_LENGTH } from "../content/waves";
 import { getWeaponDamageMultiplier, weaponDamageProfileScale } from "../content/weaponBalance";
@@ -1513,6 +1520,7 @@ type CrondisDef = NonNullable<NonNullable<TombsPathDef["room"]>["crondis"]>;
 // seconds of every brazier lit), and each icefiend's brazier (by index) with the tick it got
 // there (-1 on its way). Done once the demon's out, and up once he's turned up.
 export type IceDemonRoom = {
+    kind: "ice_demon";
     def: IceDemonPuzzleDef;
     cold: ColdRule;
     kindling: number[];
@@ -1525,6 +1533,52 @@ export type IceDemonRoom = {
     nextCrowdTick: number;
     fiends: Map<number, { brazier: number; since: number }>;
 };
+
+// The Jewelled crabs' room while it's on (CrabsPuzzleDef, Sim.stepCrabs): each crystal's crab
+// (its uid and tile; its colour, the ticks its cycle's run, which stops while it's held, and till
+// when it's held) and whether the crystal's lit; the orb that's out (its tile, the way it's going,
+// how far it is to the next tile, the tiles it's come and its colour) and when the next one comes;
+// whether a crystal's been lit yet (a wasted orb counts from then: Playing with Lasers). Done once
+// all are lit, and up straight after (there's no boss).
+export type CrabsRoom = {
+    kind: "crabs";
+    def: CrabsPuzzleDef;
+    crabs: {
+        uid: number;
+        x: number;
+        y: number;
+        colour: CrabColour;
+        clock: number;
+        heldUntil: number;
+        lit: boolean;
+    }[];
+    orb?: CrabsOrb;
+    nextOrbTick: number;
+    nextCrowdTick: number;
+    anyLit: boolean;
+    done: boolean;
+    up: boolean;
+};
+export type CrabsOrb = {
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    part: number;
+    tiles: number;
+    colour: CrabColour;
+};
+// Where an orb goes from where it is (Sim.crabsPath): each tile with its colour there, the crab
+// it's to turn off first (by crystal, if any), and how it ends: a crystal lit or fizzled on (its
+// index), fizzled on a crab, or run out
+export type CrabsPath = {
+    tiles: { x: number; y: number; colour: CrabColour }[];
+    crab?: number;
+    end: "lit" | "fizzled" | "out";
+    crystal?: number;
+};
+// A crab's colours, in the order it cycles through them
+export const CRAB_COLOURS: CrabColour[] = ["white", "red", "green", "blue"];
 
 export type CrondisRoom = {
     palmUid: number;
@@ -2247,7 +2301,7 @@ export class Sim {
     // The rooms this raid skips, rolled as it starts (RaidDef.rolls), by index
     readonly raidSkipped: boolean[] = [];
     // The room's puzzle while it's on (RaidRoomDef.puzzle)
-    raidPuzzle: IceDemonRoom | undefined;
+    raidPuzzle: IceDemonRoom | CrabsRoom | undefined;
     // Deadly Prayers: until when each hero's open to a harder hit
     private readonly tombsOpenUntil = new Map<number, number>();
     // The Tombs' Nexus: the door each hero's at, if any (stepTombs), and the path the party's on,
@@ -9026,7 +9080,7 @@ export class Sim {
         if (this.raidStage === "waves") {
             // Its time's up, or the portal brought it on (and if the boss couldn't come yet, it
             // tries again next tick)
-            if (this.tick >= this.raidBossDueTick && !room.boss) {
+            if (this.tick >= this.raidBossDueTick && !room.boss && !room.puzzle) {
                 // Only waves: the room's cleared as its boss's would be (below)
                 this.raidStage = "boss";
                 this.raidStageTick = this.tick;
@@ -9042,8 +9096,9 @@ export class Sim {
                 this.stepRaidPuzzle(puzzle);
                 return;
             }
+            // (A room with no boss, the crabs', is cleared as soon as it's solved)
             if (puzzle && !puzzle.up) {
-                puzzle.up = this.spawnRaidBosses(room, last);
+                puzzle.up = !room.boss || this.spawnRaidBosses(room, last);
                 return;
             }
             if (!last && !this.enemies.some((enemy) => enemy.boss && !enemy.dead)) {
@@ -14789,10 +14844,26 @@ export class Sim {
         return boss !== undefined;
     }
 
-    // ---- A raid room's puzzle (RaidRoomDef.puzzle): the Ice demon's ----
+    // ---- A raid room's puzzle (RaidRoomDef.puzzle): the Ice demon's, the crabs' ----
+
+    private startRaidPuzzle(def: RaidPuzzleDef): void {
+        if (def.kind === "crabs") {
+            this.startCrabs(def);
+        } else {
+            this.startIceDemon(def);
+        }
+    }
+
+    private stepRaidPuzzle(puzzle: IceDemonRoom | CrabsRoom): void {
+        if (puzzle.kind === "crabs") {
+            this.stepCrabs(puzzle);
+        } else {
+            this.stepIceDemon(puzzle);
+        }
+    }
 
     // The storm comes down: its cold over the room, every brazier out
-    private startRaidPuzzle(def: IceDemonPuzzleDef): void {
+    private startIceDemon(def: IceDemonPuzzleDef): void {
         this.endPuzzleCold();
         const cold = createRunRule(
             def.cold,
@@ -14805,6 +14876,7 @@ export class Sim {
         }
         this.setRules([...this.rules, cold]);
         this.raidPuzzle = {
+            kind: "ice_demon",
             def,
             cold,
             kindling: this.heroes.map(() => 0),
@@ -14825,7 +14897,8 @@ export class Sim {
 
     // Its storm's cold gone (melted, or the party's moved on)
     private endPuzzleCold(): void {
-        const cold = this.raidPuzzle?.cold;
+        const puzzle = this.raidPuzzle;
+        const cold = puzzle?.kind === "ice_demon" ? puzzle.cold : undefined;
         if (cold && this.rules.includes(cold)) {
             this.setRules(this.rules.filter((rule) => rule !== cold));
         }
@@ -14833,7 +14906,7 @@ export class Sim {
 
     // Kindling cut and fed, the storm melting by what's lit, icefiends after the braziers and the
     // room's crowd coming in; every brazier lit long enough and the demon's out
-    private stepRaidPuzzle(puzzle: IceDemonRoom): void {
+    private stepIceDemon(puzzle: IceDemonRoom): void {
         const { def, cold } = puzzle;
         const tick = this.tick;
         const { kindling } = def;
@@ -14949,7 +15022,7 @@ export class Sim {
     }
 
     // The room's crowd, coming in round the party
-    private stepPuzzleCrowd(puzzle: IceDemonRoom): void {
+    private stepPuzzleCrowd(puzzle: IceDemonRoom | CrabsRoom): void {
         const crowd = puzzle.def.crowd;
         if (this.tick < puzzle.nextCrowdTick) {
             return;
@@ -14972,13 +15045,270 @@ export class Sim {
     // hundred)
     get iceDemonInfo(): { kindling: number; carry: number; melted: number } | undefined {
         const puzzle = this.raidPuzzle;
-        if (!puzzle || puzzle.done) {
+        if (puzzle?.kind !== "ice_demon" || puzzle.done) {
             return undefined;
         }
         return {
             kindling: puzzle.kindling[this.hero.index] ?? 0,
             carry: puzzle.def.kindling.carry,
             melted: Math.floor((100 * puzzle.melted) / puzzle.def.melt),
+        };
+    }
+
+    // ---- The Jewelled crabs (CrabsPuzzleDef) ----
+
+    // Each crystal's crab on one of its spots, somewhere in its colours' cycle, and the first orb
+    // on its way
+    private startCrabs(def: CrabsPuzzleDef): void {
+        const cycle = secondsToTicks(def.crabs.cycle);
+        const crabs = def.crystals.map((crystal) => {
+            const spot = crystal.spots[this.rng.int(crystal.spots.length)];
+            const clock = this.rng.int(cycle * CRAB_COLOURS.length);
+            const colour = CRAB_COLOURS[Math.floor(clock / cycle)];
+            this.useSpawnHero();
+            const crab = this.spawnEnemy(getEnemy(def.crabs.ids[colour]), "normal", spot);
+            if (crab) {
+                crab.noDrops = true;
+            }
+            return {
+                uid: crab?.uid ?? -1,
+                x: spot.x,
+                y: spot.y,
+                colour,
+                clock,
+                heldUntil: -1,
+                lit: false,
+            };
+        });
+        this.raidPuzzle = {
+            kind: "crabs",
+            def,
+            crabs,
+            nextOrbTick: this.tick + secondsToTicks(def.orb.every),
+            nextCrowdTick: this.tick + secondsToTicks(def.crowd.every),
+            anyLit: false,
+            done: false,
+            up: false,
+        };
+        this.emit({
+            type: "notice",
+            message: "Stand by a crab to hold its colour, and bounce the orbs into the crystals!",
+        });
+    }
+
+    // The crabs' colours, held by whoever stands by one; the orb on its way; the crowd coming in
+    private stepCrabs(puzzle: CrabsRoom): void {
+        const { def } = puzzle;
+        const tick = this.tick;
+        const cycle = secondsToTicks(def.crabs.cycle);
+        const hold = secondsToTicks(this.hard ? def.crabs.hardHold : def.crabs.hold);
+        for (const crab of puzzle.crabs) {
+            if (crab.lit) {
+                continue;
+            }
+            const held = this.heroes.some(
+                (hero) =>
+                    this.isUp(hero) &&
+                    fm.hypot(hero.player.x - crab.x, hero.player.y - crab.y) <= def.crabs.reach,
+            );
+            if (held) {
+                crab.heldUntil = tick + hold;
+            }
+            if (tick < crab.heldUntil) {
+                continue;
+            }
+            crab.clock++;
+            const colour = CRAB_COLOURS[Math.floor(crab.clock / cycle) % CRAB_COLOURS.length];
+            if (colour !== crab.colour) {
+                crab.colour = colour;
+                const enemy = this.enemies.find((e) => e.uid === crab.uid && !e.dead);
+                if (enemy) {
+                    enemy.def = getEnemy(def.crabs.ids[colour]);
+                }
+            }
+        }
+        this.stepCrabsOrb(puzzle);
+        this.stepPuzzleCrowd(puzzle);
+        if (puzzle.crabs.some((crab) => !crab.lit)) {
+            return;
+        }
+        puzzle.done = true;
+        puzzle.orb = undefined;
+        this.emit({ type: "notice", message: "Every crystal's lit: the way on is open!" });
+    }
+
+    // Out of the carving once the last one's gone, and on a tile at a time, turning as it meets
+    // things (crabsOrbTurn)
+    private stepCrabsOrb(puzzle: CrabsRoom): void {
+        const def = puzzle.def.orb;
+        let orb = puzzle.orb;
+        if (!orb) {
+            if (this.tick < puzzle.nextOrbTick) {
+                return;
+            }
+            orb = {
+                x: Math.floor(def.at.x),
+                y: Math.floor(def.at.y),
+                dx: def.dx,
+                dy: def.dy,
+                part: 0,
+                tiles: 0,
+                colour: "white",
+            };
+            puzzle.orb = orb;
+            if (this.endCrabsOrb(puzzle, this.crabsOrbTurn(puzzle, orb))) {
+                return;
+            }
+        }
+        orb.part += def.speed / TICKS_PER_SECOND;
+        while (orb.part >= 1) {
+            orb.part -= 1;
+            orb.x += orb.dx;
+            orb.y += orb.dy;
+            orb.tiles++;
+            const turn =
+                orb.tiles >= def.life ? { end: "out" as const } : this.crabsOrbTurn(puzzle, orb);
+            if (this.endCrabsOrb(puzzle, turn)) {
+                return;
+            }
+        }
+    }
+
+    // Whether the orb's done: lit a crystal, fizzled out (a waste, once a crystal's lit) or run
+    // out, the next one then on its way
+    private endCrabsOrb(
+        puzzle: CrabsRoom,
+        turn: { end?: CrabsPath["end"]; crystal?: number },
+    ): boolean {
+        if (!turn.end) {
+            return false;
+        }
+        puzzle.orb = undefined;
+        puzzle.nextOrbTick = this.tick + secondsToTicks(puzzle.def.orb.every);
+        if (turn.end === "lit" && turn.crystal !== undefined) {
+            const crab = puzzle.crabs[turn.crystal];
+            crab.lit = true;
+            puzzle.anyLit = true;
+            // Its crab scuttles off: the next orb goes on past
+            const enemy = this.enemies.find((e) => e.uid === crab.uid && !e.dead);
+            if (enemy) {
+                this.vanish(enemy);
+            }
+            this.emit({ type: "notice", message: "The crystal lights up!" });
+        } else if (turn.end === "fizzled") {
+            if (puzzle.anyLit) {
+                this.emit({ type: "raidPuzzleMistake", puzzle: "crabs" });
+            }
+            this.emit({ type: "notice", message: "The orb fizzles out: wrong colour!" });
+        }
+        return true;
+    }
+
+    // What an orb on its tile does before its next step: turned right off each crab (white, it
+    // takes the crab's colour; coloured, it fizzles on a crab of another) and wall in its way till
+    // the way's clear; or it meets a crystal still dark, lighting it if it's the colour it wants
+    // and fizzling if not. A lit crystal's a wall. Boxed in, it's out.
+    // (lit: a crystal taken as lit already, for the way the next orb goes)
+    private crabsOrbTurn(
+        puzzle: CrabsRoom,
+        orb: CrabsOrb,
+        lit = -1,
+    ): { end?: CrabsPath["end"]; crystal?: number; crab?: number } {
+        const { def } = puzzle;
+        const dark = (i: number) => !puzzle.crabs[i].lit && i !== lit;
+        let crabHit: number | undefined;
+        for (let turns = 0; turns < 4; turns++) {
+            const x = orb.x + orb.dx;
+            const y = orb.y + orb.dy;
+            const crystal = def.crystals.findIndex(
+                (c) => Math.floor(c.x) === x && Math.floor(c.y) === y,
+            );
+            if (crystal !== -1 && dark(crystal)) {
+                const end = def.crystals[crystal].wants === orb.colour ? "lit" : "fizzled";
+                return { end, crystal, crab: crabHit };
+            }
+            const crab = puzzle.crabs.findIndex(
+                (c, i) => dark(i) && Math.floor(c.x) === x && Math.floor(c.y) === y,
+            );
+            if (crab !== -1) {
+                const colour = puzzle.crabs[crab].colour;
+                if (orb.colour !== "white" && colour !== orb.colour) {
+                    return { end: "fizzled", crab };
+                }
+                orb.colour = colour;
+                crabHit ??= crab;
+            } else if (crystal === -1 && canStep(this.grid, orb.x, orb.y, orb.dx, orb.dy)) {
+                return { crab: crabHit };
+            }
+            // Right: (dx, dy) to (dy, -dx)
+            [orb.dx, orb.dy] = [orb.dy, -orb.dx];
+        }
+        return { end: "out" };
+    }
+
+    // Where the orb out goes from here (or the next, from the carving), as things stand: for the
+    // picture of its way ahead and the HUD
+    get crabsPath(): CrabsPath | undefined {
+        const puzzle = this.raidPuzzle;
+        if (puzzle?.kind !== "crabs" || puzzle.done) {
+            return undefined;
+        }
+        return this.traceCrabs(puzzle, puzzle.orb);
+    }
+
+    // The way of the next orb that has a crab to turn off: the one out, or once it's past its
+    // crab, the next from the carving, with the crystal this one's to light lit (for the bot,
+    // which goes on to that crab then)
+    get crabsNextPath(): CrabsPath | undefined {
+        const puzzle = this.raidPuzzle;
+        const path = this.crabsPath;
+        if (puzzle?.kind !== "crabs" || !path || path.crab !== undefined || !puzzle.orb) {
+            return path;
+        }
+        return this.traceCrabs(puzzle, undefined, path.end === "lit" ? path.crystal : -1);
+    }
+
+    private traceCrabs(puzzle: CrabsRoom, from: CrabsOrb | undefined, lit = -1): CrabsPath {
+        const def = puzzle.def.orb;
+        const orb: CrabsOrb = from
+            ? { ...from }
+            : {
+                  x: Math.floor(def.at.x),
+                  y: Math.floor(def.at.y),
+                  dx: def.dx,
+                  dy: def.dy,
+                  part: 0,
+                  tiles: 0,
+                  colour: "white",
+              };
+        const path: CrabsPath = { tiles: [], end: "out" };
+        for (;;) {
+            const turn = this.crabsOrbTurn(puzzle, orb, lit);
+            path.crab ??= turn.crab;
+            path.tiles.push({ x: orb.x + 0.5, y: orb.y + 0.5, colour: orb.colour });
+            if (turn.end || orb.tiles >= def.life) {
+                path.end = turn.end ?? "out";
+                path.crystal = turn.crystal;
+                return path;
+            }
+            orb.x += orb.dx;
+            orb.y += orb.dy;
+            orb.tiles++;
+        }
+    }
+
+    // The crabs' room for the HUD: the crystals lit, and the colour the crystal the orb's headed
+    // for wants
+    get crabsInfo(): { lit: number; total: number; wants?: CrabColour } | undefined {
+        const puzzle = this.raidPuzzle;
+        const path = this.crabsPath;
+        if (puzzle?.kind !== "crabs" || !path) {
+            return undefined;
+        }
+        return {
+            lit: puzzle.crabs.filter((crab) => crab.lit).length,
+            total: puzzle.crabs.length,
+            wants: path.crystal === undefined ? undefined : puzzle.def.crystals[path.crystal].wants,
         };
     }
 

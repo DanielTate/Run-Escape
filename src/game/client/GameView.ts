@@ -37,6 +37,7 @@ import {
     ZEBAK,
 } from "../content/tombs";
 import {
+    CrabColour,
     EnemyDef,
     HeroNpcLookDef,
     MapPropDef,
@@ -1126,6 +1127,7 @@ export class GameView {
         this.drawTombsPeels(actors, sim);
         this.drawSarcophagi(actors, sim);
         this.drawHet(actors, sim);
+        this.drawCrabs(actors, sim);
         this.drawAkkha(actors, sim);
         this.drawScabaras(actors, sim);
         this.drawKephri(actors, sim, alpha);
@@ -1879,6 +1881,51 @@ export class GameView {
                     yaw,
                 );
             }
+        }
+    }
+
+    // The Chambers' crabs room: its lit crystals (the cache's white crystal, a shade bigger than
+    // the dark one under it), a glow under each crab held, the orb, and its way ahead (Sim.crabsPath)
+    // as a string of little orbs in the colour it'll be there. The coloured Energy focuses are
+    // only a faint sparkle from above, so every orb's the white one's gem, tinted its colour.
+    private drawCrabs(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "crabs" || puzzle.done) {
+            return;
+        }
+        const { def } = puzzle;
+        const lit = this.assets.get(getRealmLocKey(def.litLocId));
+        puzzle.crabs.forEach((crab, i) => {
+            const crystal = def.crystals[i];
+            if (crab.lit && lit) {
+                const ground = this.ground(sim, crystal.x, crystal.y);
+                actors.draw(lit, lit.anims[0], 0, crystal.x, ground, crystal.y, 0, { scale: 1.03 });
+            } else if (!crab.lit && sim.tick < crab.heldUntil) {
+                this.drawGlowCircle(actors, sim, crab.x, crab.y, 1.4);
+            }
+        });
+        const focus = getEnemy(def.orb.look);
+        const gem = this.assets.get(getEnemyModelKey(focus, 0));
+        if (!gem) {
+            return;
+        }
+        const anim = gem.getAnim(focus.idleSeq);
+        const frame = anim.getFrame(sim.tick, true);
+        const orb = (x: number, y: number, colour: CrabColour, lift: number, scale: number) =>
+            actors.draw(gem, anim, frame, x, this.ground(sim, x, y) + lift, y, 0, {
+                scale,
+                unlit: 1,
+                ...(colour !== "white" && { tint: CRAB_TINTS[colour], flash: -0.8 }),
+            });
+        const path = sim.crabsPath;
+        // Every other tile: a string, not a bar
+        for (let i = 1; i < (path?.tiles.length ?? 0); i += 2) {
+            const tile = path!.tiles[i];
+            orb(tile.x, tile.y, tile.colour, 0.3, 0.6);
+        }
+        const out = puzzle.orb;
+        if (out) {
+            orb(out.x + 0.5 + out.dx * out.part, out.y + 0.5 + out.dy * out.part, out.colour, 0, 1);
         }
     }
 
@@ -5019,6 +5066,13 @@ function drawArrow(
 }
 // Drawn at full brightness on a lit map (ActorDrawOptions.unlit): warnings and effects
 const UNLIT: ActorDrawOptions = { unlit: 1 };
+// The crabs room's orbs, by colour (drawCrabs)
+const CRAB_TINTS: Record<CrabColour, number> = {
+    white: 0xffffff,
+    red: 0xff2a1a,
+    green: 0x2aff3a,
+    blue: 0x2a6aff,
+};
 // A lantern in hand (drawLantern): tiles out to the left, ahead, and up, and how big
 const LANTERN_SIDE = 0.38;
 // Avian Assaulter's size on Thanksgiving Harvest

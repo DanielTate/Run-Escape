@@ -1,9 +1,10 @@
 // The balance bot's Chambers of Xeric puzzle rooms (RaidRoomDef.puzzle), as a person who knows
 // them plays: the Ice demon's kindling from the saplings to the braziers, each icefiend headed for
-// one caught on its way. It only moves (weapons fire on their own); once the puzzle's done the
+// one caught on its way; the crabs' orb read ahead, and the crab it's to turn off held in the
+// colour its crystal wants. It only moves (weapons fire on their own); once the puzzle's done the
 // usual steering fights the boss. Nothing here touches the DOM or Node (the dev menu's Auto play
 // runs it too).
-import { type Sim, TICKS_PER_SECOND } from "../../src/game/core/Sim";
+import { type CrabsRoom, type Sim, TICKS_PER_SECOND } from "../../src/game/core/Sim";
 import { findFreeSpot } from "../../src/game/core/world/Collision";
 import { walkTo } from "./tombsBot";
 
@@ -19,13 +20,16 @@ const feeding = new WeakMap<Sim, Map<number, boolean>>();
 
 export function coxMove(sim: Sim): Point | undefined {
     const puzzle = sim.raidPuzzle;
-    const cold = sim.cold;
-    const info = sim.iceDemonInfo;
-    if (!puzzle || !cold || !info) {
+    const player = sim.player;
+    if (!puzzle || player.hp < player.maxHp * HURT) {
         return undefined;
     }
-    const player = sim.player;
-    if (player.hp < player.maxHp * HURT) {
+    if (puzzle.kind === "crabs") {
+        return crabsMove(sim, puzzle);
+    }
+    const cold = sim.cold;
+    const info = sim.iceDemonInfo;
+    if (!cold || !info) {
         return undefined;
     }
     const tick = sim.tick;
@@ -72,6 +76,27 @@ export function coxMove(sim: Sim): Point | undefined {
     return near(sim, sapling.x, sapling.y, 1.1);
 }
 
+// The crabs: by the crab the orb's to turn off first (or once it's past, the next orb's) once it
+// shows the colour that crystal wants (standing there holds it), and just out of its reach till
+// then, so it cycles on
+function crabsMove(sim: Sim, puzzle: CrabsRoom): Point | undefined {
+    const path = sim.crabsNextPath;
+    if (puzzle.done || path?.crab === undefined) {
+        return undefined;
+    }
+    const crab = puzzle.crabs[path.crab];
+    const reach = puzzle.def.crabs.reach;
+    if (crab.colour === puzzle.def.crystals[path.crab].wants) {
+        return near(sim, crab.x, crab.y, reach * 0.6);
+    }
+    const player = sim.player;
+    const away = Math.hypot(player.x - crab.x, player.y - crab.y);
+    if (away > reach + 0.4 && away < reach + 2) {
+        return { x: 0, y: 0 };
+    }
+    return toward(sim, crab.x, crab.y, reach + 1);
+}
+
 // To open ground beside x, y (a sapling's or a brazier's tile is solid), on the bot's side of it
 function near(sim: Sim, x: number, y: number, off: number): Point {
     const player = sim.player;
@@ -81,6 +106,15 @@ function near(sim: Sim, x: number, y: number, off: number): Point {
     if (length <= off + 0.3) {
         return { x: 0, y: 0 };
     }
+    return toward(sim, x, y, off);
+}
+
+// To open ground off tiles from x, y, on the bot's side of it
+function toward(sim: Sim, x: number, y: number, off: number): Point {
+    const player = sim.player;
+    const dx = player.x - x;
+    const dy = player.y - y;
+    const length = Math.hypot(dx, dy) || 1;
     const spot = findFreeSpot(
         sim.grid,
         x + (dx / length) * off,

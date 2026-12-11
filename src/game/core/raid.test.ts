@@ -619,7 +619,7 @@ describe("raids", () => {
         }
     });
 
-    it("lists its raids' rooms in order, each with a boss or only waves, the last a boss", () => {
+    it("lists its raids' rooms in order, each with a boss, a puzzle or only waves, the last a boss", () => {
         // The Theatre's rooms; the Tombs of Amascut's paths are its own (MapDef.tombs)
         for (const map of RAID_MAPS.filter((m) => m.raid)) {
             const rooms = map.raid!.rooms;
@@ -630,7 +630,7 @@ describe("raids", () => {
             expect(bossEvents.map((e) => e.enemyId)).toEqual(
                 rooms.flatMap((r) => (r.boss ? [r.boss] : [])),
             );
-            for (const r of rooms.filter((r) => !r.boss)) {
+            for (const r of rooms.filter((r) => !r.boss && !r.puzzle)) {
                 expect(r.waves.length).toBeGreaterThan(0);
             }
             expect(rooms.at(-1)!.boss).toBeDefined();

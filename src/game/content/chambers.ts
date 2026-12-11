@@ -7,6 +7,8 @@ import {
     BossAttackDef,
     BossDef,
     ColdRuleDef,
+    CrabColour,
+    CrabsPuzzleDef,
     EnemyDef,
     IceDemonPuzzleDef,
     MapDef,
@@ -157,6 +159,139 @@ const TEKTON: EnemyDef = {
             message: "Tekton returns to his anvil to repair his hammer!",
         },
         attacks: TEKTON_ATTACKS,
+    },
+};
+
+// ---- The Jewelled crabs ----
+
+// The room's carving on its west wall (the orbs come out heading east), its four crystals as the
+// template has them, and the colour of orb each wants (OSRS's: black white, cyan red, magenta
+// green, yellow blue). Each crystal's crab stands on one of two spots, picked as the room starts:
+// on the south row, where the orb comes back west along the wall, or the west wall's column it
+// climbs after; either turns the orb (always right) up or along to its crystal
+const crabsRoom = COX_PLACES.rooms.find((room) => room.id === "crabs")!;
+const CRAB_CRYSTALS: [x: number, y: number, wants: CrabColour, spots: [number, number][]][] = [
+    // Cyan
+    [
+        3287,
+        5359,
+        "red",
+        [
+            [3286, 5351],
+            [3278, 5360],
+        ],
+    ],
+    // Black
+    [
+        3283,
+        5356,
+        "white",
+        [
+            [3282, 5351],
+            [3278, 5357],
+        ],
+    ],
+    // Magenta
+    [
+        3282,
+        5362,
+        "green",
+        [
+            [3281, 5351],
+            [3278, 5363],
+        ],
+    ],
+    // Yellow
+    [
+        3279,
+        5366,
+        "blue",
+        [
+            [3278, 5351],
+            [3278, 5367],
+        ],
+    ],
+];
+
+// Never hurt (OSRS's can't be killed), nor hurting: each colour is its own NPC (7576 to 7579),
+// swapped as it changes (Sim.stepCrabs)
+const crab = (colour: CrabColour, npcId: number): EnemyDef => ({
+    id: "jewelled_crab_" + colour,
+    name: "Jewelled Crab",
+    npcId,
+    idleSeq: 1310,
+    walkSeq: 1311,
+    attackSeq: 1312,
+    deathSeq: -1,
+    hp: 1000,
+    damage: 0,
+    speed: 0,
+    radius: 0.45,
+    xp: 0,
+    knockbackResist: 1,
+    stationary: true,
+    unhittable: true,
+    solid: true,
+    sounds: { attack: -1, hit: -1, death: -1 },
+});
+const CRABS = [crab("white", 7576), crab("red", 7577), crab("green", 7578), crab("blue", 7579)];
+
+// Never spawned: what an orb's drawn as, tinted its colour (the white Energy focus: the coloured
+// ones, 7581 to 7583, are only a faint sparkle from above)
+const ENERGY_FOCUS: EnemyDef = {
+    id: "energy_focus",
+    name: "Energy focus",
+    npcId: 7580,
+    idleSeq: 502,
+    walkSeq: 502,
+    attackSeq: 502,
+    deathSeq: 502,
+    hp: 1,
+    damage: 0,
+    speed: 0,
+    radius: 0.3,
+    xp: 0,
+    sounds: { attack: -1, hit: -1, death: -1 },
+};
+
+// The room's puzzle (RaidRoomDef.puzzle): four orbs well sent, a minute or so, with the room's
+// crowd coming in
+const CRABS_PUZZLE: CrabsPuzzleDef = {
+    kind: "crabs",
+    orb: {
+        // Out of the carving's middle tile (29752, 3276,5352 to 3276,5354)
+        at: crabsRoom.at(3277, 5353),
+        dx: 1,
+        dy: 0,
+        every: 2,
+        speed: 4.5,
+        life: 60,
+        look: ENERGY_FOCUS.id,
+    },
+    crystals: CRAB_CRYSTALS.map(([x, y, wants, spots]) => ({
+        ...crabsRoom.at(x, y),
+        wants,
+        spots: spots.map(([sx, sy]) => crabsRoom.at(sx, sy)),
+    })),
+    // White crystal
+    litLocId: 29762,
+    crabs: {
+        ids: Object.fromEntries(CRABS.map((def) => [def.id.split("_").pop(), def.id])) as Record<
+            CrabColour,
+            string
+        >,
+        cycle: 1.5,
+        hold: 5,
+        hardHold: 3,
+        reach: 1.8,
+    },
+    crowd: {
+        enemies: [
+            { id: "scavenger_beast", weight: 3 },
+            { id: "lizardman", weight: 1 },
+        ],
+        every: 3,
+        most: 4,
     },
 };
 
@@ -1905,6 +2040,8 @@ const GREAT_OLM: EnemyDef = {
 export const CHAMBERS_ENEMIES: EnemyDef[] = [
     SCAVENGER_BEAST,
     TEKTON,
+    ...CRABS,
+    ENERGY_FOCUS,
     COX_ICEFIEND,
     ICE_DEMON,
     VANGUARD_MELEE,
@@ -1990,6 +2127,12 @@ const COX_ROOMS: RaidRoomDef[] = [
         events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    room("crabs", "The Jewelled crabs", HALL_SECONDS, {
+        // The crystals all lit, and nothing to kill after
+        par: 75,
+        puzzle: CRABS_PUZZLE,
+        roll: { floor: 0, kind: "puzzle" },
+    }),
     room("ice_demon", "The Ice demon", HALL_SECONDS, {
         boss: ICE_DEMON.id,
         bossHp: 12000,
@@ -2083,15 +2226,15 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     description:
         "**A raid under Mount Quidamortem.** Fight through each floor's scavengers, then its " +
         "rooms: bosses, and puzzles to solve under fire. The Great Olm waits at the bottom.\n\n" +
-        "**Normal** rolls which rooms each floor has. **Challenge Mode** (hard) has them all, " +
-        "tougher, with more of each boss's tricks.",
+        "**Each raid rolls** which of a floor's rooms it has, so no two play alike.",
     // Olmlet
     iconObjId: 20851,
     arena: getRecipeArena(CHAMBERS_OF_XERIC),
     spawn: COX_ROOMS[0].start,
     difficulty: { hp: 3.75, damage: 2.7 },
-    // Challenge Mode
+    // Challenge Mode, held back while Normal's played first (hardOff)
     hard: { hp: 1.5, damage: 1.3, bullets: 1.5 },
+    hardOff: true,
     ...allOf(COX_ROOMS),
     raid: { rooms: COX_ROOMS, minWaveSeconds: 0, rolls: { combat: 2, puzzle: 1 } },
     finalBossWarning: "The chambers fall silent...",

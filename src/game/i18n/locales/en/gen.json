@@ -442,6 +442,8 @@
   "combat.task.redemption_enthusiast.desc": "Kill the Abyssal portal without Vespula landing.",
   "combat.task.cryo_no_more.name": "Cryo No More",
   "combat.task.cryo_no_more.desc": "Kill the Ice demon without taking damage from him.",
+  "combat.task.playing_with_lasers.name": "Playing with Lasers",
+  "combat.task.playing_with_lasers.desc": "Clear the Jewelled crabs without wasting an orb after the first crystal's lit.",
   "combat.task.shayzien_specialist.name": "Shayzien Specialist",
   "combat.task.shayzien_specialist.desc": "Kill the Lizardman shamans without being hit by one or their spawn.",
   "combat.task.dancing_with_statues.name": "Dancing with Statues",

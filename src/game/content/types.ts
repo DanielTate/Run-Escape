@@ -3111,6 +3111,9 @@ export type CombatGoal =
     // The Tombs of Amascut: this path's puzzle room beaten without a mistake in it (Sim's
     // tombsMistake: a pillar or vent left, a spill, a wrong step, a beam or orb)
     | { kind: "perfectRoom"; path: string }
+    // A raid room's puzzle of this kind solved without a mistake once it's under way (Sim's
+    // raidPuzzleMistake: the Chambers' crabs, an orb wasted once a crystal's lit)
+    | { kind: "cleanPuzzle"; puzzle: string }
     // In one run, each of these tasks' goals met, whether they were done before or not (none of
     // them another allOf); win: and the map beaten
     | { kind: "allOf"; taskIds: string[]; win?: boolean };
@@ -3442,6 +3445,9 @@ export type MapDef = {
     // A raid: the run's a series of rooms rather than one timeline (see RaidDef). waves and
     // events are then every room's, for what bakes and checks a map's enemies.
     raid?: RaidDef;
+    // Hard mode isn't offered on it yet, though its numbers and its bosses' hard attacks are there
+    // for sims (HARD=1): the Chambers of Xeric's Challenge Mode, played on normal first
+    hardOff?: boolean;
     // The Tombs of Amascut (docs/design/tombs-of-amascut.md): a Nexus
     // to start in, with a door to each path, and the invocations' raid level (invocations.ts) in
     // place of hard mode
@@ -4973,12 +4979,49 @@ export type RaidRoomDef = {
     // A room a raid off hard mode may skip (RaidDef.rolls): its floor, and what kind it's rolled as
     roll?: { floor: number; kind: RaidRollKind };
     // A puzzle to solve before its boss turns up (Sim.stepRaidPuzzle): the room's cleared once
-    // it's solved and its boss is dead
+    // it's solved and its boss is dead (or solved, in a room with no boss)
     puzzle?: RaidPuzzleDef;
 };
 
 // A raid room's puzzle (RaidRoomDef.puzzle), by its kind
-export type RaidPuzzleDef = IceDemonPuzzleDef;
+export type RaidPuzzleDef = IceDemonPuzzleDef | CrabsPuzzleDef;
+
+// A Jewelled crab's colour, and an orb's
+export type CrabColour = "white" | "red" | "green" | "blue";
+
+// The Chambers of Xeric's Jewelled crabs, a room with no boss. An orb comes out of the carving
+// (orb.at, heading orb.dx, orb.dy) orb.every seconds after the last one's gone, orb.speed tiles a
+// second, always turning right off a crab or a wall, for orb.life tiles at most. A white orb takes
+// the colour of a crab it meets; a coloured one fizzles on a crab of another colour. A crystal
+// (its tile, and the colour of orb it wants) is lit by an orb of that colour, and drawn as
+// litLocId; an orb of another colour fizzles on it. Each crystal has its crab, on one of its spots
+// picked as the room starts, cycling its colours every crabs.cycle seconds; standing within
+// crabs.reach of it holds its colour, and crabs.hold seconds after (hardHold on hard). Once its
+// crystal's lit the crab scuttles off, and once all are the room's done. The crabs' ids are by
+// colour, and orb.look is what an orb's drawn as (never spawned); the crowd comes in meanwhile,
+// as the Ice demon's
+export type CrabsPuzzleDef = {
+    kind: "crabs";
+    orb: {
+        at: { x: number; y: number };
+        dx: number;
+        dy: number;
+        every: number;
+        speed: number;
+        life: number;
+        look: string;
+    };
+    crystals: { x: number; y: number; wants: CrabColour; spots: { x: number; y: number }[] }[];
+    litLocId: number;
+    crabs: {
+        ids: Record<CrabColour, string>;
+        cycle: number;
+        hold: number;
+        hardHold: number;
+        reach: number;
+    };
+    crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
+};
 
 // The Chambers of Xeric's Ice demon: a storm's cold over the room while it's on (cold, a
 // ColdRuleDef whose braziers start out and are lit only by kindling). Standing within reach tiles

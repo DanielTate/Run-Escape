@@ -1511,6 +1511,9 @@ type SimEventBody =
     // left too long, Crondis water spilt, a wrong Scabaras step, or Het's beam or an orb landing.
     // Nothing in the game reads it: it's for Combat Achievements (perfectRoom).
     | { type: "tombsMistake"; path: string }
+    // A wasted orb in the Chambers' crabs room (RaidPuzzleDef crabs) once a crystal's lit: one
+    // that fizzled on a colour it didn't match. Only Combat Achievements read it (cleanPuzzle).
+    | { type: "raidPuzzleMistake"; puzzle: string }
     // A boss's big entrance has begun (the screen's going dark), and it's risen
     | { type: "bossIntro"; enemyId: string; sound: number }
     | { type: "bossRising"; enemyId: string; sound: number; x: number; y: number }

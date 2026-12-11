@@ -3,7 +3,7 @@ import { Rarity } from "../content/rarity";
 import type { RemixId } from "../content/remixes";
 import type { About } from "../content/statLore";
 import { StatPair, StatText } from "../content/stats";
-import { GearSlot, StatKey } from "../content/types";
+import { CrabColour, GearSlot, StatKey } from "../content/types";
 import { WeaponStatLine } from "../content/weaponStats";
 import { ChestAction } from "../core/Loot";
 import { RunResult, ScabarasPuzzleState } from "../core/Sim";
@@ -320,6 +320,8 @@ export type HudNumbers = {
     tombsCrondis?: { water: number; growth: number; goal: number };
     // The Chambers' Ice demon room: your kindling, and how much of the storm's gone (of 100)
     iceDemon?: { kindling: number; carry: number; melted: number };
+    // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
+    crabs?: { lit: number; total: number; wants?: CrabColour };
     // Seconds till Zebak roars, while he's about to
     tombsRoar?: number;
     // Dev server only: god mode's on (GameClient.toggleDevGod)

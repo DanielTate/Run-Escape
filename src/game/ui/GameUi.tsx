@@ -4074,6 +4074,7 @@ const Hud = memo(function Hud({
                             <TombsHetInfo client={client} />
                             <TombsCrondisInfo client={client} />
                             <IceDemonInfo client={client} />
+                            <CrabsInfo client={client} />
                             <TombsRoarInfo client={client} />
                         </>
                     )}
@@ -4389,6 +4390,22 @@ function IceDemonInfo({ client }: { client: GameClient }): JSX.Element | null {
         return null;
     }
     return <div className="ui-round">{t("ui.raid.ice_demon", info)}</div>;
+}
+
+// The Chambers' crabs room: the crystals lit, and the colour of orb the one it's headed for wants
+function CrabsInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.crabs);
+    if (!info) {
+        return null;
+    }
+    const { lit, total, wants } = info;
+    return (
+        <div className="ui-round">
+            {wants
+                ? t("ui.raid.crabs_wants", { lit, total, colour: t(`ui.raid.crab.${wants}`) })
+                : t("ui.raid.crabs", { lit, total })}
+        </div>
+    );
 }
 
 // The Het room: the mirrors you're holding, and the caster's charge till its beam goes

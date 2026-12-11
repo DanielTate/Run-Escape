@@ -1169,8 +1169,16 @@ export class GameAssets {
             // a map's or a raid room's puzzle's (the Ice demon's storm)
             const colds = [
                 map.rule?.kind === "cold" ? map.rule : undefined,
-                ...(map.raid?.rooms.map((room) => room.puzzle?.cold) ?? []),
+                ...(map.raid?.rooms.map((room) =>
+                    room.puzzle?.kind === "ice_demon" ? room.puzzle.cold : undefined,
+                ) ?? []),
             ];
+            // The crabs' lit crystal (CrabsPuzzleDef.litLocId)
+            for (const room of map.raid?.rooms ?? []) {
+                if (room.puzzle?.kind === "crabs") {
+                    realmLocs.add(room.puzzle.litLocId);
+                }
+            }
             for (const rule of colds) {
                 if (!rule) {
                     continue;

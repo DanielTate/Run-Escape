@@ -1041,6 +1041,18 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         },
     },
     {
+        // Each orb after the first crystal's sent in its colour: the crab it's to turn off held in
+        // the colour its crystal wants as it gets there (the first's free, to see how it works)
+        id: "playing_with_lasers",
+        name: "Playing with Lasers",
+        description:
+            "Clear the Jewelled crabs without wasting an orb after the first crystal's lit.",
+        tier: "master",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "cleanPuzzle", puzzle: "crabs" },
+    },
+    {
         // Every jump and pool stepped out of, and their spawn shot down before they go off. Its
         // two are Normal's: Challenge Mode's third is the first's again (RaidRoomDef.others)
         id: "shayzien_specialist",

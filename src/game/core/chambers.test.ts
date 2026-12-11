@@ -1,10 +1,20 @@
 import { afterAll, describe, expect, it } from "vitest";
 
+import { coxMove } from "../../../scripts/game/coxBot";
 import { getCharacter } from "../content/characters";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
 import { MAP_BY_ID, getMap } from "../content/maps";
-import { EnemyDef, IceDemonPuzzleDef, MapDef, RaidRoomDef, emptyStats } from "../content/types";
-import { Sim, TICKS_PER_SECOND } from "./Sim";
+import {
+    CrabColour,
+    CrabsPuzzleDef,
+    EnemyDef,
+    IceDemonPuzzleDef,
+    MapDef,
+    RaidRoomDef,
+    emptyStats,
+} from "../content/types";
+import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND } from "./Sim";
+import { createSave, isHardUnlocked } from "./save";
 import { makeGrid } from "./world/testGrid";
 
 // The Chambers of Xeric's bosses, each on an open field with its room's rules moved onto it
@@ -468,7 +478,9 @@ describe("the Vanguards", () => {
 describe("the Ice demon's room", () => {
     // The room's puzzle moved onto the field: braziers round (42, 32), a sapling at (10, 30), the
     // icefiends out of (42, 44), and no crowd
-    const puzzle = getMap("chambers_of_xeric").raid!.rooms.find((r) => r.puzzle)!.puzzle!;
+    const puzzle = getMap("chambers_of_xeric").raid!.rooms.find(
+        (r) => r.puzzle?.kind === "ice_demon",
+    )!.puzzle as IceDemonPuzzleDef;
     const corner = (x: number, y: number) => ({ x: 1000 + x, y: 1000 + y });
     const TEST_PUZZLE: IceDemonPuzzleDef = {
         ...puzzle,
@@ -556,7 +568,7 @@ describe("the Ice demon's room", () => {
         const cold = sim.cold!;
         const brazier = cold.braziers[3];
         brazier.litUntil = sim.tick + 60 * TICKS_PER_SECOND;
-        sim.raidPuzzle!.nextFiendTick = sim.tick;
+        (sim.raidPuzzle as IceDemonRoom).nextFiendTick = sim.tick;
         // Off by the saplings, out of its way
         standAt(sim, 1020.5, 1040.5, 1);
         const fiend = sim.enemies.find((e) => e.def.id === TEST_PUZZLE.icefiends.enemyId)!;
@@ -572,11 +584,165 @@ describe("the Ice demon's room", () => {
             const sim = fight(ICE_MAP, hard);
             seconds(sim, 0.5);
             sim.cold!.braziers[0].litUntil = sim.tick + 60 * TICKS_PER_SECOND;
-            sim.raidPuzzle!.nextFiendTick = sim.tick;
+            (sim.raidPuzzle as IceDemonRoom).nextFiendTick = sim.tick;
             standAt(sim, 1020.5, 1040.5, 0.1);
             const fiends = sim.enemies.filter((e) => e.def.id === TEST_PUZZLE.icefiends.enemyId);
             expect(fiends).toHaveLength(hard ? 2 : 1);
         }
+    });
+});
+
+describe("the Jewelled crabs' room", () => {
+    // The room's puzzle moved onto the field: the orb out of (10, 30) heading east, and each
+    // crystal's crab on its row, turning it south down to the crystal (at (19, 20), then (29, 24)
+    // once the first's crab's gone). No crowd.
+    const puzzle = getMap("chambers_of_xeric").raid!.rooms.find((r) => r.puzzle?.kind === "crabs")!
+        .puzzle as CrabsPuzzleDef;
+    const TEST_PUZZLE: CrabsPuzzleDef = {
+        ...puzzle,
+        orb: { ...puzzle.orb, at: at(10, 30) },
+        crystals: [
+            { ...at(19, 20), wants: "red", spots: [at(20, 30)] },
+            { ...at(29, 24), wants: "white", spots: [at(30, 30)] },
+        ],
+        crowd: { ...puzzle.crowd, every: 1e4 },
+    };
+    const room = (rest: Partial<RaidRoomDef>): RaidRoomDef => ({
+        name: "room",
+        par: 60,
+        start: at(30, 40),
+        arrive: at(30, 40),
+        bossAt: at(30, 50),
+        chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+        at: 0,
+        waves: [],
+        events: [],
+        ...rest,
+    });
+    const CRABS_MAP: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_crabs",
+        events: [],
+        raid: {
+            rooms: [room({ puzzle: TEST_PUZZLE }), room({ boss: "giant_rat", bossHp: 100 })],
+            minWaveSeconds: 0,
+        },
+    };
+    MAP_BY_ID.set(CRABS_MAP.id, CRABS_MAP);
+    afterAll(() => {
+        MAP_BY_ID.delete(CRABS_MAP.id);
+    });
+
+    const crabsOf = (sim: Sim) => sim.raidPuzzle as CrabsRoom;
+    // A crab kept this colour, as one held is
+    function keep(sim: Sim, i: number, colour: CrabColour): void {
+        const crab = crabsOf(sim).crabs[i];
+        crab.colour = colour;
+        crab.heldUntil = sim.tick + 1e6;
+    }
+    // Till the orb's done with, its mistakes
+    function nextOrb(sim: Sim): string[] {
+        const mistakes: string[] = [];
+        let out = false;
+        for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) {
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            for (const e of sim.takeEvents()) {
+                if (e.type === "raidPuzzleMistake") {
+                    mistakes.push(e.puzzle);
+                }
+            }
+            const orb = crabsOf(sim).orb;
+            if (orb) {
+                out = true;
+            } else if (out) {
+                break;
+            }
+        }
+        return mistakes;
+    }
+
+    it("bounces the orb right off a crab, in its colour, into a crystal, and is done with all lit", () => {
+        const sim = fight(CRABS_MAP);
+        seconds(sim, 0.2);
+        expect(sim.raidStage).toBe("boss");
+        const crabs = crabsOf(sim);
+        expect(sim.enemies.filter((e) => e.def.id.startsWith("jewelled_crab"))).toHaveLength(2);
+        keep(sim, 0, "red");
+        const path = sim.crabsPath!;
+        expect(path.crab).toBe(0);
+        expect(path.end).toBe("lit");
+        expect(path.crystal).toBe(0);
+        expect(path.tiles.at(-1)).toMatchObject({ x: 1019.5, y: 1021.5, colour: "red" });
+        nextOrb(sim);
+        expect(crabs.crabs[0].lit).toBe(true);
+        // Its crab's gone, so the next goes on past to the other
+        expect(sim.enemies.some((e) => e.uid === crabs.crabs[0].uid && !e.dead)).toBe(false);
+        keep(sim, 1, "white");
+        expect(sim.crabsPath).toMatchObject({ crab: 1, end: "lit", crystal: 1 });
+        nextOrb(sim);
+        expect(crabs.done).toBe(true);
+        seconds(sim, 0.2);
+        expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("wastes an orb of the wrong colour, a mistake once a crystal's lit", () => {
+        const sim = fight(CRABS_MAP);
+        seconds(sim, 0.2);
+        keep(sim, 0, "green");
+        expect(sim.crabsPath).toMatchObject({ end: "fizzled", crystal: 0 });
+        // The first's free
+        expect(nextOrb(sim)).toEqual([]);
+        expect(crabsOf(sim).crabs[0].lit).toBe(false);
+        keep(sim, 0, "red");
+        expect(nextOrb(sim)).toEqual([]);
+        keep(sim, 1, "blue");
+        expect(nextOrb(sim)).toEqual(["crabs"]);
+        expect(crabsOf(sim).crabs[1].lit).toBe(false);
+    });
+
+    it("holds a crab's colour while it's stood by, and a while after (less in Challenge Mode)", () => {
+        for (const hard of [false, true]) {
+            const sim = fight(CRABS_MAP, hard);
+            seconds(sim, 0.2);
+            const crab = crabsOf(sim).crabs[0];
+            const colour = crab.colour;
+            for (let i = 0; i < 10 * TICKS_PER_SECOND; i++) {
+                sim.player.x = crab.x;
+                sim.player.y = crab.y + 1;
+                sim.player.invulnerable = 1e6;
+                sim.step();
+            }
+            expect(crab.colour).toBe(colour);
+            // Off out of its reach: held a while longer, then on round its colours
+            sim.player.x = crab.x;
+            sim.player.y = crab.y + 6;
+            const hold = hard ? TEST_PUZZLE.crabs.hardHold : TEST_PUZZLE.crabs.hold;
+            seconds(sim, hold - 0.3);
+            expect(crab.colour).toBe(colour);
+            seconds(sim, 0.3 + TEST_PUZZLE.crabs.cycle + 0.1);
+            expect(crab.colour).not.toBe(colour);
+            const enemy = sim.enemies.find((e) => e.uid === crab.uid)!;
+            expect(enemy.def.id).toBe(TEST_PUZZLE.crabs.ids[crab.colour]);
+        }
+    });
+
+    it("is solved by the bot holding each crab in the colour its crystal wants", () => {
+        const sim = fight(CRABS_MAP);
+        sim.player.x = 1030.5;
+        const mistakes: string[] = [];
+        for (let i = 0; i < 120 * TICKS_PER_SECOND && !crabsOf(sim)?.done; i++) {
+            sim.player.invulnerable = 1e6;
+            const move = coxMove(sim) ?? { x: 0, y: 0 };
+            sim.step(move.x, move.y);
+            for (const e of sim.takeEvents()) {
+                if (e.type === "raidPuzzleMistake") {
+                    mistakes.push(e.puzzle);
+                }
+            }
+        }
+        expect(crabsOf(sim).done).toBe(true);
+        expect(mistakes).toEqual([]);
     });
 });
 
@@ -846,5 +1012,15 @@ describe("the Muttadiles", () => {
             seconds(sim, 22);
             expect(standing()).toBe(after);
         }
+    });
+});
+
+describe("the raid's modes", () => {
+    it("holds Challenge Mode back for now, however often it's beaten", () => {
+        const save = createSave();
+        save.mapVictories.chambers_of_xeric = 3;
+        expect(isHardUnlocked(save, "chambers_of_xeric")).toBe(false);
+        save.mapVictories.theatre_of_blood = 1;
+        expect(isHardUnlocked(save, "theatre_of_blood")).toBe(true);
     });
 });

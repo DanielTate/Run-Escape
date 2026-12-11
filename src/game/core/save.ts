@@ -1783,8 +1783,10 @@ export function isEndlessUnlocked(save: SaveData, mapId: string): boolean {
 // Hard mode opens the same way: once the map's been beaten, and from the start
 // on the fun maps, which can't be
 export function isHardUnlocked(save: SaveData, mapId: string): boolean {
-    // The Tombs of Amascut's invocations take hard mode's place
-    if (MAP_BY_ID.get(mapId)?.tombs) {
+    // The Tombs of Amascut's invocations take hard mode's place, and a map can hold its back
+    // (MapDef.hardOff)
+    const map = MAP_BY_ID.get(mapId);
+    if (map?.tombs || map?.hardOff) {
         return false;
     }
     return isFunMap(mapId) || (save.mapVictories[mapId] ?? 0) > 0;

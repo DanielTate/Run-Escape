@@ -446,6 +446,19 @@ export class CombatTracker {
                 }
                 return watch.reason === undefined && room.doneTick !== undefined;
             }
+            case "cleanPuzzle": {
+                // Its room's own while it's there; the room's played once a run
+                const puzzle = sim.raidPuzzle;
+                if (puzzle?.kind !== goal.puzzle) {
+                    return false;
+                }
+                if (
+                    events.some((e) => e.type === "raidPuzzleMistake" && e.puzzle === goal.puzzle)
+                ) {
+                    watch.reason = { kind: "puzzleMistake" };
+                }
+                return watch.reason === undefined && puzzle.done;
+            }
             case "allOf": {
                 const parts = watch.parts!;
                 for (const part of parts) {
