@@ -276,6 +276,8 @@ const VASA_CRYSTAL: EnemyDef = {
     id: "vasa_crystal",
     name: "Glowing crystal",
     npcId: 7568,
+    // The NPC's an invisible hitbox: the crystal's the cache's own, a 2 by 2 drawn over its pad
+    locLook: { locId: 29757, scale: 1.8 },
     idleSeq: -1,
     walkSeq: -1,
     attackSeq: -1,

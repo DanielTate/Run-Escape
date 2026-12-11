@@ -3186,6 +3186,23 @@ export class GameView {
         if (def.unseen) {
             return;
         }
+        if (def.locLook) {
+            const model = this.assets.get("loc:" + def.locLook.locId);
+            if (model && !enemy.dead) {
+                const anim = model.anims[0];
+                actors.draw(
+                    model,
+                    anim,
+                    anim.getFrame(sim.tick, true),
+                    enemy.x,
+                    this.ground(sim, enemy.x, enemy.y),
+                    enemy.y,
+                    0,
+                    { scale: def.locLook.scale ?? 1 },
+                );
+            }
+            return;
+        }
         const tick = sim.tick;
         // As a sheep (or whatever else it's been turned into) while it's polymorphed, dying as one
         // if it's killed as one, and as itself until the animal's model is in

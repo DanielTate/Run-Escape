@@ -1174,6 +1174,10 @@ export class GameAssets {
         for (const locId of realmLocs) {
             requests.push({ kind: "loc", key: getRealmLocKey(locId), locId, animated: true });
         }
+        // Enemies drawn as a loc (EnemyDef.locLook)
+        for (const locId of new Set(ENEMIES.flatMap((e) => (e.locLook ? [e.locLook.locId] : [])))) {
+            requests.push({ kind: "loc", key: "loc:" + locId, locId, animated: true });
+        }
         // The Great Olm's head and claws in their frames, and the frames empty (GameView.drawOlm)
         for (const locId of Object.values(OLM_WALL).flatMap((part) => [part.up, part.empty])) {
             requests.push({ kind: "loc", key: "loc:" + locId, locId, animated: true });
