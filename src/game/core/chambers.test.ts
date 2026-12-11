@@ -478,7 +478,6 @@ describe("the Ice demon's room", () => {
                 ...puzzle.cold.braziers,
                 at: [corner(40, 30), corner(40, 34), corner(44, 30), corner(44, 34)],
             },
-            area: { ...puzzle.cold.area!, x: 1030, y: 1030, radius: 40 },
         },
         saplings: [at(10, 30)],
         icefiends: { ...puzzle.icefiends, at: at(42, 44), every: 1e4 },
@@ -566,5 +565,17 @@ describe("the Ice demon's room", () => {
         expect(cold.isLit(brazier, sim.tick)).toBe(false);
         // With none lit, it comes for the party
         expect(fiend.goal).toBeUndefined();
+    });
+
+    it("sends icefiends two at a time in Challenge Mode", () => {
+        for (const hard of [false, true]) {
+            const sim = fight(ICE_MAP, hard);
+            seconds(sim, 0.5);
+            sim.cold!.braziers[0].litUntil = sim.tick + 60 * TICKS_PER_SECOND;
+            sim.raidPuzzle!.nextFiendTick = sim.tick;
+            standAt(sim, 1020.5, 1040.5, 0.1);
+            const fiends = sim.enemies.filter((e) => e.def.id === TEST_PUZZLE.icefiends.enemyId);
+            expect(fiends).toHaveLength(hard ? 2 : 1);
+        }
     });
 });

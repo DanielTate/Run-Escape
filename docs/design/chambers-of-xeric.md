@@ -288,7 +288,7 @@ Built as: the raid's first puzzle room, `RaidRoomDef.puzzle` (an `IceDemonPuzzle
 keeps its `boss` (7584), which comes only once the puzzle's solved (`Sim.stepRaidPuzzle`, from
 `stepRaid`'s boss stage), so the room clears as any other. The storm is Ghorrock's `ColdRule`,
 added as the room starts and taken away as he melts out (as an invader's pocket is), its
-`area` the room, its braziers the room's own (29747, drawn lit as 29748: `look.litLocId`),
+braziers the room's own (29747, drawn lit as 29748: `look.litLocId`),
 started out and lit only by kindling (no relighting by standing). Kindling is cut standing by a
 sapling (22 of them, 6 carried) and fed in standing by a brazier, 6 seconds of burn each, 30 at
 most; the storm melts by how many are lit (25 seconds of all four). Icefiends (7586, a raid copy)

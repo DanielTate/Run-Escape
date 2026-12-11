@@ -14871,7 +14871,8 @@ export class Sim {
         const def = puzzle.def.icefiends;
         const tick = this.tick;
         const fiends = this.enemies.filter((e) => !e.dead && e.def.id === def.enemyId);
-        const most = def.most + this.heroes.length - 1;
+        // Two at a time on hard, and twice as many up
+        const most = (def.most + this.heroes.length - 1) * (this.hard ? 2 : 1);
         if (tick >= puzzle.nextFiendTick && anyLit) {
             puzzle.nextFiendTick = tick + secondsToTicks(def.every);
             for (let i = 0; i < (this.hard ? 2 : 1) && fiends.length + i < most; i++) {

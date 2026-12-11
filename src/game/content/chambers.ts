@@ -197,8 +197,9 @@ const ICE_SAPLINGS = [
 ];
 const ICE_MOUND = iceRoom.at(3344, 5363);
 
-// The storm: Ghorrock's cold over his room alone (area), its braziers the room's own, lit only by
-// kindling (no relighting by standing by one), drawn lit as the cache's lit brazier
+// The storm: Ghorrock's cold, only while his room's on (Sim.startRaidPuzzle), its braziers the
+// room's own, lit only by kindling (no relighting by standing by one), drawn lit as the cache's
+// lit brazier
 const ICE_STORM: ColdRuleDef = {
     ...GHORROCK_COLD,
     braziers: {
@@ -216,12 +217,6 @@ const ICE_STORM: ColdRuleDef = {
     vents: { ...GHORROCK_COLD.vents, at: [] },
     ice: { ...GHORROCK_COLD.ice, pools: [] },
     look: { ...GHORROCK_COLD.look, brazierLocId: 29747, litLocId: 29748 },
-    area: {
-        x: (iceRoom.chamber.minX + iceRoom.chamber.maxX) / 2,
-        y: (iceRoom.chamber.minY + iceRoom.chamber.maxY) / 2,
-        radius: 21,
-        thaw: GHORROCK_COLD.braziers.warm,
-    },
 };
 
 // Out of the storm, after the braziers: they don't fight much, but a hit chills
