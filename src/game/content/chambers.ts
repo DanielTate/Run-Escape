@@ -689,7 +689,7 @@ const VANGUARD_MELEE = vanguard(
         name: "Vanguard slam",
         kind: "swing",
         seq: 7441,
-        damage: 2,
+        damage: 3,
         windup: 1,
         cooldown: 0,
         range: 3.2,
@@ -709,7 +709,7 @@ const VANGUARD_RANGED = vanguard("vanguard_ranged", 7528, 7444, {
     // Under a shadow, not a red circle, which their room's red floor swallows
     shadow: {},
     impactSpotAnim: VANGUARD_ROCK_LANDS,
-    damage: 2,
+    damage: 3,
     windup: 1.6,
     cooldown: 0,
     range: 16,
@@ -727,7 +727,7 @@ const VANGUARD_MAGIC = vanguard("vanguard_magic", 7529, 7434, {
     // Under a shadow, not a red circle, which their room's red floor swallows
     shadow: {},
     impactSpotAnim: VANGUARD_LAVA_LANDS,
-    damage: 2,
+    damage: 3,
     windup: 1.6,
     cooldown: 0,
     range: 16,
@@ -1308,7 +1308,7 @@ const VASA_ATTACKS: BossAttackDef[] = [
         // Round him, where he's just dragged everyone
         name: "Falling rocks",
         kind: "swing",
-        damage: 8,
+        damage: 9,
         windup: 2,
         cooldown: 0,
         range: -1,
@@ -1446,7 +1446,7 @@ const MYSTIC_ATTACKS: BossAttackDef[] = [
         castSpotAnim: MYSTIC_BOLT_CAST,
         spotAnim: MYSTIC_BOLT,
         impactSpotAnim: MYSTIC_BOLT_HIT,
-        damage: 2,
+        damage: 3,
         windup: 0.8,
         cooldown: 0,
         range: 14,
@@ -1555,7 +1555,7 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         name: "Slash",
         kind: "swing",
         seq: GUARDIAN_SLASH,
-        damage: 4,
+        damage: 3,
         windup: 1.1,
         cooldown: 0,
         range: 3,
@@ -1736,7 +1736,7 @@ const MUTTADILE: EnemyDef = {
                 kind: "projectile",
                 seq: MUTTADILE_SPIT,
                 spotAnim: 1291,
-                damage: 4,
+                damage: 5,
                 windup: 0.8,
                 cooldown: 0,
                 range: 14,
@@ -1796,7 +1796,7 @@ const MUTTADILE_SUBMERGED: EnemyDef = {
             {
                 name: "Tidal wave",
                 kind: "pattern",
-                damage: 4,
+                damage: 5,
                 windup: 1,
                 cooldown: 0,
                 range: 40,
@@ -1924,7 +1924,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Crystal shards",
         kind: "pattern",
         seq: OLM_ATTACK,
-        damage: 5,
+        damage: 4,
         windup: 1,
         cooldown: 0,
         range: 60,
@@ -1945,7 +1945,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Magic orbs",
         kind: "pattern",
         seq: OLM_ATTACK,
-        damage: 6,
+        damage: 5,
         windup: 1.2,
         cooldown: 0,
         range: 60,
@@ -1969,7 +1969,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         power: "fire",
         seq: OLM_ATTACK,
         spotAnim: FLAME,
-        damage: 9,
+        damage: 7,
         windup: 1.4,
         cooldown: 6,
         range: 60,
@@ -1996,7 +1996,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         power: "fire",
         seq: OLM_ATTACK,
         spotAnim: 1352,
-        damage: 7,
+        damage: 5,
         windup: 1,
         cooldown: 4,
         range: 60,
@@ -2045,7 +2045,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         kind: "ground",
         power: "crystal",
         seq: OLM_ATTACK,
-        damage: 6,
+        damage: 4,
         windup: 1,
         cooldown: 6,
         range: 60,
@@ -2059,7 +2059,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         kind: "ground",
         power: "crystal",
         seq: OLM_ATTACK,
-        damage: 11,
+        damage: 8,
         windup: 2.4,
         cooldown: 7,
         range: 60,
@@ -2074,7 +2074,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
     {
         name: "Crystal burst",
         kind: "ground",
-        damage: 12,
+        damage: 9,
         windup: 2,
         cooldown: 0,
         range: -1,
@@ -2085,7 +2085,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
     {
         name: "Lightning",
         kind: "pattern",
-        damage: 8,
+        damage: 5,
         windup: 1.2,
         cooldown: 0,
         range: -1,
@@ -2110,7 +2110,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Teleport portals",
         kind: "projectile",
         spotAnim: 1320,
-        damage: 14,
+        damage: 10,
         windup: 1.6,
         cooldown: 0,
         range: -1,
@@ -2187,7 +2187,7 @@ const OLM_HAND: Omit<EnemyDef, "id" | "name" | "npcId" | "idleSeq"> = {
     attackSeq: -1,
     deathSeq: -1,
     // As it comes, not times the map's (Sim.riseOlm)
-    hp: 9000,
+    hp: 7500,
     damage: 0,
     speed: 0,
     radius: 2,
@@ -2346,6 +2346,9 @@ function hall(floor: number, at: number, rest: Partial<RaidRoomDef>): RaidRoomDe
     };
 }
 
+// Its bosses' hitpoints and hits are set from the bot's sims (section 11 of the design doc):
+// each floor's hall leaves a hero about ten levels on from the last, so the later floors have
+// more to them, and the Great Olm is the fight most raids end at
 const COX_ROOMS: RaidRoomDef[] = [
     hall(0, HALL_SECONDS, {
         waves: roomWaves(0, [
@@ -2390,7 +2393,7 @@ const COX_ROOMS: RaidRoomDef[] = [
         roll: { floor: 0, kind: "combat" },
     }),
     // Each floor starts with its hall, paced about as far into the Theatre's halls as the raid has
-    // got by then (the third a little easier: its lizardman brutes were what killed)
+    // got by then (the third a little easier and thinner: its lizardman brutes killed)
     hall(1, HALL_SECONDS * 2, {
         waves: roomWaves(2, [
             [
@@ -2413,7 +2416,7 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vanguards", "The Vanguards", HALL_SECONDS * 2, {
         boss: VANGUARD_MELEE.id,
-        bossHp: 6000,
+        bossHp: 9000,
         bossAt: VANGUARD_SPOTS[0],
         others: [
             { boss: VANGUARD_RANGED.id, at: VANGUARD_SPOTS[1] },
@@ -2430,7 +2433,7 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vespula", "Vespula", HALL_SECONDS * 2, {
         boss: "abyssal_portal",
-        bossHp: 12000,
+        bossHp: 15000,
         bossAt: PORTAL_AT,
         par: 90,
         roll: { floor: 1, kind: "combat" },
@@ -2442,28 +2445,32 @@ const COX_ROOMS: RaidRoomDef[] = [
         roll: { floor: 1, kind: "puzzle" },
     }),
     hall(2, HALL_SECONDS * 3, {
-        waves: roomWaves(3, [
+        waves: roomWaves(
+            3,
             [
-                { id: "lizardman", weight: 2 },
-                { id: "deathly_ranger", weight: 1 },
-                { id: "deathly_mage", weight: 1 },
+                [
+                    { id: "lizardman", weight: 2 },
+                    { id: "deathly_ranger", weight: 1 },
+                    { id: "deathly_mage", weight: 1 },
+                ],
+                [
+                    { id: "lizardman_brute", weight: 1 },
+                    { id: "deathly_ranger", weight: 2 },
+                    { id: "deathly_mage", weight: 1 },
+                ],
+                [
+                    { id: "lizardman_brute", weight: 1 },
+                    { id: "skeletal_mystic", weight: 1 },
+                    { id: "deathly_mage", weight: 2 },
+                ],
             ],
-            [
-                { id: "lizardman_brute", weight: 1 },
-                { id: "deathly_ranger", weight: 2 },
-                { id: "deathly_mage", weight: 1 },
-            ],
-            [
-                { id: "lizardman_brute", weight: 1 },
-                { id: "skeletal_mystic", weight: 1 },
-                { id: "deathly_mage", weight: 2 },
-            ],
-        ]),
-        events: roomEvents("skeletal_mystic", "lizardman", 36),
+            0.85,
+        ),
+        events: roomEvents("skeletal_mystic", "lizardman", 30),
     }),
     room("guardians", "The Guardians", HALL_SECONDS * 3, {
         boss: COX_GUARDIAN.id,
-        bossHp: 6500,
+        bossHp: 9000,
         bossAt: GUARDIAN_SPOTS[0],
         others: [{ boss: COX_GUARDIAN_2.id, at: GUARDIAN_SPOTS[1] }],
         par: 90,
@@ -2471,13 +2478,13 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vasa", "Vasa Nistirio", HALL_SECONDS * 3, {
         boss: "vasa_nistirio",
-        bossHp: 20000,
+        bossHp: 26000,
         par: 90,
         roll: { floor: 2, kind: "combat" },
     }),
     room("mystics", "The Skeletal mystics", HALL_SECONDS * 3, {
         boss: COX_MYSTIC.id,
-        bossHp: 6500,
+        bossHp: 11000,
         bossAt: MYSTIC_SPOTS[0],
         others: [
             { boss: COX_MYSTIC_2.id, at: MYSTIC_SPOTS[1] },
@@ -2489,10 +2496,10 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("muttadiles", "The Muttadiles", HALL_SECONDS * 3, {
         boss: MUTTADILE.id,
-        bossHp: 7000,
+        bossHp: 9000,
         bossAt: MUTTADILE_AT,
         // The big one under the pool, risen once the small one's dead
-        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 11000 }],
+        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 14000 }],
         par: 120,
         roll: { floor: 2, kind: "combat" },
     }),
