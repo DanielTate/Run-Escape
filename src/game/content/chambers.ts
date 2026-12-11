@@ -1177,8 +1177,9 @@ const ROPE_EAST = ropeRoom.at(3290, 5367);
 const ENTRANCE = ropeRoom.at(3279, 5345);
 
 // Never moving, out on the chasm's islands, and only firing across the rope (TightropePuzzleDef):
-// a lot of hitpoints, so it's a while to kill them all from the platforms, or a quick crossing
-// between volleys leaves them be
+// a lot of hitpoints, so it's a while to kill them all from the platforms, and a quick crossing
+// between volleys leaves them be (at 600, a strong ranger's weapons killed all four on its way
+// over and back)
 const deathly = (id: string, name: string, npcId: number, idle: number, walk: number) =>
     ({
         id,
@@ -1188,7 +1189,7 @@ const deathly = (id: string, name: string, npcId: number, idle: number, walk: nu
         walkSeq: walk,
         attackSeq: npcId === 7559 ? 426 : 711,
         deathSeq: 836,
-        hp: 600,
+        hp: 2000,
         damage: 4,
         speed: 0,
         radius: 0.35,

@@ -15433,7 +15433,11 @@ export class Sim {
             if (puzzle.carrier === -1) {
                 if (fm.hypot(def.keystone.x - x, def.keystone.y - y) <= def.keystone.reach) {
                     puzzle.carrier = hero.index;
+                    // Said to whoever took it
+                    const current = this.hero;
+                    this.use(hero);
                     this.emit({ type: "notice", message: "You take the keystone crystal." }, true);
+                    this.use(current);
                 }
             } else if (
                 puzzle.carrier === hero.index &&

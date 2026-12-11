@@ -383,7 +383,7 @@ chasm's floor under them unblocked): the only way across, with no falling. The k
 left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
 Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
 mages (raid copies of 7559 and 7560, never moving, with their own hitpoints rather than the run's
-clock's) stand on the chasm's two islands, either side of the rope, and fire together every 4.5
+clock's, enough that a crossing's weapons fire leaves them standing) stand on the chasm's two islands, either side of the rope, and fire together every 4.5
 seconds (3.6 on Challenge Mode), each down the three rope tiles nearest it (rune arrows, Fire
 Blast's burst), the tiles glowing for the 1.5 seconds before. A dead guard's stretch is safe, so
 it's kill them from the platforms (slow: they've a lot of hitpoints) or cross between volleys. A
