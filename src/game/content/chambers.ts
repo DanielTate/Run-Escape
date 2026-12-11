@@ -2389,7 +2389,29 @@ const COX_ROOMS: RaidRoomDef[] = [
         par: 90,
         roll: { floor: 0, kind: "combat" },
     }),
-    room("vanguards", "The Vanguards", HALL_SECONDS, {
+    // Each floor starts with its hall, paced about as far into the Theatre's halls as the raid has
+    // got by then (the third a little easier: its lizardman brutes were what killed)
+    hall(1, HALL_SECONDS * 2, {
+        waves: roomWaves(2, [
+            [
+                { id: "scavenger_beast", weight: 3 },
+                { id: "lizardman", weight: 2 },
+            ],
+            [
+                { id: "lizardman", weight: 2 },
+                { id: "deathly_mage", weight: 1 },
+                { id: "scavenger_beast", weight: 2 },
+            ],
+            [
+                { id: "lizardman_brute", weight: 1 },
+                { id: "deathly_mage", weight: 1 },
+                { id: "deathly_ranger", weight: 1 },
+                { id: "lizardman", weight: 2 },
+            ],
+        ]),
+        events: roomEvents("lizardman_brute", "scavenger_beast", 30),
+    }),
+    room("vanguards", "The Vanguards", HALL_SECONDS * 2, {
         boss: VANGUARD_MELEE.id,
         bossHp: 6000,
         bossAt: VANGUARD_SPOTS[0],
@@ -2400,26 +2422,46 @@ const COX_ROOMS: RaidRoomDef[] = [
         par: 90,
         roll: { floor: 1, kind: "combat" },
     }),
-    room("thieving", "Thieving", HALL_SECONDS, {
+    room("thieving", "Thieving", HALL_SECONDS * 2, {
         // The scavenger fed full, and nothing to kill after
         par: 75,
         puzzle: THIEVING_PUZZLE,
         roll: { floor: 1, kind: "puzzle" },
     }),
-    room("vespula", "Vespula", HALL_SECONDS, {
+    room("vespula", "Vespula", HALL_SECONDS * 2, {
         boss: "abyssal_portal",
         bossHp: 12000,
         bossAt: PORTAL_AT,
         par: 90,
         roll: { floor: 1, kind: "combat" },
     }),
-    room("tightrope", "The Tightrope", HALL_SECONDS, {
+    room("tightrope", "The Tightrope", HALL_SECONDS * 2, {
         // Over and back with the keystone, and nothing to kill after
         par: 60,
         puzzle: TIGHTROPE_PUZZLE,
         roll: { floor: 1, kind: "puzzle" },
     }),
-    room("guardians", "The Guardians", HALL_SECONDS, {
+    hall(2, HALL_SECONDS * 3, {
+        waves: roomWaves(3, [
+            [
+                { id: "lizardman", weight: 2 },
+                { id: "deathly_ranger", weight: 1 },
+                { id: "deathly_mage", weight: 1 },
+            ],
+            [
+                { id: "lizardman_brute", weight: 1 },
+                { id: "deathly_ranger", weight: 2 },
+                { id: "deathly_mage", weight: 1 },
+            ],
+            [
+                { id: "lizardman_brute", weight: 1 },
+                { id: "skeletal_mystic", weight: 1 },
+                { id: "deathly_mage", weight: 2 },
+            ],
+        ]),
+        events: roomEvents("skeletal_mystic", "lizardman", 36),
+    }),
+    room("guardians", "The Guardians", HALL_SECONDS * 3, {
         boss: COX_GUARDIAN.id,
         bossHp: 6500,
         bossAt: GUARDIAN_SPOTS[0],
@@ -2427,13 +2469,13 @@ const COX_ROOMS: RaidRoomDef[] = [
         par: 90,
         roll: { floor: 2, kind: "combat" },
     }),
-    room("vasa", "Vasa Nistirio", HALL_SECONDS, {
+    room("vasa", "Vasa Nistirio", HALL_SECONDS * 3, {
         boss: "vasa_nistirio",
         bossHp: 20000,
         par: 90,
         roll: { floor: 2, kind: "combat" },
     }),
-    room("mystics", "The Skeletal mystics", HALL_SECONDS, {
+    room("mystics", "The Skeletal mystics", HALL_SECONDS * 3, {
         boss: COX_MYSTIC.id,
         bossHp: 6500,
         bossAt: MYSTIC_SPOTS[0],
@@ -2445,7 +2487,7 @@ const COX_ROOMS: RaidRoomDef[] = [
         par: 90,
         roll: { floor: 2, kind: "combat" },
     }),
-    room("muttadiles", "The Muttadiles", HALL_SECONDS, {
+    room("muttadiles", "The Muttadiles", HALL_SECONDS * 3, {
         boss: MUTTADILE.id,
         bossHp: 7000,
         bossAt: MUTTADILE_AT,
@@ -2460,7 +2502,7 @@ const COX_ROOMS: RaidRoomDef[] = [
         arrive: COX_PLACES.olm.arrive,
         bossAt: olmSides[0].head,
         chamber: COX_PLACES.olm.chamber,
-        at: HALL_SECONDS,
+        at: HALL_SECONDS * 3,
         waves: [],
         events: [],
         boss: "great_olm",
