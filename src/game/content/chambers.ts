@@ -216,6 +216,8 @@ function vanguard(
         damage: 0,
         speed: 1.2,
         radius: 1.3,
+        // Three tiles across in OSRS
+        scale: 1.6,
         xp: 400,
         sounds: { attack: 3317, hit: 3836, death: 3847 },
         knockbackResist: 1,
@@ -265,6 +267,8 @@ const VANGUARD_RANGED = vanguard("vanguard_ranged", 7528, 7444, {
     kind: "blast",
     seq: 7446,
     spotAnim: VANGUARD_ROCK,
+    // Under a shadow, not a red circle, which their room's red floor swallows
+    shadow: {},
     impactSpotAnim: VANGUARD_ROCK_LANDS,
     damage: 2,
     windup: 1.6,
@@ -281,6 +285,8 @@ const VANGUARD_MAGIC = vanguard("vanguard_magic", 7529, 7434, {
     kind: "blast",
     seq: 7436,
     spotAnim: VANGUARD_LAVA,
+    // Under a shadow, not a red circle, which their room's red floor swallows
+    shadow: {},
     impactSpotAnim: VANGUARD_LAVA_LANDS,
     damage: 2,
     windup: 1.6,
