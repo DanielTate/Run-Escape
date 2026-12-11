@@ -2,9 +2,9 @@ import { Ground } from "../Ground";
 import { SealRegion, assertReachable, sealFrom } from "../collision";
 import { MAP_SQUARE_SIZE, TILE_BLOCKED } from "../format";
 import type { GeneratedMap } from "../generator";
-import { cutPrefab, rotatePrefab } from "../prefab";
-import { isDoor } from "../prefabs";
+import { cutPrefab } from "../prefab";
 import { BuildContext, MapPoint, MapRecipe } from "../recipe";
+import { buildCoxHall } from "./coxHall";
 
 // The Chambers of Xeric, as a raid (MapDef.raid): every room of OSRS's Challenge Mode layout, cut
 // from the raid's own templates in the cache (map squares 50 to 52, 80 to 89, a room to each 32 by
@@ -92,25 +92,16 @@ const FLOORS: CoxRoomId[][] = [
     ["guardians", "vasa", "mystics", "muttadiles"],
 ];
 
-// A floor's hall: a rectangle of a real cave, HALL_X by HALL_Y once turned (a quarter turn
-// clockwise for each of `turns`), and where in it the party starts and the teleporter stands
-type HallCut = {
-    x: number;
-    y: number;
-    plane: number;
-    turns: number;
-    start: [x: number, y: number];
-    portal: [x: number, y: number];
-};
+// A floor's hall: a cave built in the raid's own style (coxHall.ts), by its seed, and where in
+// it the party starts (the builder's own pick, kept here as the MapDef needs it before the cache's
+// loaded: assertReachable throws if a change to the builder moves it off the floor). No teleporter:
+// a hall has no boss to skip to.
+type HallCut = { seed: number; start: [x: number, y: number] };
 
-// A mossy cave with a stream and brick bridges, under Kebos (world 1240, 9340). Floor 2 has it
-// turned round. shortcut: one cave for all three floors; give 2 and 3 their own once one's found
-// that's open enough for waves (Karuulm's, the Lizardman Caves' and the Catacombs' are corridors).
-const MOSS_CAVE = { x: 1240, y: 9340, plane: 0 };
 const HALLS: HallCut[] = [
-    { ...MOSS_CAVE, turns: 0, start: [56, 14], portal: [47, 79] },
-    { ...MOSS_CAVE, turns: 2, start: [63, 85], portal: [71, 19] },
-    { ...MOSS_CAVE, turns: 0, start: [56, 14], portal: [47, 79] },
+    { seed: 1, start: [63, 20] },
+    { seed: 2, start: [45, 12] },
+    { seed: 3, start: [59, 25] },
 ];
 
 // The Olm's chamber: the 64 by 64 square of the template that holds it (level 0). Its floor runs
@@ -126,7 +117,7 @@ type Rect = { x0: number; y0: number; x1: number; y1: number };
 type Point = { x: number; y: number };
 
 type RoomPlace = { id: CoxRoomId; rect: Rect; arrive: Point; boss: Point };
-type HallPlace = { floor: number; rect: Rect; start: Point; portal: Point };
+type HallPlace = { floor: number; rect: Rect; start: Point };
 
 function placeRooms(): RoomPlace[] {
     return FLOORS.flatMap((rooms, floor) =>
@@ -152,7 +143,6 @@ function placeHalls(): HallPlace[] {
             floor,
             rect: { x0, y0, x1: x0 + HALL_X - 1, y1: y0 + HALL_Y - 1 },
             start: { x: x0 + cut.start[0], y: y0 + cut.start[1] },
-            portal: { x: x0 + cut.portal[0], y: y0 + cut.portal[1] },
         };
     });
 }
@@ -225,10 +215,6 @@ export const COX_PLACES = {
     })),
     halls: HALL_PLACES.map((place) => ({
         start: worldTile(place.start),
-        teleporter: {
-            x: MAP_X * MAP_SQUARE_SIZE + place.portal.x + 1,
-            y: MAP_Y * MAP_SQUARE_SIZE + place.portal.y + 1,
-        },
         chamber: worldRect(place.rect),
     })),
     olm: {
@@ -293,30 +279,6 @@ function inRect(rect: Rect, x: number, y: number): boolean {
     return x >= rect.x0 && y >= rect.y0 && x <= rect.x1 && y <= rect.y1;
 }
 
-function stampHall(ground: Ground, context: BuildContext, cut: HallCut, at: Rect): void {
-    const [sizeX, sizeY] = cut.turns & 1 ? [HALL_Y, HALL_X] : [HALL_X, HALL_Y];
-    const hall = rotatePrefab(
-        cutPrefab(context.maps, cut.x, cut.y, sizeX, sizeY, { plane: cut.plane }),
-        cut.turns,
-        context.locs,
-    );
-    ground.stamp(hall, at.x0, at.y0, {
-        // Doors off, and the one-tile things that block, which cut a cave into pieces
-        skipLoc: (loc) => {
-            const info = context.locs(loc.id);
-            return (
-                isDoor(context, loc) ||
-                (loc.type >= 10 && info.sizeX * info.sizeY === 1 && info.clipType > 0)
-            );
-        },
-        floor: "all",
-        feather: 0,
-        flatten: false,
-        height: FLOOR_HEIGHT,
-        anchor: Math.min(...hall.levels[0].heights),
-    });
-}
-
 // The Olm's chamber: its west half, its east half moved over, and between them its middle
 // columns again, as many times as it takes
 function stampOlm(ground: Ground, context: BuildContext): void {
@@ -348,7 +310,9 @@ function buildDetail(context: BuildContext): GeneratedMap {
             ground.setHeight(x, y, FLOOR_HEIGHT);
         }
     }
-    HALL_PLACES.forEach((place) => stampHall(ground, context, HALLS[place.floor], place.rect));
+    for (const place of HALL_PLACES) {
+        buildCoxHall(ground, context, place.rect, HALLS[place.floor].seed);
+    }
     for (const place of PLACES) {
         const cut = ROOMS[place.id];
         const room = cutPrefab(context.maps, cut.x, cut.y, ROOM, ROOM, { plane: cut.plane });

@@ -1,0 +1,158 @@
+import { afterAll, describe, expect, it } from "vitest";
+
+import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
+import { MAP_BY_ID, getMap } from "../content/maps";
+import { EnemyDef, MapDef, emptyStats } from "../content/types";
+import { Sim, TICKS_PER_SECOND } from "./Sim";
+import { makeGrid } from "./world/testGrid";
+
+// The Chambers of Xeric's bosses, each on an open field with its room's rules moved onto it
+
+function field(): string[] {
+    const size = 60;
+    return Array.from({ length: size }, (_, y) =>
+        Array.from({ length: size }, (_, x) =>
+            x === 0 || y === 0 || x === size - 1 || y === size - 1 ? "#" : ".",
+        ).join(""),
+    );
+}
+
+const at = (x: number, y: number) => ({ x: 1000 + x + 0.5, y: 1000 + y + 0.5 });
+
+// The Olm with his two sides on the field's west and east, his claws either side
+const olm = getEnemy("great_olm");
+const TEST_OLM: EnemyDef = {
+    ...olm,
+    id: "test_olm",
+    spawnAt: [at(5, 30)],
+    boss: {
+        ...olm.boss!,
+        olm: {
+            ...olm.boss!.olm!,
+            sides: [
+                { head: at(5, 30), left: at(5, 25), right: at(5, 35) },
+                { head: at(54, 30), left: at(54, 35), right: at(54, 25) },
+            ],
+        },
+    },
+};
+const tekton = getEnemy("tekton");
+const TEST_TEKTON: EnemyDef = {
+    ...tekton,
+    id: "test_tekton",
+    boss: { ...tekton.boss!, retreat: { ...tekton.boss!.retreat!, at: at(30, 50) } },
+};
+for (const def of [TEST_OLM, TEST_TEKTON]) {
+    ENEMY_BY_ID.set(def.id, def);
+}
+
+function fightMap(boss: string): MapDef {
+    const map: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_" + boss,
+        waves: [],
+        events: [{ at: 0, kind: "finalBoss", enemyId: boss, hp: 20000 }],
+    };
+    MAP_BY_ID.set(map.id, map);
+    return map;
+}
+const OLM_MAP = fightMap(TEST_OLM.id);
+const TEKTON_MAP = fightMap(TEST_TEKTON.id);
+afterAll(() => {
+    for (const id of [TEST_OLM.id, TEST_TEKTON.id]) {
+        ENEMY_BY_ID.delete(id);
+    }
+    MAP_BY_ID.delete(OLM_MAP.id);
+    MAP_BY_ID.delete(TEKTON_MAP.id);
+});
+
+function fight(map: MapDef): Sim {
+    const sim = new Sim({
+        grid: makeGrid(field(), 1000, 1000),
+        mapId: map.id,
+        characterId: "warrior",
+        metaStats: emptyStats(),
+        seed: 3,
+        spawnX: 1030.5,
+        spawnY: 1030.5,
+    });
+    sim.heroes[0].weapons = [];
+    sim.player.invulnerable = 1e6;
+    return sim;
+}
+
+function seconds(sim: Sim, count: number): void {
+    for (let i = 0; i < count * TICKS_PER_SECOND && !sim.runOver; i++) {
+        sim.player.invulnerable = 1e6;
+        sim.step();
+    }
+}
+
+function boss(sim: Sim, id: string) {
+    return sim.enemies.find((e) => e.def.id === id && !e.dead)!;
+}
+
+describe("the Great Olm", () => {
+    it("can't be hurt while a claw stands, and rises on the other wall with a new power", () => {
+        const sim = fight(OLM_MAP);
+        seconds(sim, 1);
+        const head = boss(sim, TEST_OLM.id);
+        const state = sim.olm!;
+        expect(state.hands.map((h) => h.def.id)).toEqual([
+            "great_olm_left_claw",
+            "great_olm_right_claw",
+        ]);
+        expect(sim.damageEnemy(head, 100, 0, head.x, head.y)).toBe(0);
+        const first = state.powers;
+        for (let phase = 0; phase < 3; phase++) {
+            for (const hand of sim.olm!.hands) {
+                hand.shieldEnd = 0;
+                sim.damageEnemy(hand, 1e7, 0, hand.x, hand.y);
+            }
+            // He sinks, then rises on the other side
+            seconds(sim, 1);
+            expect(sim.olm!.sinkUntil).toBeDefined();
+            seconds(sim, 8);
+            expect(sim.olm!.side).toBe((phase + 1) % 2);
+            expect(head.x).toBeCloseTo(phase % 2 === 0 ? 1054.5 : 1005.5);
+        }
+        // The second phase's power isn't the first's, the third has them all, and the head's alone
+        expect(sim.olm!.powers).toEqual(["fire", "acid", "crystal", "head"]);
+        expect(first).toHaveLength(1);
+        expect(sim.olm!.hands).toEqual([]);
+        expect(sim.damageEnemy(head, 100, 0, head.x, head.y)).toBeGreaterThan(0);
+    });
+
+    it("clenches its left claw when it's hit too hard too fast, and holds its specials", () => {
+        const sim = fight(OLM_MAP);
+        seconds(sim, 1);
+        const [left] = sim.olm!.hands;
+        sim.damageEnemy(left, left.maxHp * 0.1, 0, left.x, left.y);
+        expect(left.shieldEnd).toBeGreaterThan(sim.tick);
+        expect(sim.damageEnemy(left, 100, 0, left.x, left.y)).toBe(0);
+        const special = sim.olm!.special;
+        seconds(sim, 9);
+        expect(sim.olm!.special).toBe(special);
+    });
+});
+
+describe("Tekton", () => {
+    it("goes back to his anvil every so many attacks, heals there, and comes back enraged", () => {
+        const sim = fight(TEKTON_MAP);
+        seconds(sim, 1);
+        const tek = boss(sim, TEST_TEKTON.id);
+        tek.hp = tek.maxHp / 2;
+        tek.bossState!.retreatAttacks = tek.def.boss!.retreat!.every;
+        // Over to it, however far off he came in
+        for (let i = 0; i < 20 && !sim.isRetreating(tek); i++) {
+            seconds(sim, 1);
+        }
+        expect(sim.isRetreating(tek)).toBe(true);
+        expect(Math.hypot(tek.x - 1030.5, tek.y - 1050.5)).toBeLessThan(1);
+        seconds(sim, 2);
+        expect(tek.hp).toBeGreaterThan(tek.maxHp / 2);
+        seconds(sim, 8);
+        expect(sim.isRetreating(tek)).toBe(false);
+        expect(tek.bossState!.enraged).toBe(true);
+    });
+});
