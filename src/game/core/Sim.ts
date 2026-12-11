@@ -14737,6 +14737,9 @@ export class Sim {
         if (boss) {
             // Those fought with it, quietly, as it's said they're here (the Vanguards)
             for (const other of room.others ?? []) {
+                if (other.hard && !this.hardBosses) {
+                    continue;
+                }
                 this.spawnBoss(
                     getEnemy(other.boss),
                     "boss",
@@ -20477,6 +20480,10 @@ export class Sim {
             windup.targets = [{ x: player.x, y: player.y }];
         }
         state.windup = windup;
+        // Faded out of reach till it lands (BossAttackDef.fades)
+        if (attack.fades) {
+            enemy.shieldEnd = Math.max(enemy.shieldEnd, landTick);
+        }
         // Its group's next of the kind not so soon (BossAttackDef.spaced)
         if (attack.spaced) {
             state.spacedUntil ??= {};
@@ -23206,7 +23213,18 @@ export class Sim {
     // it may take (BossAttackDef.unleash), one of a spaced group not too soon (spaced)
     private attackOpen(enemy: Enemy, attack: BossAttackDef): boolean {
         const state = enemy.bossState!;
-        if (attack.spaced && this.tick < (state.spacedUntil?.[attack.spaced.group] ?? 0)) {
+        const spaced = attack.spaced;
+        if (spaced && this.tick < (state.spacedUntil?.[spaced.group] ?? 0)) {
+            return false;
+        }
+        // Not while another boss's one of the group is too recent (spaced.shared)
+        if (
+            spaced?.shared &&
+            this.enemies.some(
+                (other) =>
+                    !other.dead && this.tick < (other.bossState?.spacedUntil?.[spaced.group] ?? 0),
+            )
+        ) {
             return false;
         }
         const unleash = attack.unleash;
@@ -27583,7 +27601,20 @@ export class Sim {
                 !this.reviving &&
                 fm.hypot(player.x - enemy.x, player.y - enemy.y) <= bursts.radius + player.radius
             ) {
-                this.damagePlayer(bursts.damage * enemy.damageScale, enemy.def.id, false);
+                const amount = this.damagePlayer(
+                    bursts.damage * enemy.damageScale,
+                    enemy.def.id,
+                    false,
+                    undefined,
+                    false,
+                    true,
+                    bursts.name,
+                );
+                // Summed by name as a boss's attack is, for Combat Achievements
+                if (bursts.name && amount > 0) {
+                    this.damageByAttack[bursts.name] =
+                        (this.damageByAttack[bursts.name] ?? 0) + amount;
+                }
             }
         });
         if (bursts.floor) {

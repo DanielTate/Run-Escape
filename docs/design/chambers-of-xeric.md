@@ -216,7 +216,18 @@ little lizards that explode.
 
 Ours: a combat room of shamans. **Jump** is a leap that lands on the player's spot (`leap`),
 **acid** a lingering ground mark, **spawns** explode. Borrowed: none needed, it's a room of
-several; the fun is many jumps at once. **CM**: four shamans.
+several; the fun is many jumps at once. **CM**: three shamans.
+
+Built as: two shamans (7573, 7574, raid copies of Kourend's) are the room's boss and one of
+`RaidRoomDef.others`; Challenge Mode's third is an `others` entry with `hard`, under the first's id.
+Jump is a `leap` blast onto where you stood, Acid spit a `ground` pool that `lingers` (the Olm's
+acid, 1354, as the cache's own shaman splash couldn't be told apart), Claws up close, and Spawn calls
+two spawn (7575) with `bursts`: they run at you and go off by your feet (`arm`) or after six seconds,
+unless shot down first (`shootable`), so killing one beside you never blows up in your face. Their
+jumps are `spaced` with `shared`: no shaman begins one within 2.2 seconds of another's, so the
+landings come one after another, each its own to step out of. Shayzien Specialist is a `kill` of
+`all` of Normal's two without their four hits by name; the spawn's burst counts by its
+`bursts.name` (Spawn explosion), summed as a boss attack is.
 
 ### Skeletal mystics (floor 3)
 
@@ -224,7 +235,14 @@ OSRS: three or four mystics casting from range, punching up close. A room of the
 
 Ours: a combat room, like the shamans: magic bolts from range, a melee punch up close.
 **Borrowed, from Ocellus: they fade.** A mystic flickers into the dark and back between casts
-(it can't be hit while faded), so a room of them is a moving target. **CM**: five.
+(it can't be hit while faded), so a room of them is a moving target. **CM**: four.
+
+Built as: three mystics (7604 to 7606, raid copies of Kourend's) are the room's boss and its
+`others`, with Challenge Mode's fourth a `hard` one. Mystic bolt is OSRS's Vulnerability from
+range (its cast, bolt and hit are 167, 168 and 169), Mystic punch a swing up close. Fade is a
+`teleport` with `fades`: for its windup the mystic's `shieldEnd` holds every hit off and it's
+drawn faint and flickering (`GameView`), then it comes back near you somewhere else. The fades
+are `spaced` and `shared`, so only one is ever out at once and there's always one to hit.
 
 ### Guardians (floor 3)
 

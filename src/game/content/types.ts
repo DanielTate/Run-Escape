@@ -248,6 +248,8 @@ export type EnemyDef = {
         arm?: number;
         damage: number;
         radius: number;
+        // Its hit's name, as a boss attack's, for Combat Achievements (a Lizardman shaman's spawn)
+        name?: string;
         floor?: FloorActionDef;
         sound?: number;
         shatter?: {
@@ -1201,6 +1203,9 @@ export type BossAttackDef = {
     // Blasts: the boss jumps onto the spot the player stood on, landing as it
     // hits (one of several, the first)
     leap?: boolean;
+    // Faded into the dark for its windup: out of reach (Enemy.shieldEnd) and drawn faint till it
+    // lands (a teleport's: the Skeletal mystics, borrowed from Ocellus)
+    fades?: boolean;
     // Used again this many more times straight after, each wound up for
     // windup seconds, before the boss's usual interval: dashes back to back,
     // claws again and again. A surge's lane and a ground attack's spots are
@@ -1574,7 +1579,9 @@ export type BossAttackDef = {
     };
     // At most one of the attacks in this group every seconds (whichever it was): void entities
     // that come every 20 s, a Rift or a Siphon
-    spaced?: { group: string; seconds: number };
+    // shared: kept by every boss with the group, so several fought together take turns (the
+    // Lizardman shamans' jumps)
+    spaced?: { group: string; seconds: number; shared?: boolean };
     cycle?: {
         period: number;
         stagger: number;
@@ -4934,8 +4941,8 @@ export type RaidRoomDef = {
     boss?: string;
     bossHp?: number;
     // More bosses at once with it, each with bossHp and at its spot (the Vanguards): the room's
-    // cleared once they're all down
-    others?: { boss: string; at: { x: number; y: number } }[];
+    // cleared once they're all down. hard: only in hard mode (Challenge Mode's third shaman)
+    others?: { boss: string; at: { x: number; y: number }; hard?: boolean }[];
     // Seconds its boss can take for all of a room's speed points (getRoomPoints): what its fight's
     // tuned to take a strong player
     par: number;

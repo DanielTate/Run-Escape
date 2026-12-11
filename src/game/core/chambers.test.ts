@@ -579,3 +579,124 @@ describe("the Ice demon's room", () => {
         }
     });
 });
+
+// A room of several on the field, as the raid brings them (each its own event here)
+function severalMap(id: string, bosses: string[]): MapDef {
+    const map: MapDef = {
+        ...getMap("lumbridge"),
+        id,
+        waves: [],
+        events: bosses.map((enemyId, i) => ({
+            at: 0,
+            kind: i === 0 ? ("finalBoss" as const) : ("boss" as const),
+            enemyId,
+            hp: 6000,
+        })),
+    };
+    MAP_BY_ID.set(map.id, map);
+    return map;
+}
+
+// Each boss's windups of this attack as they began, ticks: the player moved about every 3
+// seconds, so a boss after them is kept at range
+function windupsOf(sim: Sim, ids: string[], attack: string, count: number): number[] {
+    const starts: number[] = [];
+    const seen = new Set<object>();
+    const spots = [at(24, 24), at(36, 24), at(36, 36), at(24, 36)];
+    for (let i = 0; i < count * TICKS_PER_SECOND && !sim.runOver; i++) {
+        if (i % (3 * TICKS_PER_SECOND) === 0) {
+            const spot = spots[(i / (3 * TICKS_PER_SECOND)) % spots.length];
+            sim.player.x = spot.x;
+            sim.player.y = spot.y;
+        }
+        sim.player.invulnerable = 1e6;
+        sim.step();
+        for (const e of sim.enemies) {
+            const windup = e.bossState?.windup;
+            if (ids.includes(e.def.id) && windup?.attack.name === attack && !seen.has(windup)) {
+                seen.add(windup);
+                starts.push(windup.startTick);
+            }
+        }
+    }
+    return starts;
+}
+
+describe("the Lizardman shamans", () => {
+    const ids = ["cox_lizardman_shaman", "cox_lizardman_shaman_2"];
+    const map = severalMap("test_shamans", ids);
+    afterAll(() => {
+        MAP_BY_ID.delete(map.id);
+    });
+
+    it("take turns to jump, a couple of seconds apart", () => {
+        const sim = fight(map);
+        const starts = windupsOf(sim, ids, "Jump", 60);
+        expect(starts.length).toBeGreaterThan(4);
+        for (let i = 1; i < starts.length; i++) {
+            expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(
+                Math.round(2.2 * TICKS_PER_SECOND),
+            );
+        }
+    });
+
+    it("call up spawn that burst by you, by name, unless shot down first", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const spawn = getEnemy("cox_shaman_spawn");
+        const near = sim.spawnEnemy(spawn, "normal", { x: sim.player.x + 1, y: sim.player.y })!;
+        const shot = sim.spawnEnemy(spawn, "normal", { x: sim.player.x, y: sim.player.y + 1 })!;
+        sim.damageEnemy(shot, 1e9, 0, shot.x, shot.y);
+        sim.player.invulnerable = 0;
+        sim.player.hp = sim.player.maxHp = 1e6;
+        for (let i = 0; i < 7 * TICKS_PER_SECOND && !near.dead; i++) {
+            sim.player.x = 1030.5;
+            sim.player.y = 1030.5;
+            sim.step();
+        }
+        expect(near.dead).toBe(true);
+        expect(shot.dead).toBe(true);
+        // The one shot down went without a blast: only the other's is counted
+        const burst = spawn.bursts!;
+        expect(sim.damageByAttack[burst.name!]).toBeGreaterThan(0);
+        expect(sim.damageByAttack[burst.name!]).toBeLessThan(burst.damage * 20);
+    });
+});
+
+describe("the Skeletal mystics", () => {
+    const ids = ["cox_skeletal_mystic", "cox_skeletal_mystic_2", "cox_skeletal_mystic_3"];
+    const map = severalMap("test_mystics", ids);
+    afterAll(() => {
+        MAP_BY_ID.delete(map.id);
+    });
+
+    it("fade out of reach one at a time, and come back somewhere else", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        let faded = 0;
+        let moved = 0;
+        for (let i = 0; i < 40 * TICKS_PER_SECOND; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+            const out = sim.enemies.filter(
+                (e) => ids.includes(e.def.id) && !e.dead && e.shieldEnd > sim.tick,
+            );
+            // Never all of them: one at a time
+            expect(out.length).toBeLessThanOrEqual(1);
+            for (const e of out) {
+                faded++;
+                expect(e.bossState!.windup?.attack.fades).toBe(true);
+                expect(sim.damageEnemy(e, 100, 0, e.x, e.y)).toBe(0);
+                const { x, y } = e;
+                const land = e.bossState!.windup!.landTick;
+                if (land === sim.tick + 1) {
+                    sim.step();
+                    if (Math.hypot(e.x - x, e.y - y) > 0.5) {
+                        moved++;
+                    }
+                }
+            }
+        }
+        expect(faded).toBeGreaterThan(0);
+        expect(moved).toBeGreaterThan(0);
+    });
+});

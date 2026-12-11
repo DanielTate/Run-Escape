@@ -77,9 +77,15 @@ describe("Combat Achievements' tasks", () => {
                 continue;
             }
             const own = goal.bossIds.flatMap((id) => ENEMY_BY_ID.get(id)!.boss!.attacks);
-            const summoned = own.flatMap((a) =>
-                a.summon ? (ENEMY_BY_ID.get(a.summon.enemyId)!.boss?.attacks ?? []) : [],
-            );
+            // and a summon's burst, by its name (EnemyDef.bursts: a Lizardman shaman's spawn)
+            const summoned = own.flatMap((a) => {
+                const summon = a.summon && ENEMY_BY_ID.get(a.summon.enemyId)!;
+                const burst = summon?.bursts?.name;
+                return [
+                    ...(summon?.boss?.attacks ?? []),
+                    ...(burst ? [{ name: burst, damage: summon.bursts!.damage }] : []),
+                ];
+            });
             const attacks = [...own, ...summoned];
             for (const avoid of goal.without ?? []) {
                 if (typeof avoid === "object") {

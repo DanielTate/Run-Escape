@@ -247,6 +247,48 @@ describe("raids", () => {
         }
     });
 
+    it("brings a room's hard-mode extra only in hard mode (the third shaman)", () => {
+        const several: MapDef = {
+            ...TEST_RAID,
+            id: "test_hard_extra_raid",
+            raid: {
+                rooms: [
+                    {
+                        ...room(1018, "giant_rat", 30),
+                        others: [
+                            { boss: "giant_rat", at: { x: 1012.5, y: 1056.5 } },
+                            { boss: "giant_rat", at: { x: 1024.5, y: 1056.5 }, hard: true },
+                        ],
+                    },
+                    room(1054, "giant_rat", 80),
+                ],
+                minWaveSeconds: 0,
+            },
+        };
+        MAP_BY_ID.set(several.id, several);
+        try {
+            for (const hard of [false, true]) {
+                const sim = new Sim({
+                    hard,
+                    grid: makeGrid(field(), 1000, 1000),
+                    mapId: several.id,
+                    characterId: "warrior",
+                    metaStats: emptyStats(),
+                    seed: 1,
+                    spawnX: 1018.5,
+                    spawnY: 1010.5,
+                });
+                sim.heroes[0].weapons = [];
+                sim.player.invulnerable = 1e6;
+                toRoomSecond(sim, 31);
+                const bosses = sim.enemies.filter((enemy) => enemy.boss && !enemy.dead);
+                expect(bosses).toHaveLength(hard ? 3 : 2);
+            }
+        } finally {
+            MAP_BY_ID.delete(several.id);
+        }
+    });
+
     it("plays one of a floor's rolled rooms off hard, and skips to it; hard mode plays them all", () => {
         const rolled: MapDef = {
             ...TEST_RAID,

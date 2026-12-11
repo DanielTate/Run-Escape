@@ -444,6 +444,13 @@ on `Sim.raidPuzzle`, its step from `Sim.stepRaidPuzzle`, and its steps for the b
 `scripts/game/coxBot.ts`. A rule just for the room (the Ice demon's cold) is added as it starts
 and taken away after, as an invader's pocket is.
 
+A room of several bosses (`RaidRoomDef.others`, the Vanguards, the shamans, the mystics) is
+cleared once they're all down; an entry with `hard` is only in hard mode (Challenge Mode's extra
+shaman). Their attacks of a `spaced` group with `shared` take turns across all of them (the
+shamans' jumps, one mystic faded at a time), and an attack with `fades` is out of reach and drawn
+faint for its windup (the mystics' Fade, a teleport). A summon's `bursts.name` counts its burst by
+name, as a boss attack's, for Combat Achievements.
+
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in
 `docs/design/tombs-of-amascut.md`) is on the Raids tab, behind its quest, Beneath Cursed Sands
 (`MapDef.requires`). A new invocation goes in `INVOCATIONS`

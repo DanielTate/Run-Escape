@@ -215,6 +215,9 @@ function getSealFlames(sealed: number[], spacing: number | undefined): number[] 
 
 // What's running from a boss's entrance fades out this many ticks before it goes
 const LEAVING_FADE_TICKS = 20;
+// A boss faded into the dark (BossAttackDef.fades): this see-through, flickering by this much
+const FADED_ALPHA = 0.3;
+const FADED_FLICKER = 0.12;
 
 // Heights above the ground, in tiles
 const PROJECTILE_HEIGHT = 0.9;
@@ -3325,8 +3328,13 @@ export class GameView {
             height -= FLUNG_ARC_HEIGHT * 4 * f * (1 - f);
         }
         let tint = enemy.tint;
+        // Faded into the dark, flickering (BossAttackDef.fades: a Skeletal mystic)
+        const faded =
+            !enemy.dead && enemy.shieldEnd > tick && enemy.bossState?.windup?.attack.fades === true;
         if (enemy.frozen > 0 && !enemy.dead) {
             tint = FROZEN_TINT;
+        } else if (faded) {
+            // its own colours, only faint
         } else if (
             enemy.shieldEnd > tick &&
             !enemy.leaving &&
@@ -3370,6 +3378,9 @@ export class GameView {
         options.flash = flash;
         options.silhouette = enemy.boss;
         options.alpha = Math.max(0, fade);
+        if (faded) {
+            options.alpha *= FADED_ALPHA + FADED_FLICKER * Math.sin((tick + alpha) * 1.7);
+        }
         actors.draw(model, anim, frame, x, height, y, enemy.yaw, options);
     }
 

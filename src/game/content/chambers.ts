@@ -307,6 +307,147 @@ const ICE_DEMON_PUZZLE: IceDemonPuzzleDef = {
     },
 };
 
+// ---- The Lizardman shamans ----
+
+// Raid copies of Kourend's shaman (7573 and 7574, the raid's), jumping, spitting acid and calling
+// up spawn. Their jump (7152, up off the ground), the spit and the call (7193)
+const SHAMAN_JUMP = 7152;
+const SHAMAN_SPIT = 7193;
+// The Olm's acid, the raid's green pool, for where theirs lands
+const SHAMAN_ACID = 1354;
+
+const shamanRoom = COX_PLACES.rooms.find((room) => room.id === "shamans")!;
+// On the open floor north of the corridor in: Challenge Mode's third on the last
+const SHAMAN_SPOTS = [
+    shamanRoom.at(3278, 5266),
+    shamanRoom.at(3284, 5271),
+    shamanRoom.at(3272, 5271),
+];
+
+// What they call up: running at you to burst, unless they're shot down first
+const COX_SHAMAN_SPAWN: EnemyDef = {
+    id: "cox_shaman_spawn",
+    name: "Spawn",
+    npcId: 7575,
+    idleSeq: 7191,
+    walkSeq: 7195,
+    attackSeq: 7192,
+    deathSeq: 7196,
+    hp: 8,
+    damage: 0,
+    speed: 2.4,
+    radius: 0.3,
+    xp: 4,
+    sounds: { attack: 4787, hit: 4492, death: 4479 },
+    // OSRS's go off by your feet a few seconds out: killed first, they don't
+    bursts: {
+        shootable: true,
+        fuse: 6,
+        arm: 0.6,
+        damage: 3,
+        radius: 1.4,
+        name: "Spawn explosion",
+        sound: 4479,
+    },
+};
+
+const SHAMAN_ATTACKS: BossAttackDef[] = [
+    {
+        // Onto where you stood. Several of them taking turns, a moment apart, so each landing's
+        // its own to step out of
+        name: "Jump",
+        kind: "blast",
+        leap: true,
+        seq: SHAMAN_JUMP,
+        damage: 3,
+        windup: 1.4,
+        cooldown: 6,
+        range: 14,
+        minRange: 2.5,
+        radius: 1.5,
+        weight: 3,
+        sound: 4787,
+        spaced: { group: "shaman jump", seconds: 2.2, shared: true },
+    },
+    {
+        // A pool of acid where you stood, there a while
+        name: "Acid spit",
+        kind: "ground",
+        seq: SHAMAN_SPIT,
+        damage: 2,
+        windup: 1.2,
+        cooldown: 3,
+        range: 14,
+        weight: 3,
+        sound: 4787,
+        ground: {
+            spots: [{ shape: "player" }],
+            radius: 1.3,
+            lingers: { seconds: 5, interval: 0.6, damage: 0.35 },
+            spotAnim: SHAMAN_ACID,
+        },
+    },
+    {
+        // Slow enough to step back from: up close is where a melee hero lives
+        name: "Claws",
+        kind: "swing",
+        damage: 2,
+        windup: 0.9,
+        cooldown: 0,
+        range: 2.8,
+        radius: 2.6,
+        weight: 3,
+        sound: 4787,
+    },
+    {
+        name: "Spawn",
+        kind: "summon",
+        seq: SHAMAN_SPIT,
+        damage: 1,
+        windup: 1,
+        cooldown: 14,
+        range: 16,
+        weight: 2,
+        sound: 4787,
+        summon: { enemyId: COX_SHAMAN_SPAWN.id, count: 2 },
+        // Not every shaman's at once
+        spaced: { group: "shaman spawn", seconds: 5, shared: true },
+    },
+];
+
+function shaman(id: string, npcId: number, rest: Partial<EnemyDef> = {}): EnemyDef {
+    return {
+        id,
+        name: "Lizardman shaman",
+        npcId,
+        idleSeq: 7191,
+        walkSeq: 7195,
+        attackSeq: 7192,
+        deathSeq: 7196,
+        hp: 3400,
+        damage: 0,
+        speed: 2.2,
+        radius: 1,
+        xp: 600,
+        sounds: { attack: 4787, hit: 4492, death: 4479 },
+        knockbackResist: 1,
+        healthBar: true,
+        ...rest,
+        boss: {
+            // Two or three at once: each slower than one on its own
+            attackInterval: 2.4,
+            enrage: { at: 0, message: "" },
+            attacks: SHAMAN_ATTACKS,
+        },
+    };
+}
+
+// Two ids for Shayzien Specialist's two (Challenge Mode's third is the first's again)
+const COX_SHAMAN = shaman("cox_lizardman_shaman", 7573, {
+    spawnMessage: "Lizardman shamans lurk in the cave!",
+});
+const COX_SHAMAN_2 = shaman("cox_lizardman_shaman_2", 7574);
+
 // ---- The Vanguards ----
 
 // Three at once, told apart by their poses: the melee one's tentacles raised (7527), the ranged
@@ -909,6 +1050,106 @@ const VASA: EnemyDef = {
     },
 };
 
+// ---- The Skeletal mystics ----
+
+// Raid copies of Kourend's mystic (7604 to 7606, the raid's three). Their cast and punch (the
+// longer reach), and their fall
+const MYSTIC_CAST = 5485;
+const MYSTIC_PUNCH = 5487;
+const MYSTIC_DEATH = 5491;
+// OSRS's damaging Vulnerability: its cast, its bolt and where it lands
+const MYSTIC_BOLT_CAST = 167;
+const MYSTIC_BOLT = 168;
+const MYSTIC_BOLT_HIT = 169;
+
+const mysticRoom = COX_PLACES.rooms.find((room) => room.id === "mystics")!;
+// Among the pads round the room's middle: Challenge Mode's fourth on the last
+const MYSTIC_SPOTS = [
+    mysticRoom.at(3281, 5266),
+    mysticRoom.at(3287, 5266),
+    mysticRoom.at(3280, 5271),
+    mysticRoom.at(3282, 5260),
+];
+
+const MYSTIC_ATTACKS: BossAttackDef[] = [
+    {
+        name: "Mystic bolt",
+        kind: "projectile",
+        seq: MYSTIC_CAST,
+        castSpotAnim: MYSTIC_BOLT_CAST,
+        spotAnim: MYSTIC_BOLT,
+        impactSpotAnim: MYSTIC_BOLT_HIT,
+        damage: 2,
+        windup: 0.8,
+        cooldown: 0,
+        range: 14,
+        minRange: 2.5,
+        weight: 4,
+        speed: 9,
+    },
+    {
+        // Up close they punch instead, as OSRS's do against a prayer
+        name: "Mystic punch",
+        kind: "swing",
+        seq: MYSTIC_PUNCH,
+        damage: 3,
+        windup: 0.7,
+        cooldown: 0,
+        range: 2.5,
+        radius: 2.3,
+        weight: 4,
+    },
+    {
+        // Borrowed from Ocellus: between casts one flickers into the dark, out of reach, and comes
+        // back somewhere else near you. One at a time, so there's always one to hit
+        name: "Fade",
+        kind: "teleport",
+        fades: true,
+        damage: 0,
+        windup: 1.4,
+        cooldown: 5,
+        range: 30,
+        radius: 6,
+        weight: 2,
+        spaced: { group: "mystic fade", seconds: 1.6, shared: true },
+    },
+];
+
+function mystic(id: string, npcId: number, rest: Partial<EnemyDef> = {}): EnemyDef {
+    return {
+        id,
+        name: "Skeletal Mystic",
+        tags: ["undead"],
+        npcId,
+        idleSeq: 5483,
+        walkSeq: 5479,
+        attackSeq: MYSTIC_CAST,
+        deathSeq: MYSTIC_DEATH,
+        hp: 3000,
+        damage: 0,
+        speed: 1.8,
+        radius: 0.8,
+        xp: 500,
+        // A skeleton's
+        sounds: { attack: 776, hit: 779, death: 777 },
+        knockbackResist: 1,
+        healthBar: true,
+        ...rest,
+        boss: {
+            // Three or four at once: each slower than one on its own
+            attackInterval: 2.8,
+            enrage: { at: 0, message: "" },
+            attacks: MYSTIC_ATTACKS,
+        },
+    };
+}
+
+const COX_MYSTIC = mystic("cox_skeletal_mystic", 7604, {
+    spawnMessage: "Skeletal mystics rise among the crystals!",
+});
+const COX_MYSTIC_2 = mystic("cox_skeletal_mystic_2", 7605);
+const COX_MYSTIC_3 = mystic("cox_skeletal_mystic_3", 7606);
+
 // ---- The Great Olm ----
 
 // His head's attack, and his rise and his sink into the wall (skeleton 1661); his claws' idles
@@ -1287,6 +1528,12 @@ export const CHAMBERS_ENEMIES: EnemyDef[] = [
     VESPINE_SOLDIER,
     VASA,
     VASA_CRYSTAL,
+    COX_SHAMAN,
+    COX_SHAMAN_2,
+    COX_SHAMAN_SPAWN,
+    COX_MYSTIC,
+    COX_MYSTIC_2,
+    COX_MYSTIC_3,
     GREAT_OLM,
     ...OLM_CLAWS,
 ];
@@ -1354,6 +1601,17 @@ const COX_ROOMS: RaidRoomDef[] = [
         puzzle: ICE_DEMON_PUZZLE,
         roll: { floor: 0, kind: "puzzle" },
     }),
+    room("shamans", "The Lizardman shamans", HALL_SECONDS, {
+        boss: COX_SHAMAN.id,
+        bossHp: 7500,
+        bossAt: SHAMAN_SPOTS[0],
+        others: [
+            { boss: COX_SHAMAN_2.id, at: SHAMAN_SPOTS[1] },
+            { boss: COX_SHAMAN.id, at: SHAMAN_SPOTS[2], hard: true },
+        ],
+        par: 90,
+        roll: { floor: 0, kind: "combat" },
+    }),
     room("vanguards", "The Vanguards", HALL_SECONDS, {
         boss: VANGUARD_MELEE.id,
         bossHp: 6000,
@@ -1375,6 +1633,18 @@ const COX_ROOMS: RaidRoomDef[] = [
     room("vasa", "Vasa Nistirio", HALL_SECONDS, {
         boss: "vasa_nistirio",
         bossHp: 20000,
+        par: 90,
+        roll: { floor: 2, kind: "combat" },
+    }),
+    room("mystics", "The Skeletal mystics", HALL_SECONDS, {
+        boss: COX_MYSTIC.id,
+        bossHp: 6500,
+        bossAt: MYSTIC_SPOTS[0],
+        others: [
+            { boss: COX_MYSTIC_2.id, at: MYSTIC_SPOTS[1] },
+            { boss: COX_MYSTIC_3.id, at: MYSTIC_SPOTS[2] },
+            { boss: COX_MYSTIC.id, at: MYSTIC_SPOTS[3], hard: true },
+        ],
         par: 90,
         roll: { floor: 2, kind: "combat" },
     }),

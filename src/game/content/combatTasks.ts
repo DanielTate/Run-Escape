@@ -1040,6 +1040,22 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
             without: [{ attacks: ["Snowball", "Ice burst"] }],
         },
     },
+    {
+        // Every jump and pool stepped out of, and their spawn shot down before they go off. Its
+        // two are Normal's: Challenge Mode's third is the first's again (RaidRoomDef.others)
+        id: "shayzien_specialist",
+        name: "Shayzien Specialist",
+        description: "Kill the Lizardman shamans without being hit by one or their spawn.",
+        tier: "elite",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["cox_lizardman_shaman", "cox_lizardman_shaman_2"],
+            all: true,
+            without: [{ attacks: ["Jump", "Acid spit", "Claws", "Spawn explosion"] }],
+        },
+    },
 
     // Beneath Cursed Sands
     {
