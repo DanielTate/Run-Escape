@@ -3235,6 +3235,9 @@ touch the menu. Keep it that way: no dev tool behind a URL flag alone, and nothi
   when it's turned off as an import is (`importSave`: brought up to date if another branch kept
   it, and left kept if a newer game did), through `GameClient`'s own save path. What's earned
   while it's on goes with it. It stays on across reloads until then.
+- **Infinite gold** sets the save's coins to a billion, for the shops, keeping the save as it was
+  in the same way under a key of its own (`run-escape-dev-gold-backup`), so the two toggles go
+  on and off apart.
 - **Sim hotspots** draws the map's hotspots from the latest `sim-report.ts` (red squares where
   enemies were stuck, yellow where the bot was, with the seconds lost), lists the worst with a Go
   button that puts the hero there (beside it if it's in a wall), to turn on the Stuck monsters view

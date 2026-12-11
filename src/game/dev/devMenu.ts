@@ -203,6 +203,17 @@ export class DevMenu {
                 disabled: coop ? COOP : undefined,
             },
             {
+                section: "Save",
+                kind: "toggle",
+                label: "Infinite gold",
+                hint: dev.infiniteGold
+                    ? "A billion coins for the shops. Off puts your save back as it was: what's bought or earned since goes"
+                    : "A billion coins for the shops; your save's kept to put back",
+                on: dev.infiniteGold,
+                set: (on) => dev.setInfiniteGold(on),
+                disabled: coop ? COOP : undefined,
+            },
+            {
                 section: "Sims",
                 kind: "toggle",
                 label: "Sim hotspots",
