@@ -494,3 +494,89 @@ request until the whole raid's done.
 3. Tekton, then a puzzle (the Ice demon), then the Great Olm: the raid playable start to end.
 4. The other bosses and puzzles, one at a time, each with its Combat Achievements.
 5. The chest, its rewards, the bot and its sims, the docs.
+
+## 11. Balance
+
+Normal, solo, from the bot's sims: `MAP=chambers_of_xeric META=max ARMOURY=max DODGE=1
+scripts/game/simulate-run.ts <style> 12`, seeds 1-12, so every table plays the same raids. Each
+cell is rooms cleared of rooms reached over the 12 raids: the halls, each floor's rolled rooms
+(two bosses and a puzzle on floors 1 and 2, two bosses on floor 3), the Great Olm, and raids won.
+The bot is simple (CLAUDE.md, Simulations): read these as a comparison, not as how a player does.
+
+**As found**: one hall (the first floor's), and the old bot.
+
+| Style   | Halls | Floor 1 | Floor 2 | Floor 3 | Olm | Won  | Where it died                           |
+| ------- | ----- | ------- | ------- | ------- | --- | ---- | --------------------------------------- |
+| Wizard  | 12/12 | 24/28   | 21/22   | 14/14   | 0/7 | 0/12 | Olm 7, Tekton 4, Vanguards 1            |
+| Ranger  | 12/12 | 27/30   | 22/24   | 14/14   | 0/7 | 0/12 | Olm 7, Tekton 3, Vespula 1, Vanguards 1 |
+| Warrior | 12/12 | 8/18    | 4/5     | 2/2     | 0/1 | 0/12 | Tekton 9, Shamans 1, Vespula 1, Olm 1   |
+
+**Tekton was the bot, not his numbers.** Every room's way in is a two-tile dead end below its
+arrival tile. Tekton walked at the bot, `botMove`'s push off a boss backed it into that dead end,
+and Tekton (too wide to follow) stood at its mouth and swung until it died: 16 deaths in 36, the
+wizard's and ranger's too, at the same levels as the raids that got past him (the wizard died
+there at level 20 with 608 hall kills), so the warrior's fewer hall kills weren't it. A person
+steps out of a telegraphed swing and fights round him in the open. The bot now does too
+(`coxFightMove` in `botSteer.ts`, on this map only): out of a swing as it winds up, at its
+weapons' reach, round a walking boss towards the room's middle.
+
+| Style   | Halls | Floor 1 | Floor 2 | Floor 3 | Olm  | Won  | Where it died                               |
+| ------- | ----- | ------- | ------- | ------- | ---- | ---- | ------------------------------------------- |
+| Wizard  | 12/12 | 36/36   | 36/36   | 17/22   | 0/7  | 0/12 | Olm 7, Muttadiles 3, Guardians 1, Mystics 1 |
+| Ranger  | 12/12 | 36/36   | 36/36   | 24/24   | 0/12 | 0/12 | Olm 12                                      |
+| Warrior | 12/12 | 36/36   | 34/36   | 18/19   | 0/9  | 0/12 | Olm 9, Vespula 2, Guardians 1               |
+
+**The other two halls, and the bot reading the Olm.** The raid had only the first floor's hall, so
+a hero met the Olm at about level 25; each floor now starts with its hall, as section 3 says, and
+the Olm's met at about 40. The Olm has no phases for `fightMove`'s read, so the bot stood 2.5
+tiles from his mouth and walked into his lightning's bars: it now keeps well back from his claws
+with a ranged weapon, goes through the lightning's gaps, and steps off a bolt's line. The same
+numbers as before:
+
+| Style   | Halls | Floor 1 | Floor 2 | Floor 3 | Olm  | Won  | Where it died                     |
+| ------- | ----- | ------- | ------- | ------- | ---- | ---- | --------------------------------- |
+| Wizard  | 36/36 | 36/36   | 36/36   | 23/24   | 3/11 | 3/12 | Olm 8, Muttadiles 1               |
+| Ranger  | 36/36 | 36/36   | 36/36   | 24/24   | 2/12 | 2/12 | Olm 10                            |
+| Warrior | 32/33 | 36/36   | 31/32   | 18/18   | 1/9  | 1/12 | Olm 8, Vespula 1, Hall 1, other 1 |
+
+**After tuning.** The later floors' bosses had become a few seconds each, so their hitpoints are
+up; the Vanguards, the mystics' bolt, Vasa's falling rocks and the Muttadiles' spit and tidal
+wave hit a point harder, and the Guardians' slash a point lighter (melee has to stand in it). The
+Olm's hits came down (his specials hit 10 to 14, against a hero's 50 to 60 hitpoints), his
+claws to 8000, and the third hall is thinner. The bot also steps out from under a blast (the
+Vanguards' rocks and lava), waits out the Olm's sink mid-chamber, and leaves a clenched claw.
+
+| Style   | Halls | Floor 1 | Floor 2 | Floor 3 | Olm  | Won  | Where it died            |
+| ------- | ----- | ------- | ------- | ------- | ---- | ---- | ------------------------ |
+| Wizard  | 36/36 | 36/36   | 36/36   | 24/24   | 6/12 | 6/12 | Olm 6                    |
+| Ranger  | 35/36 | 36/36   | 36/36   | 22/22   | 6/11 | 6/12 | Olm 5, Hall 1            |
+| Warrior | 33/34 | 36/36   | 33/35   | 18/18   | 2/9  | 2/12 | Olm 7, Vespula 2, Hall 1 |
+
+A won raid takes 19 to 30 minutes. Seeds 13-24, a step before the last (the claws at 7500, his
+shards at 4, before the sink and clench reads): wizard 5 won, ranger 4, warrior 2, and the
+warrior's 4 deaths there at the Vanguards are what the blast step fixed.
+
+**With `REACT=0.25`** (each step a quarter of a second late), seeds 1-6, ranger and warrior: none
+won. Of the 12 raids 6 died at the Olm, mostly to his Crystal shards and Magic orbs, and 5 never
+got off the Tightrope: the bot's crossing between volleys stalls when its stops come late. The
+shards are partly the bot's: it sidesteps a bullet only within 3 tiles of it, where a person
+moves on the second's windup. If playtests find the shards unfair, slow them (from speed 8) before
+cutting what they hit for, and check the Tightrope's window by hand.
+
+Still uneven: the warrior wins a third as often as the others (4 in 12 the round before the
+last change, 2 after), nearly all of it at the Olm (2 of 9 who got there, against 6 of 12 and 6
+of 11), where it has to stand at his claws; and the ranged styles die nowhere but the Olm and a
+hall, so for them the rooms wear a raid down and the Olm ends it.
+
+Steven's call after these runs: the raid is to be hard, not impossible, and only a wall (a room a
+style with everything bought essentially can't get past) is to be fixed. Dying at a room 3 times
+in 10 is fine, as players play better than the bot. The walls were Tekton (the bot's dead end,
+above) and the Olm once the bot reached him (2 to 3 raids in 10 got past him, before his hits came
+down). Raising the later bosses' hitpoints and hits went past that, chasing the win rate: if
+playtests find floors 2 and 3 too hard, that's the change to undo first.
+
+The finds, checked the same way (seeds 1-12): the Dark relic's level 8 start leaves a hero about 2
+levels on after the first hall and 1.5 after the others (wizard, 9 raids: 3 won, against 4
+without), so it's in line. Vasa Minirio's siphon is not: with it along the wizard won 10 raids in
+12 and the ranger all 12 (6 each without), as 1% of what a raid's bosses take is about 1900
+hitpoints back over a raid, 780 of them at the Olm, against a hero's 50 to 60.
