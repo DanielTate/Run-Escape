@@ -20316,7 +20316,6 @@ export class Sim {
         return true;
     }
 
-    // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
     // Down to its share it lands as its grounded look for a while, then flies again with some of
     // its hitpoints back (BossDef.lands: Vespula). True while it's down.
     private stepLanding(enemy: Enemy, lands: NonNullable<BossDef["lands"]>): boolean {
@@ -20521,6 +20520,7 @@ export class Sim {
         }
     }
 
+    // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
     private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
         const state = enemy.bossState!;
         const at = state.retreat;
