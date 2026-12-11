@@ -404,10 +404,10 @@ crossbow rows, `ArenaFeatures.bolts`). Kill them or time the crossing. Pick up t
 the far side, carry it back.
 
 Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `TightropePuzzleDef`), cleared once
-the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282 to
-3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies, the
-chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751) is
-left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
+the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282
+to 3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies,
+the chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751)
+is left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
 Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
 mages (raid copies of 7559 and 7560, never moving, with their own hitpoints rather than the run's
 clock's, enough that a crossing's weapons fire leaves them standing) stand on the chasm's two
