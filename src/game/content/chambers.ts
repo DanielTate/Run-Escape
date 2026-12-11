@@ -2020,6 +2020,8 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "scatter", count: 7, spread: 9 }],
             radius: 0.9,
             spotAnim: ACID,
+            // Plain enough to see on his green floor
+            alpha: 0.35,
             lingers: { seconds: 8, interval: 0.6, damage: 0.5 },
         },
     },
@@ -2038,6 +2040,8 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "trail", ago: [0.5, 1, 1.5, 2, 2.5] }],
             radius: 0.8,
             spotAnim: ACID,
+            // Plain enough to see on his green floor
+            alpha: 0.35,
             lingers: { seconds: 6, interval: 0.6, damage: 0.5 },
         },
     },
@@ -2054,7 +2058,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         weight: 3,
         chain: { times: 4, windup: 0.7 },
         message: "Crystals fall on you! Keep moving!",
-        ground: { spots: [{ shape: "player" }], radius: 1, spotAnim: CRYSTAL_FALL },
+        ground: { spots: [{ shape: "player" }], radius: 1, spotAnim: CRYSTAL_FALL, shadow: true },
     },
     {
         name: "Crystal bombs",
@@ -2070,6 +2074,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "scatter", count: 3, spread: 7 }],
             radius: 3.2,
             spotAnim: 1357,
+            shadow: true,
         },
     },
     // His specials, in their order (OlmDef.specials), never picked otherwise
@@ -2082,7 +2087,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         range: -1,
         weight: 0,
         message: "Crystals grow under your feet! Step off them!",
-        ground: { spots: [{ shape: "player" }], radius: 1.3, spotAnim: CRYSTAL_FALL },
+        ground: { spots: [{ shape: "player" }], radius: 1.3, spotAnim: CRYSTAL_FALL, alpha: 0.4 },
     },
     {
         name: "Lightning",
@@ -2139,6 +2144,8 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "player" }, { shape: "scatter", count: 6, spread: 10 }],
             radius: 1.5,
             spotAnim: CRYSTAL_FALL,
+            // Under its shadow: a faint red ring is lost on his green floor
+            shadow: true,
         },
     },
     // The head alone: crystals all the while, and his life siphon to stand on
@@ -2155,6 +2162,8 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "player" }, { shape: "scatter", count: 3, spread: 9 }],
             radius: 1.5,
             spotAnim: CRYSTAL_FALL,
+            // Under its shadow: a faint red ring is lost on his green floor
+            shadow: true,
         },
     },
     {
