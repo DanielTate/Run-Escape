@@ -137,7 +137,7 @@ const TEKTON: EnemyDef = {
         guard: { damage: 2, stun: 0 },
         retreat: {
             every: 10,
-            at: TEKTON_ANVIL_AT,
+            at: [TEKTON_ANVIL_AT],
             walk: "Lumbering back",
             seconds: 8,
             seq: TEKTON_ANVIL,
@@ -148,6 +148,190 @@ const TEKTON: EnemyDef = {
             message: "Tekton returns to his anvil to repair his hammer!",
         },
         attacks: TEKTON_ATTACKS,
+    },
+};
+
+// ---- Vasa Nistirio ----
+
+// Throwing, his teleport's charge, and sat siphoning a crystal (his crystal form's idle, 7567)
+const VASA_THROW = 7410;
+const VASA_TELEPORT = 7409;
+const VASA_SIPHON = 7413;
+// A thrown rock landing, and his crystal's beam
+const VASA_ROCK = 1358;
+const VASA_BEAM = 1323;
+// How long he siphons a crystal for, if it's left standing (OSRS's 40 seconds, halved)
+const VASA_SIPHON_SECONDS = 20;
+
+// The four crystals on the pads in his room's corners (north-west, north-east, south-east,
+// south-west: across from each is two on), and where he stands to siphon each, in from it on open
+// floor, so his beam to it runs over the ways in to the crystal
+const vasaRoom = COX_PLACES.rooms.find((room) => room.id === "vasa")!;
+const VASA_CRYSTALS = [
+    vasaRoom.at(3272, 5305),
+    vasaRoom.at(3289, 5305),
+    vasaRoom.at(3289, 5287),
+    vasaRoom.at(3272, 5287),
+];
+const VASA_SPOTS = [
+    vasaRoom.at(3276, 5298),
+    vasaRoom.at(3286, 5297),
+    vasaRoom.at(3286, 5293),
+    vasaRoom.at(3276, 5293),
+];
+
+const VASA_ATTACKS: BossAttackDef[] = [
+    {
+        // A 3 by 3 rock where you stood
+        name: "Boulder",
+        kind: "ground",
+        seq: VASA_THROW,
+        damage: 5,
+        windup: 1.4,
+        cooldown: 0,
+        range: 14,
+        weight: 4,
+        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: VASA_ROCK },
+    },
+    {
+        name: "Boulder volley",
+        kind: "ground",
+        seq: VASA_THROW,
+        damage: 4,
+        windup: 1.6,
+        cooldown: 6,
+        range: 14,
+        weight: 2,
+        ground: {
+            spots: [{ shape: "player" }, { shape: "scatter", count: 2, spread: 3 }],
+            radius: 1.5,
+            spotAnim: VASA_ROCK,
+        },
+    },
+    {
+        // On waking, and after each crystal he's drained dry: the whole room dragged to his side
+        // (BossDef.retreat then), with the rocks to follow
+        name: "Teleport",
+        kind: "swing",
+        seq: VASA_TELEPORT,
+        castSpotAnim: VASA_BEAM,
+        damage: 1,
+        windup: 1.6,
+        cooldown: 0,
+        range: -1,
+        radius: 40,
+        weight: 0,
+        onHit: { pull: 0, pullSeconds: 0.4, bind: 0.6, attack: "Falling rocks" },
+        message: "Vasa Nistirio drags you to him! Get clear before the rocks fall!",
+    },
+    {
+        // Round him, where he's just dragged everyone
+        name: "Falling rocks",
+        kind: "swing",
+        damage: 8,
+        windup: 2,
+        cooldown: 0,
+        range: -1,
+        radius: 5.5,
+        weight: 0,
+        impact: { spots: [{ spotAnim: VASA_ROCK, fit: 4 }], shake: 0.3 },
+    },
+    {
+        // To his crystal, over whoever's in his way
+        name: "Stomp",
+        kind: "surge",
+        damage: 3,
+        windup: 0,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        speed: 4,
+        radius: 2,
+    },
+    {
+        // Borrowed from the Scarab Mages: a beam from him to his crystal that hurts to cross, so
+        // the way to it is round
+        name: "Siphon beam",
+        kind: "tether",
+        sound: -1,
+        spotAnim: VASA_BEAM,
+        damage: 3,
+        windup: 0,
+        cooldown: 0,
+        range: 30,
+        weight: 0,
+        tether: {
+            partner: "vasa_crystal",
+            width: 0.8,
+            seconds: VASA_SIPHON_SECONDS,
+            interval: 1,
+            warn: 1.2,
+        },
+    },
+];
+
+// What he siphons: ranged does under half, where OSRS's is immune to it (a ranger still has
+// to break it)
+const VASA_CRYSTAL: EnemyDef = {
+    id: "vasa_crystal",
+    name: "Glowing crystal",
+    npcId: 7568,
+    idleSeq: -1,
+    walkSeq: -1,
+    attackSeq: -1,
+    deathSeq: -1,
+    hp: 300,
+    damage: 0,
+    speed: 0,
+    radius: 1.8,
+    xp: 60,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    stationary: true,
+    healthBar: true,
+    protects: { styles: ["ranged"], damage: 0.4 },
+};
+
+const VASA: EnemyDef = {
+    id: "vasa_nistirio",
+    name: "Vasa Nistirio",
+    npcId: 7566,
+    idleSeq: 7416,
+    walkSeq: 7411,
+    attackSeq: VASA_THROW,
+    deathSeq: 7415,
+    hp: 4000,
+    damage: 0,
+    speed: 1.4,
+    radius: 2,
+    xp: 1200,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    spawnMessage: "Vasa Nistirio rises from the rocks!",
+    boss: {
+        attackInterval: 1.8,
+        // His crystals are his trick, not a rage
+        enrage: { at: 0, message: "Vasa Nistirio is enraged!" },
+        retreat: {
+            every: 5,
+            at: VASA_SPOTS,
+            walk: "Stomp",
+            seconds: VASA_SIPHON_SECONDS,
+            seq: VASA_SIPHON,
+            heal: 0.006,
+            attack: "Boulder",
+            interval: 3,
+            message: "Vasa Nistirio goes to siphon a crystal! Break it before he drains it!",
+            summon: {
+                enemyId: VASA_CRYSTAL.id,
+                at: VASA_CRYSTALS,
+                tether: "Siphon beam",
+                // Challenge Mode: two at once on his third
+                hardEvery: 3,
+            },
+            then: "Teleport",
+        },
+        attacks: VASA_ATTACKS,
     },
 };
 
@@ -513,7 +697,14 @@ const GREAT_OLM: EnemyDef = {
     },
 };
 
-export const CHAMBERS_ENEMIES: EnemyDef[] = [SCAVENGER_BEAST, TEKTON, GREAT_OLM, ...OLM_CLAWS];
+export const CHAMBERS_ENEMIES: EnemyDef[] = [
+    SCAVENGER_BEAST,
+    TEKTON,
+    VASA,
+    VASA_CRYSTAL,
+    GREAT_OLM,
+    ...OLM_CLAWS,
+];
 
 // ---- Its rooms ----
 
@@ -570,6 +761,12 @@ const COX_ROOMS: RaidRoomDef[] = [
         events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    room("vasa", "Vasa Nistirio", HALL_SECONDS, {
+        boss: "vasa_nistirio",
+        bossHp: 20000,
+        par: 90,
+        roll: { floor: 2, kind: "combat" },
+    }),
     {
         name: "The Great Olm",
         start: COX_PLACES.olm.arrive,

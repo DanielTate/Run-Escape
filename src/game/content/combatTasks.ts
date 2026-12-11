@@ -77,6 +77,7 @@ const PHOSANI_LAST_STAND = [
     "The dream's lattice",
 ];
 const TOB = "theatre_of_blood";
+const COX = "chambers_of_xeric";
 const TOMBS = "tombs_of_amascut";
 const SANDS = "beneath_cursed_sands";
 
@@ -967,6 +968,19 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         type: "killCount",
         mapId: TOB,
         goal: { kind: "beatMap", maps: [TOB], expert: true },
+    },
+
+    // The Chambers of Xeric
+    {
+        // He teleports as he wakes, and again only after draining a crystal dry, healing as he
+        // does: so it's never letting him finish a siphon
+        id: "stop_drop_and_roll",
+        name: "Stop Drop and Roll",
+        description: "Kill Vasa Nistirio before his second teleport.",
+        tier: "master",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "kill", bossIds: ["vasa_nistirio"], without: ["heals"] },
     },
 
     // Beneath Cursed Sands

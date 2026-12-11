@@ -40,9 +40,26 @@ const tekton = getEnemy("tekton");
 const TEST_TEKTON: EnemyDef = {
     ...tekton,
     id: "test_tekton",
-    boss: { ...tekton.boss!, retreat: { ...tekton.boss!.retreat!, at: at(30, 50) } },
+    boss: { ...tekton.boss!, retreat: { ...tekton.boss!.retreat!, at: [at(30, 50)] } },
 };
-for (const def of [TEST_OLM, TEST_TEKTON]) {
+// Vasa with his crystals in the field's corners and his spots in from them
+const vasa = getEnemy("vasa_nistirio");
+const TEST_VASA: EnemyDef = {
+    ...vasa,
+    id: "test_vasa",
+    boss: {
+        ...vasa.boss!,
+        retreat: {
+            ...vasa.boss!.retreat!,
+            at: [at(20, 40), at(40, 40), at(40, 20), at(20, 20)],
+            summon: {
+                ...vasa.boss!.retreat!.summon!,
+                at: [at(10, 50), at(50, 50), at(50, 10), at(10, 10)],
+            },
+        },
+    },
+};
+for (const def of [TEST_OLM, TEST_TEKTON, TEST_VASA]) {
     ENEMY_BY_ID.set(def.id, def);
 }
 
@@ -58,16 +75,19 @@ function fightMap(boss: string): MapDef {
 }
 const OLM_MAP = fightMap(TEST_OLM.id);
 const TEKTON_MAP = fightMap(TEST_TEKTON.id);
+const VASA_MAP = fightMap(TEST_VASA.id);
 afterAll(() => {
-    for (const id of [TEST_OLM.id, TEST_TEKTON.id]) {
+    for (const id of [TEST_OLM.id, TEST_TEKTON.id, TEST_VASA.id]) {
         ENEMY_BY_ID.delete(id);
     }
     MAP_BY_ID.delete(OLM_MAP.id);
     MAP_BY_ID.delete(TEKTON_MAP.id);
+    MAP_BY_ID.delete(VASA_MAP.id);
 });
 
-function fight(map: MapDef): Sim {
+function fight(map: MapDef, hard = false): Sim {
     const sim = new Sim({
+        hard,
         grid: makeGrid(field(), 1000, 1000),
         mapId: map.id,
         characterId: "warrior",
@@ -154,5 +174,95 @@ describe("Tekton", () => {
         seconds(sim, 8);
         expect(sim.isRetreating(tek)).toBe(false);
         expect(tek.bossState!.enraged).toBe(true);
+    });
+});
+
+describe("Vasa Nistirio", () => {
+    function crystals(sim: Sim) {
+        return sim.enemies.filter((e) => e.def.id === "vasa_crystal" && !e.dead);
+    }
+
+    // Until he's sat at a crystal, at most this long
+    function toSiphon(sim: Sim, boss: ReturnType<typeof bossOf>) {
+        for (let i = 0; i < 60 && boss.bossState!.retreat?.summons === undefined; i++) {
+            seconds(sim, 0.5);
+        }
+        expect(boss.bossState!.retreat?.summons).toBeDefined();
+    }
+    const bossOf = (sim: Sim) => {
+        seconds(sim, 0.1);
+        return boss(sim, TEST_VASA.id);
+    };
+
+    it("drags the player to him as he wakes, then rocks fall round him", () => {
+        const sim = fight(VASA_MAP);
+        const vasa = bossOf(sim);
+        // Kept up rather than invulnerable: a reviving player isn't dragged
+        for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) {
+            sim.player.invulnerable = 0;
+            sim.player.hp = sim.player.maxHp;
+            sim.step();
+        }
+        expect(Math.hypot(sim.player.x - vasa.x, sim.player.y - vasa.y)).toBeLessThan(
+            vasa.radius + 1,
+        );
+        expect(vasa.bossState!.windup?.attack.name ?? vasa.bossState!.follow?.attack.name).toBe(
+            "Falling rocks",
+        );
+    });
+
+    it("can't be hurt while his crystal stands, and breaking it ends his siphon unhealed", () => {
+        const sim = fight(VASA_MAP);
+        const vasa = bossOf(sim);
+        toSiphon(sim, vasa);
+        seconds(sim, 1);
+        expect(crystals(sim)).toHaveLength(1);
+        expect(sim.damageEnemy(vasa, 100, 0, vasa.x, vasa.y)).toBe(0);
+        // His beam runs to it
+        expect(sim.tethers.some((t) => sim.tetherEnds(t)?.partner.def.id === "vasa_crystal")).toBe(
+            true,
+        );
+        vasa.hp = vasa.maxHp / 2;
+        const [crystal] = crystals(sim);
+        sim.damageEnemy(crystal, 1e7, 0, crystal.x, crystal.y);
+        seconds(sim, 1);
+        expect(vasa.bossState!.retreat).toBeUndefined();
+        expect(vasa.hp).toBe(vasa.maxHp / 2);
+        expect(sim.damageEnemy(vasa, 100, 0, vasa.x, vasa.y)).toBeGreaterThan(0);
+    });
+
+    it("left to drain it, heals and teleports again", () => {
+        const sim = fight(VASA_MAP);
+        const vasa = bossOf(sim);
+        toSiphon(sim, vasa);
+        vasa.hp = vasa.maxHp / 2;
+        const healed: string[] = [];
+        for (let i = 0; i < 25 * TICKS_PER_SECOND && vasa.bossState!.retreat; i++) {
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            for (const event of sim.takeEvents()) {
+                if (event.type === "enemyHealed") {
+                    healed.push(event.enemyId);
+                }
+            }
+        }
+        expect(healed).toEqual([TEST_VASA.id]);
+        expect(vasa.hp).toBeGreaterThan(vasa.maxHp * 0.6);
+        expect(crystals(sim)).toHaveLength(0);
+        expect(vasa.bossState!.windup?.attack.name).toBe("Teleport");
+    });
+
+    it("lights two crystals at once on his third siphon in Challenge Mode", () => {
+        const sim = fight(VASA_MAP, true);
+        const vasa = bossOf(sim);
+        for (let siphon = 1; siphon <= 3; siphon++) {
+            toSiphon(sim, vasa);
+            seconds(sim, 0.5);
+            expect(crystals(sim)).toHaveLength(siphon === 3 ? 2 : 1);
+            for (const crystal of crystals(sim)) {
+                sim.damageEnemy(crystal, 1e7, 0, crystal.x, crystal.y);
+            }
+            seconds(sim, 0.5);
+        }
     });
 });

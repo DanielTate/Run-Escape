@@ -432,6 +432,8 @@
   "combat.task.theatre_perfectionist.desc": "Beat the Theatre of Blood doing Perfect Maiden, Rain Check, Mazemaster, Dry Feet and Green Light, all in the same run.",
   "combat.task.expert_witness.name": "Expert Witness",
   "combat.task.expert_witness.desc": "Beat the Theatre of Blood on expert mode.",
+  "combat.task.stop_drop_and_roll.name": "Stop Drop and Roll",
+  "combat.task.stop_drop_and_roll.desc": "Kill Vasa Nistirio before his second teleport.",
   "combat.task.below_the_sands.name": "Below the Sands",
   "combat.task.below_the_sands.desc": "Kill the Menaphite Akh, Beneath Cursed Sands' last fight.",
   "combat.task.off_the_hook.name": "Off the Hook",

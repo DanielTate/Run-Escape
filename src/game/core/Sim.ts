@@ -19254,23 +19254,33 @@ export class Sim {
     private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
         const state = enemy.bossState!;
         const at = state.retreat;
+        const attacks = enemy.def.boss!.attacks;
         if (!at) {
+            // What it opens the fight with (Vasa's teleport)
+            if (retreat.then && state.retreatAttacks === undefined) {
+                state.retreatAttacks = 0;
+                this.startBossAttack(enemy, attacks.find((a) => a.name === retreat.then)!);
+                return true;
+            }
             if ((state.retreatAttacks ?? 0) < retreat.every || state.chain || state.follow) {
                 return false;
             }
-            const walk = enemy.def.boss!.attacks.find((a) => a.name === retreat.walk)!;
-            state.retreat = { nextAttack: 0 };
+            const walk = attacks.find((a) => a.name === retreat.walk)!;
+            const spot = retreat.at.length > 1 ? this.rng.int(retreat.at.length) : 0;
+            state.retreat = { nextAttack: 0, spot };
             state.retreatAttacks = 0;
+            state.retreats = (state.retreats ?? 0) + 1;
             this.emit({ type: "notice", message: retreat.message });
             this.startSurge(enemy, walk, {
                 fromX: enemy.x,
                 fromY: enemy.y,
-                toX: retreat.at.x,
-                toY: retreat.at.y,
+                toX: retreat.at[spot].x,
+                toY: retreat.at[spot].y,
                 halfWidth: walk.radius ?? enemy.radius,
             });
             return true;
         }
+        const summon = retreat.summon;
         if (at.until === undefined) {
             // There: it sets to work
             at.until = this.tick + secondsToTicks(retreat.seconds);
@@ -19278,25 +19288,68 @@ export class Sim {
             enemy.anim = "attack";
             enemy.attackSeq = retreat.seq;
             enemy.animStart = this.tick;
+            if (summon) {
+                // Its crystal, and on hard mode now and then the one across from it too
+                const spots = [summon.at[at.spot]];
+                if (
+                    summon.hardEvery &&
+                    this.hardBosses &&
+                    state.retreats! % summon.hardEvery === 0
+                ) {
+                    spots.push(summon.at[(at.spot + 2) % summon.at.length]);
+                }
+                const def = getEnemy(summon.enemyId);
+                at.summons = spots.flatMap(
+                    (spot) => this.spawnEnemy(def, "normal", spot)?.uid ?? [],
+                );
+                this.startBossAttack(enemy, attacks.find((a) => a.name === summon.tether)!);
+                at.nextAttack = this.tick + secondsToTicks(retreat.interval);
+                // Out of reach while they stand, windups and all
+                enemy.shieldEnd = at.until;
+                enemy.attackSeq = retreat.seq;
+            }
         }
-        if (this.tick >= at.until) {
+        const standing = at.summons?.filter((uid) =>
+            this.enemies.some((e) => e.uid === uid && !e.dead),
+        );
+        // Its crystals broken: it's done, unhealed
+        const broken = summon !== undefined && standing!.length === 0;
+        if (this.tick >= at.until || broken) {
             state.retreat = undefined;
+            if (summon) {
+                enemy.shieldEnd = this.tick;
+            }
             state.retreatFury = retreat.fury;
             enemy.attackSeq = enemy.def.attackSeq;
             enemy.attackCooldown = 0;
-            if (!state.enraged) {
+            if (retreat.fury !== undefined && !state.enraged) {
                 this.enrage(enemy);
+            }
+            if (summon && !broken) {
+                // A whole stay: what it's drawn from them, and on with what follows
+                enemy.hp = Math.min(
+                    enemy.maxHp,
+                    enemy.hp + enemy.maxHp * retreat.heal * retreat.seconds,
+                );
+                this.emit({ type: "enemyHealed", enemyId: enemy.def.id, healerId: summon.enemyId });
+                for (const uid of standing!) {
+                    this.vanish(this.enemies.find((e) => e.uid === uid)!);
+                }
+            }
+            if (retreat.then && !broken) {
+                this.startBossAttack(enemy, attacks.find((a) => a.name === retreat.then)!);
             }
             return false;
         }
-        enemy.hp = Math.min(
-            enemy.maxHp,
-            enemy.hp + (enemy.maxHp * retreat.heal) / TICKS_PER_SECOND,
-        );
+        if (!summon) {
+            enemy.hp = Math.min(
+                enemy.maxHp,
+                enemy.hp + (enemy.maxHp * retreat.heal) / TICKS_PER_SECOND,
+            );
+        }
         if (this.tick >= at.nextAttack) {
             at.nextAttack = this.tick + secondsToTicks(retreat.interval);
-            const attack = enemy.def.boss!.attacks.find((a) => a.name === retreat.attack)!;
-            this.startBossAttack(enemy, attack);
+            this.startBossAttack(enemy, attacks.find((a) => a.name === retreat.attack)!);
             // Its own seq again once that's out
             enemy.attackSeq = retreat.seq;
         }
@@ -25207,6 +25260,10 @@ export class Sim {
                     // A blast's impact is already showing where it landed
                     const damage = this.getBossDamage(enemy, attack);
                     this.bossHit(enemy.def.id, enemy, attack, damage, attack.kind !== "blast");
+                    // Dragged in (BossAttackDef.onHit: Vasa's teleport)
+                    if (attack.onHit && !this.runOver && !this.reviving) {
+                        this.bindToBoss(enemy, attack);
+                    }
                 }
             });
             if (this.runOver) {

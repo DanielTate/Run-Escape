@@ -662,6 +662,51 @@ function walkTiles(sim: Sim, x: number, y: number): number | undefined {
     return Math.max(straight, field.getCost(tileX, tileY) / 10);
 }
 
+// To the open tile beside the nearest of what a boss on its retreat called up (BossDef.retreat
+// summon) that's the shortest walk, off its tether, and there to stand; undefined with none up
+function toSummon(sim: Sim, boss: Enemy): { x: number; y: number } | undefined {
+    const uids = boss.bossState?.retreat?.summons;
+    if (!uids) {
+        return undefined;
+    }
+    const player = sim.player;
+    let best: { x: number; y: number } | undefined;
+    let bestWalk = Infinity;
+    for (const summon of sim.enemies) {
+        if (summon.dead || !uids.includes(summon.uid)) {
+            continue;
+        }
+        const reach = summon.radius + 1.2;
+        for (let y = Math.floor(summon.y - reach); y <= summon.y + reach; y++) {
+            for (let x = Math.floor(summon.x - reach); x <= summon.x + reach; x++) {
+                if (
+                    grid.isSolid(x, y) ||
+                    Math.hypot(x + 0.5 - summon.x, y + 0.5 - summon.y) > reach
+                ) {
+                    continue;
+                }
+                const walk = walkTiles(sim, x + 0.5, y + 0.5);
+                // and further from him than it is, so it's what the weapons go for
+                const near = Math.hypot(x + 0.5 - boss.x, y + 0.5 - boss.y);
+                if (walk !== undefined && walk < bestWalk && near > reach) {
+                    best = { x: x + 0.5, y: y + 0.5 };
+                    bestWalk = walk;
+                }
+            }
+        }
+    }
+    if (!best) {
+        return undefined;
+    }
+    const away = Math.hypot(best.x - player.x, best.y - player.y);
+    if (away < 0.4) {
+        return offTether(sim) ?? { x: 0, y: 0 };
+    }
+    const to = wayTo(sim, best.x, best.y);
+    const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+    return offTether(sim) ?? { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+}
+
 // Where to head for to get to (x, y): straight there when nothing's in the way,
 // or else the furthest tile back along the walk from it (the flow field's steps
 // towards the player) that the player can walk to straight
@@ -797,6 +842,12 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
         if (way) {
             return way;
         }
+    }
+    // Over to what a boss is drawing on to break it, as it can't be hurt meanwhile (Vasa's
+    // crystals, BossDef.retreat summon)
+    const crystal = boss && !boss.dead ? toSummon(sim, boss) : undefined;
+    if (crystal) {
+        return crystal;
     }
     if (!boss || !state || !phase || boss.dead) {
         return undefined;

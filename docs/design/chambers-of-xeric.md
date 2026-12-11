@@ -128,6 +128,13 @@ Ours:
   from the crystal to Vasa, and crossing it hurts. Getting to the crystal means going round.
 - **CM**: two crystals lit at once on his third siphon.
 
+Built as: `BossDef.retreat` (Tekton's anvil walk) with a spot per crystal, its `summon` (the
+crystal, its tether, `hardEvery` for CM's second one) and `then` (the teleport, on waking and
+after each siphon he finishes). The teleport is a swing over the whole room with `onHit.pull`;
+the rocks a swing round him to run out of, so solo there's no split. He heals only for a whole
+siphon (as OSRS since 2023), all at once, so Stop Drop and Roll is never letting him finish one
+(`kill` without `heals`). Boulders are ground marks. The bot goes to break the crystals.
+
 ### Vespula (floor 2)
 
 OSRS: a flying insect over four lux grubs and an abyssal portal. She stings grubs until they hatch

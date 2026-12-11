@@ -67,6 +67,7 @@ export type DiaryEntry = {
 export const MECHANIC_NAMES: ReadonlySet<string> = new Set([
     "Totem",
     "Boulder",
+    "Glowing crystal",
     "Cracked boulder",
     "Rubble",
     "Het's Seal",

@@ -2327,21 +2327,36 @@ export type BossDef = {
         message: string;
         wakeMessage: string;
     };
-    // Every `every` of its attacks it goes back to `at` (world tiles) with its `walk` attack (a
-    // surge, through whoever's in its way), and stays there `seconds` with `seq`, healing `heal`
-    // of its hitpoints a second and doing only `attack`, every `interval` seconds. Then it's
-    // enraged (its `enraged` attacks, quicker, tinted) for `fury` attacks (Tekton at his anvil).
+    // Every `every` of its attacks it goes back to `at` (world tiles; one of them, picked each
+    // time) with its `walk` attack (a surge, through whoever's in its way), and stays there
+    // `seconds` with `seq`, healing `heal` of its hitpoints a second and doing only `attack`, every
+    // `interval` seconds. Then it's enraged (its `enraged` attacks, quicker, tinted) for `fury`
+    // attacks, if it has a fury (Tekton at his anvil).
     retreat?: {
         every: number;
-        at: { x: number; y: number };
+        at: { x: number; y: number }[];
         walk: string;
         seconds: number;
         seq: number;
         heal: number;
         attack: string;
         interval: number;
-        fury: number;
+        fury?: number;
         message: string;
+        // What it draws on there (Vasa's crystals): enemyId called up at the spot of summon.at that
+        // goes with its spot in at, as it gets there, with its tether (an attack, by name) cast at
+        // once. It can't be hurt while one stands, and killing them ends its stay, unhealed: it
+        // heals (all of seconds' heal at once) only for a whole stay. On hard mode every hardEvery
+        // stays, a second one comes up at the spot across from it.
+        summon?: {
+            enemyId: string;
+            at: { x: number; y: number }[];
+            tether: string;
+            hardEvery?: number;
+        };
+        // An attack (by name) it opens the fight with, and uses as it leaves after a whole stay
+        // (Vasa's teleport)
+        then?: string;
     };
     // Further than this from the player, it blinks back to about keep tiles
     // from them (a fight across a big arena stays on the screen). With jump,

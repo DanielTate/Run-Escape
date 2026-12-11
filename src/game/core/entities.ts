@@ -276,10 +276,12 @@ export type BossState = {
     napEnd?: number;
     nextNap?: number;
     // BossDef.retreat: its attacks since it was last back, where it's at with one (walking
-    // back, or there until `until`), and the attacks it's still enraged for after one
+    // back, or there until `until`, which of its spots, what it called up there), the attacks
+    // it's still enraged for after one, and how many it's been on
     retreatAttacks?: number;
-    retreat?: { until?: number; nextAttack: number };
+    retreat?: { until?: number; nextAttack: number; spot: number; summons?: number[] };
     retreatFury?: number;
+    retreats?: number;
     // BossDef.colours: when it next changes
     nextColour?: number;
     // BossDef.stare: the way it's staring (radians, none until it does), and when it next turns
