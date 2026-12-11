@@ -442,7 +442,7 @@ TROPHIES.push(
         id: "metamorphic_dust",
         name: "Metamorphic dust",
         objId: 22386,
-        how: `${COX_CM_PURPLE} Unlocks the Olmlet's other forms as pets, each with its own passive in a raid: Puppadile gives 1% of your hitpoints back every 5 s, Tektiny takes 8% off the bosses' hits, Vanguard earns 15% more raid points, Vasa Minirio heals 2% of the damage you do to the bosses and Vespina makes you 8% faster.`,
+        how: `${COX_CM_PURPLE} Unlocks the Olmlet's other forms as pets, each with its own passive in a raid: Puppadile gives 1% of your hitpoints back every 5 s, Tektiny takes 8% off the bosses' hits, Vanguard earns 15% more raid points, Vasa Minirio heals 0.5% of the damage you do to the bosses and Vespina makes you 8% faster.`,
         from: { ...COX, weight: 1, hard: true },
     },
     {
