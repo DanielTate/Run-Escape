@@ -5584,6 +5584,7 @@ export class Sim {
                         bossState.dash ||
                         this.isStunned(enemy) ||
                         this.isNapping(enemy) ||
+                        this.isRetreating(enemy) ||
                         // and hauling someone in (BossAttackDef.onHit)
                         this.heroes.some((hero) => hero.drag !== undefined)
                     ) {
@@ -8966,7 +8967,11 @@ export class Sim {
         if (this.raidStage === "waves") {
             // Its time's up, or the portal brought it on (and if the boss couldn't come yet, it
             // tries again next tick)
-            if (this.tick >= this.raidBossDueTick) {
+            if (this.tick >= this.raidBossDueTick && !room.boss) {
+                // Only waves: the room's cleared as its boss's would be (below)
+                this.raidStage = "boss";
+                this.raidStageTick = this.tick;
+            } else if (this.tick >= this.raidBossDueTick) {
                 this.startRaidBoss(room, last);
             } else {
                 this.stepTeleporter(room);
@@ -14646,7 +14651,7 @@ export class Sim {
         this.moveParty(room.arrive);
         this.useSpawnHero();
         const boss = this.spawnBoss(
-            getEnemy(room.boss),
+            getEnemy(room.boss!),
             last ? "finalBoss" : "boss",
             room.bossHp,
             room.bossAt,
@@ -19229,6 +19234,64 @@ export class Sim {
         return true;
     }
 
+    // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
+    private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
+        const state = enemy.bossState!;
+        const at = state.retreat;
+        if (!at) {
+            if ((state.retreatAttacks ?? 0) < retreat.every || state.chain || state.follow) {
+                return false;
+            }
+            const walk = enemy.def.boss!.attacks.find((a) => a.name === retreat.walk)!;
+            state.retreat = { nextAttack: 0 };
+            state.retreatAttacks = 0;
+            this.emit({ type: "notice", message: retreat.message });
+            this.startSurge(enemy, walk, {
+                fromX: enemy.x,
+                fromY: enemy.y,
+                toX: retreat.at.x,
+                toY: retreat.at.y,
+                halfWidth: walk.radius ?? enemy.radius,
+            });
+            return true;
+        }
+        if (at.until === undefined) {
+            // There: it sets to work
+            at.until = this.tick + secondsToTicks(retreat.seconds);
+            enemy.vx = enemy.vy = 0;
+            enemy.anim = "attack";
+            enemy.attackSeq = retreat.seq;
+            enemy.animStart = this.tick;
+        }
+        if (this.tick >= at.until) {
+            state.retreat = undefined;
+            state.retreatFury = retreat.fury;
+            enemy.attackSeq = enemy.def.attackSeq;
+            enemy.attackCooldown = 0;
+            if (!state.enraged) {
+                this.enrage(enemy);
+            }
+            return false;
+        }
+        enemy.hp = Math.min(
+            enemy.maxHp,
+            enemy.hp + (enemy.maxHp * retreat.heal) / TICKS_PER_SECOND,
+        );
+        if (this.tick >= at.nextAttack) {
+            at.nextAttack = this.tick + secondsToTicks(retreat.interval);
+            const attack = enemy.def.boss!.attacks.find((a) => a.name === retreat.attack)!;
+            this.startBossAttack(enemy, attack);
+            // Its own seq again once that's out
+            enemy.attackSeq = retreat.seq;
+        }
+        return true;
+    }
+
+    // BossDef.retreat: at its spot (not on its way)
+    isRetreating(enemy: Enemy): boolean {
+        return enemy.bossState?.retreat?.until !== undefined;
+    }
+
     // BossDef.naps: down right now (the bot walks up to it then)
     isNapping(enemy: Enemy): boolean {
         const napEnd = enemy.bossState?.napEnd;
@@ -19310,6 +19373,9 @@ export class Sim {
             return;
         }
         if (def.naps && !state.windup && this.stepNap(enemy, def.naps)) {
+            return;
+        }
+        if (def.retreat && !state.windup && this.stepRetreat(enemy, def.retreat)) {
             return;
         }
         this.stepColours(enemy);
@@ -19672,6 +19738,16 @@ export class Sim {
         if (def.akkha && !attack.ordeal && this.tombsAkkha?.uid === enemy.uid) {
             this.tombsAkkha.attacks++;
             this.akkhaKeepBack(enemy);
+        }
+        // Towards its next retreat, and its fury after the last running out (BossDef.retreat)
+        if (def.retreat && !state.retreat) {
+            state.retreatAttacks = (state.retreatAttacks ?? 0) + 1;
+            if (state.retreatFury !== undefined && --state.retreatFury <= 0) {
+                state.retreatFury = undefined;
+                state.enraged = false;
+                enemy.speed /= ENRAGED_SPEED;
+                enemy.tint = 0xffffff;
+            }
         }
         // Its windup runs from when it's there
         const middle = attack.toMiddle ? this.leapToMiddle(enemy, attack) : undefined;

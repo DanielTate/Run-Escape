@@ -11,7 +11,9 @@ export function isPrayerIgnored(def: EnemyDef, expert: boolean): boolean {
 // Whether a raid has a boss with colours, which takes its colour's style better than its prayer
 // says (BossDef.colours.ownStyle): the cards' warning is then for most of its bosses
 export function raidHasColours(map: MapDef): boolean {
-    return (map.raid?.rooms ?? []).some((room) => getEnemy(room.boss).boss?.colours !== undefined);
+    return (map.raid?.rooms ?? []).some(
+        (room) => room.boss !== undefined && getEnemy(room.boss).boss?.colours !== undefined,
+    );
 }
 
 // The share of a style's damage every boss in a raid takes, when they all pray against it (the
@@ -31,6 +33,9 @@ export function getRaidBossShare(
     }
     let share = 0;
     for (const room of rooms) {
+        if (!room.boss) {
+            continue;
+        }
         const boss = getEnemy(room.boss);
         const protects = boss.protects;
         if (!protects || !protects.styles.includes(style) || isPrayerIgnored(boss, expert)) {

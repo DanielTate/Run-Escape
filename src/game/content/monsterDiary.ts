@@ -173,7 +173,9 @@ export function mapAppearances(map: MapDef): Map<string, Appearance[]> {
     for (const room of map.raid?.rooms ?? []) {
         addWaves(found, map.id, room.waves, room.name);
         addEvents(found, map.id, room.events, room.name);
-        push(found, room.boss, { mapId: map.id, how: "boss", from: room.at, place: room.name });
+        if (room.boss) {
+            push(found, room.boss, { mapId: map.id, how: "boss", from: room.at, place: room.name });
+        }
     }
     for (const id of map.fun?.bosses.pool ?? []) {
         push(found, id, { mapId: map.id, how: "pool", from: map.fun!.bosses.firstAt });

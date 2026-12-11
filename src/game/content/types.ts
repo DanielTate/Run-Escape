@@ -2285,6 +2285,22 @@ export type BossDef = {
         message: string;
         wakeMessage: string;
     };
+    // Every `every` of its attacks it goes back to `at` (world tiles) with its `walk` attack (a
+    // surge, through whoever's in its way), and stays there `seconds` with `seq`, healing `heal`
+    // of its hitpoints a second and doing only `attack`, every `interval` seconds. Then it's
+    // enraged (its `enraged` attacks, quicker, tinted) for `fury` attacks (Tekton at his anvil).
+    retreat?: {
+        every: number;
+        at: { x: number; y: number };
+        walk: string;
+        seconds: number;
+        seq: number;
+        heal: number;
+        attack: string;
+        interval: number;
+        fury: number;
+        message: string;
+    };
     // Further than this from the player, it blinks back to about keep tiles
     // from them (a fight across a big arena stays on the screen). With jump,
     // it plays downSeq for seconds where it is, then upSeq for seconds where
@@ -4798,7 +4814,9 @@ export type RaidRoomDef = {
     at: number;
     waves: WaveDef[];
     events: RunEventDef[];
-    boss: string;
+    // None for a hall that's only waves (the Chambers of Xeric's scavengers): on to the next room
+    // once its time's up
+    boss?: string;
     bossHp?: number;
     // Seconds its boss can take for all of a room's speed points (getRoomPoints): what its fight's
     // tuned to take a strong player

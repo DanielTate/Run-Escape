@@ -445,7 +445,7 @@ describe("raids", () => {
 
     it("has every raid boss call in the raid's Nylocas, which shoot", () => {
         const tob = MAP_BY_ID.get("theatre_of_blood")!;
-        const bosses = new Set(tob.raid!.rooms.map((r) => r.boss));
+        const bosses = new Set(tob.raid!.rooms.map((r) => r.boss!));
         for (const id of [...bosses]) {
             const rises = getEnemy(id).boss?.rises?.into;
             if (rises) {
@@ -536,7 +536,7 @@ describe("raids", () => {
         }
     });
 
-    it("lists its raids' rooms in order, each with a boss", () => {
+    it("lists its raids' rooms in order, each with a boss or only waves, the last a boss", () => {
         // The Theatre's rooms; the Tombs of Amascut's paths are its own (MapDef.tombs)
         for (const map of RAID_MAPS.filter((m) => m.raid)) {
             const rooms = map.raid!.rooms;
@@ -544,7 +544,13 @@ describe("raids", () => {
             const bossEvents = map.events.filter(
                 (e) => e.kind === "boss" || e.kind === "finalBoss",
             );
-            expect(bossEvents.map((e) => e.enemyId)).toEqual(rooms.map((r) => r.boss));
+            expect(bossEvents.map((e) => e.enemyId)).toEqual(
+                rooms.flatMap((r) => (r.boss ? [r.boss] : [])),
+            );
+            for (const r of rooms.filter((r) => !r.boss)) {
+                expect(r.waves.length).toBeGreaterThan(0);
+            }
+            expect(rooms.at(-1)!.boss).toBeDefined();
             expect(bossEvents.at(-1)!.kind).toBe("finalBoss");
         }
     });

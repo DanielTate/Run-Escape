@@ -1,9 +1,10 @@
 import { THEATRE_OF_BLOOD, TOB_ROOM_PLACES, TobRoomId } from "../scaperune/maps/theatreOfBlood";
 import { TOMBS_OF_AMASCUT_MAP } from "../scaperune/maps/tombsOfAmascut";
 import { getRecipeArena } from "../scaperune/recipe";
+import { CHAMBERS_OF_XERIC_MAP } from "./chambers";
+import { allOf, roomEvents, roomWaves } from "./raidRooms";
 import { TOMBS_SUPPLIES } from "./tombs";
-import { MapDef, RaidRoomDef, RaidSupplyDef, RandomEventDef, RunEventDef, WaveDef } from "./types";
-import { LUMBRIDGE_WAVES } from "./waves";
+import { MapDef, RaidRoomDef, RaidSupplyDef, RandomEventDef } from "./types";
 
 // Raids (MapDef.raid): a run through rooms one after another, each its waves and then its boss in
 // a room of its own, rather than one fifteen minute timeline. Open from the start, outside the
@@ -134,30 +135,6 @@ export const RAID_SUPPLY_CHEST: RandomEventDef = {
 // Each room's waves last this long from when it starts, however quickly the last boss went down
 // (its `at` is where it'd fall with no time spent on bosses: five minutes, ten, and so on)
 const ROOM_MINUTES = 5;
-// A room's waves: a new one every WAVE_STEP seconds, WAVES_A_ROOM of them
-const WAVE_STEP = 60;
-const WAVES_A_ROOM = 5;
-
-// A room's waves keep Lumbridge's pace for how far into the raid it is, over a run twice its
-// length (room n starts at Lumbridge's wave 2.5n). Its three lists of who comes are spread over
-// its five waves. `crowd` scales how many come (spawnRate, minAlive and maxAlive) for a hall whose
-// enemies hurt more than the pace allows for.
-function roomWaves(room: number, enemies: WaveDef["enemies"][], crowd = 1): WaveDef[] {
-    const first = Math.round(room * 2.5);
-    return Array.from({ length: WAVES_A_ROOM }, (_, i) => {
-        const pace = LUMBRIDGE_WAVES[Math.min(first + i, LUMBRIDGE_WAVES.length - 1)];
-        const who =
-            enemies[Math.min(Math.floor((i * enemies.length) / WAVES_A_ROOM), enemies.length - 1)];
-        return {
-            ...pace,
-            start: i * WAVE_STEP,
-            enemies: who,
-            spawnRate: pace.spawnRate * crowd,
-            minAlive: Math.round(pace.minAlive * crowd),
-            maxAlive: Math.round(pace.maxAlive * crowd),
-        };
-    });
-}
 
 // The Nylocas hall's crowd (roomWaves' `crowd`, and its ring): most of its Nylocas shoot from
 // range, so at the pace's full numbers a player was hit from every side at once, and took many
@@ -166,16 +143,6 @@ function roomWaves(room: number, enemies: WaveDef["enemies"][], crowd = 1): Wave
 export const NYLOCAS_HALL_CROWD = 0.5;
 // Its ring at the pace's full numbers
 export const NYLOCAS_RING = 40;
-
-// Elites through the room, and a ring of its commonest enemy late on
-function roomEvents(elite: string, ring: string, count: number): RunEventDef[] {
-    return [
-        { at: 60, kind: "elite", enemyId: elite },
-        { at: 150, kind: "elite", enemyId: elite },
-        { at: 200, kind: "ring", enemyId: ring, count },
-        { at: 240, kind: "elite", enemyId: elite },
-    ];
-}
 
 type TobRoom = Omit<RaidRoomDef, "start" | "arrive" | "bossAt" | "chamber" | "at">;
 
@@ -376,22 +343,6 @@ const TOB_ROOMS: RaidRoomDef[] = [
     ),
 ];
 
-// Every room's waves and events (and bosses), for what bakes a map's enemies and checks them
-function allOf(rooms: RaidRoomDef[]): Pick<MapDef, "waves" | "events"> {
-    return {
-        waves: rooms.flatMap((room) => room.waves),
-        events: rooms.flatMap((room, i): RunEventDef[] => [
-            ...room.events,
-            {
-                at: room.at,
-                kind: i === rooms.length - 1 ? "finalBoss" : "boss",
-                enemyId: room.boss,
-                hp: room.bossHp,
-            },
-        ]),
-    };
-}
-
 export const RAID_MAPS: MapDef[] = [
     {
         id: "theatre_of_blood",
@@ -432,4 +383,5 @@ export const RAID_MAPS: MapDef[] = [
     },
     // Behind its quest, Beneath Cursed Sands (MapDef.requires)
     TOMBS_OF_AMASCUT_MAP,
+    CHAMBERS_OF_XERIC_MAP,
 ];

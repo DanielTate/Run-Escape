@@ -1821,7 +1821,7 @@ export function getRaidPortals(save: SaveData, mapId: string): boolean[] {
     }
     return raid.rooms.map((room) => {
         const seen = new Set<string>();
-        const ids = [room.boss];
+        const ids = room.boss ? [room.boss] : [];
         while (ids.length > 0) {
             const id = ids.pop()!;
             if (seen.has(id)) {
