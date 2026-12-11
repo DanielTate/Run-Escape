@@ -159,7 +159,7 @@ export const PETS: PetDef[] = [
                 8204,
                 7416,
                 7985,
-                { kind: "bossLifesteal", amount: 0.02 },
+                { kind: "bossLifesteal", amount: 0.01 },
             ],
             ["vespina", "Vespina", 22384, 8205, 7449, 7986, { kind: "speed", amount: 0.08 }],
         ] as const

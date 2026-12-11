@@ -104,7 +104,7 @@ form is a choice:
 | Olmlet       | The raid's bosses take 5% more damage from you          |
 | Tektiny      | You take 8% less damage from the raid's bosses          |
 | Puppadile    | 1% of your hitpoints back every 5 seconds               |
-| Vasa Minirio | 2% of the damage you do to the bosses back as hitpoints |
+| Vasa Minirio | 1% of the damage you do to the bosses back as hitpoints |
 | Vespina      | 8% faster                                               |
 | Vanguard     | 15% more raid points                                    |
 
