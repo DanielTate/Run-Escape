@@ -867,6 +867,10 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     }
     // Over to the healthiest of bosses kept level (BossDef.balance: the Vanguards) as they drift
     // apart, so the weapons go for it: nothing else picks what they hit
+    const blast = dodges ? coxBlastDodge(sim) : undefined;
+    if (blast) {
+        return blast;
+    }
     const level = balanceMove(sim);
     if (level) {
         return level;
@@ -1247,6 +1251,33 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     if (target) {
         // Close enough for short weapons, then it just stays there
         return nearest < 2 ? { x: 0, y: 0 } : towards(target.x, target.y);
+    }
+    return undefined;
+}
+
+// Out from under a Chambers of Xeric boss's blast as it falls (the Vanguards' rocks and lava, under
+// their shadows), before going over to the healthiest of them (balanceMove)
+function coxBlastDodge(sim: Sim): { x: number; y: number } | undefined {
+    if (sim.map.id !== "chambers_of_xeric") {
+        return undefined;
+    }
+    const player = sim.player;
+    for (const e of sim.enemies) {
+        const windup = e.boss && !e.dead ? e.bossState?.windup : undefined;
+        if (windup?.attack.kind !== "blast") {
+            continue;
+        }
+        const reach = (windup.attack.radius ?? 1) + player.radius + 0.5;
+        for (const spot of windup.targets) {
+            const away = Math.hypot(player.x - spot.x, player.y - spot.y);
+            if (away < reach) {
+                return openWay(
+                    sim,
+                    away > 0.001 ? (player.x - spot.x) / away : 1,
+                    away > 0.001 ? (player.y - spot.y) / away : 0,
+                );
+            }
+        }
     }
     return undefined;
 }
