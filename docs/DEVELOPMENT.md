@@ -214,6 +214,13 @@ publishes it. It only runs by hand. To set it up:
    collector's Workers only let in their `ALLOWED_ORIGINS`: add `https://<owner>.github.io` to
    both and deploy them, or cloud save and Share run stats fail on the Pages site.
 
+**A playtest site** (a fork's, to try something big before it's merged): set the fork's
+repository variable `PLAYTEST` to `1`, let its branch deploy (step 2), and run the workflow on it.
+F9 then opens the dev menu's run tools in that build (speed, god mode, auto play and picker, the
+raid room), and nothing else: none of what changes a save. A run any of them was used in isn't
+saved (`GameClient.runTouched`), so a save exported from it holds nothing a tool did. Players
+bring their own saves in (Settings, import).
+
 What's different from a server of your own:
 
 - **Its address** is `https://<owner>.github.io/<repository>/`. Saves belong to the origin, so
