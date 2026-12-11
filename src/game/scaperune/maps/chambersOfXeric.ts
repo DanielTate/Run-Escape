@@ -27,8 +27,9 @@ const CELL = 40;
 const HALL_X = 120;
 const HALL_Y = 100;
 const ROW = HALL_Y + 8;
-// Columns of floor let into the Olm's chamber, down its middle
-const OLM_WIDER = 12;
+// Columns of floor let into the Olm's chamber, down its middle: a little more room to dodge, with
+// both his walls still on screen from the middle (OSRS's floor is 10 across)
+const OLM_WIDER = 4;
 const OLM_X = 64 + OLM_WIDER;
 const OLM_Y = 64;
 
@@ -118,6 +119,8 @@ const OLM_SQUARE = { x: 3200, y: 5696 };
 // Where the chamber's split, and the columns repeated to widen it
 const OLM_SPLIT = 3232;
 const OLM_FILL = { x: 3230, width: 4 };
+// What isn't repeated with them: the barrier's ring, the steps and a rope, each one of a kind
+const OLM_FILL_SKIPS = new Set([29879, 29778, 29996]);
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 type Point = { x: number; y: number };
@@ -172,13 +175,29 @@ function olmTile(x: number, y: number): Point {
         y: OLM_RECT.y0 + y - OLM_SQUARE.y,
     };
 }
+// His frames in the wall, 8 by 5 as they stand, by the south-west tile of each (world): left in
+// for the game to draw, with him in them or not (GameView.drawOlm, OLM_WALL)
+const OLM_FRAMES = new Set([29882, 29885, 29888]);
+const frame = (x: number, y: number) => {
+    const at = olmTile(x, y);
+    return { x: at.x + 4, y: at.y + 2.5 };
+};
+const OLM_FRAME_SIDES = [
+    { rotation: 3, head: frame(3220, 5738), left: frame(3220, 5733), right: frame(3220, 5743) },
+    { rotation: 1, head: frame(3238, 5738), left: frame(3238, 5743), right: frame(3238, 5733) },
+];
+
 // The middle of the floor's south rows, where the party comes in
 const OLM_ARRIVE = {
     x: Math.round((olmTile(3228, 0).x + olmTile(3237, 0).x) / 2),
     y: olmTile(0, 5733).y,
 };
-const OLM_WEST = olmTile(3222, 5740);
-const OLM_EAST = olmTile(3242, 5740);
+// His two sides: the head's middle in its alcove, and his claws' in the frames either side of it
+// (the left claw, the one that clenches, is south of the head on the west wall, north on the east)
+const OLM_SIDES = [
+    { head: olmTile(3222, 5740), left: olmTile(3222, 5735), right: olmTile(3222, 5745) },
+    { head: olmTile(3242, 5740), left: olmTile(3242, 5745), right: olmTile(3242, 5735) },
+];
 
 const worldTile = (p: Point) => ({
     x: MAP_X * MAP_SQUARE_SIZE + p.x + 0.5,
@@ -214,8 +233,27 @@ export const COX_PLACES = {
     })),
     olm: {
         arrive: worldTile(OLM_ARRIVE),
-        west: worldTile(OLM_WEST),
-        east: worldTile(OLM_EAST),
+        sides: OLM_SIDES.map((side) => ({
+            head: worldTile(side.head),
+            left: worldTile(side.left),
+            right: worldTile(side.right),
+        })),
+        // His frames: their middles in world tiles (not tile middles), and their rotation
+        frames: OLM_FRAME_SIDES.map((side) => ({
+            yaw: side.rotation * 512,
+            head: {
+                x: MAP_X * MAP_SQUARE_SIZE + side.head.x,
+                y: MAP_Y * MAP_SQUARE_SIZE + side.head.y,
+            },
+            left: {
+                x: MAP_X * MAP_SQUARE_SIZE + side.left.x,
+                y: MAP_Y * MAP_SQUARE_SIZE + side.left.y,
+            },
+            right: {
+                x: MAP_X * MAP_SQUARE_SIZE + side.right.x,
+                y: MAP_Y * MAP_SQUARE_SIZE + side.right.y,
+            },
+        })),
         chamber: worldRect(OLM_RECT),
     },
 };
@@ -282,13 +320,22 @@ function stampHall(ground: Ground, context: BuildContext, cut: HallCut, at: Rect
 // The Olm's chamber: its west half, its east half moved over, and between them its middle
 // columns again, as many times as it takes
 function stampOlm(ground: Ground, context: BuildContext): void {
-    const options = { floor: "all", feather: 0, flatten: true, height: FLOOR_HEIGHT } as const;
+    const options = {
+        floor: "all",
+        feather: 0,
+        flatten: true,
+        height: FLOOR_HEIGHT,
+        skipLoc: (loc: { id: number }) => OLM_FRAMES.has(loc.id),
+    } as const;
     const { x, y } = OLM_SQUARE;
     const west = OLM_SPLIT - x;
     ground.stamp(cutPrefab(context.maps, x, y, west, OLM_Y), OLM_RECT.x0, OLM_RECT.y0, options);
     for (let i = 0; i < OLM_WIDER; i += OLM_FILL.width) {
         const fill = cutPrefab(context.maps, OLM_FILL.x, y, OLM_FILL.width, OLM_Y);
-        ground.stamp(fill, OLM_RECT.x0 + west + i, OLM_RECT.y0, options);
+        ground.stamp(fill, OLM_RECT.x0 + west + i, OLM_RECT.y0, {
+            ...options,
+            skipLoc: (loc) => OLM_FILL_SKIPS.has(loc.id) || OLM_FRAMES.has(loc.id),
+        });
     }
     const east = cutPrefab(context.maps, OLM_SPLIT, y, 64 - west, OLM_Y);
     ground.stamp(east, OLM_RECT.x0 + west + OLM_WIDER, OLM_RECT.y0, options);

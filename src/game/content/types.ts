@@ -178,6 +178,9 @@ export type EnemyDef = {
     // message: the notice when it drops. look: an NPC it's drawn as while
     // shielded instead, as the game has a shielded version of it (Pest
     // Control's portals).
+    // Drawn by its fight, not as its NPC (the Great Olm's head and claws, which are locs in the wall:
+    // the NPC's only what's hit)
+    unseen?: boolean;
     shield?: {
         seconds: number;
         spotAnim?: number;
@@ -739,6 +742,41 @@ export type GroundPatternDef = {
     smother?: { seconds: number; heal: number; healSpotAnim?: number; smotheredSpotAnim?: number };
 };
 
+// The Great Olm (the Chambers of Xeric): a head in one wall that can't be hurt while either of
+// its claws stands, `left` and `right` (enemy ids), risen at the first of `sides` (world tiles of
+// each) and swapped to the other each time both fall, `handPhases` times; then the head alone.
+// Each of those phases has one of `powers` (its attacks with BossAttackDef.power), the last of
+// them all. While it sinks and swaps (`sink`), it does only `sink.attack`, every `sink.every`
+// seconds. Every `specialEvery` seconds it does the next of `specials`, in order, unless its left
+// claw's clenched: taking `clench.share` of its hitpoints within `clench.window` seconds, it
+// can't be hurt for `clench.seconds`.
+export type OlmDef = {
+    left: string;
+    right: string;
+    sides: {
+        head: { x: number; y: number };
+        left: { x: number; y: number };
+        right: { x: number; y: number };
+    }[];
+    handPhases: number;
+    powers: string[];
+    sink: { seconds: number; attack: string; every: number; message: string };
+    specials: string[];
+    specialEvery: number;
+    clench: { share: number; window: number; seconds: number; message: string };
+    // Its frames in the wall as the game draws them (GameView.drawOlm, OLM_WALL), a side each: their
+    // middles in world tiles, turned yaw
+    frames?: {
+        yaw: number;
+        head: { x: number; y: number };
+        left: { x: number; y: number };
+        right: { x: number; y: number };
+    }[];
+    // On screen as each phase begins, with its power's name in place of {power}, and the last's
+    riseMessage: string;
+    headMessage: string;
+};
+
 // One of Akkha's four quadrants' elements: what it does to whoever's hit in it (on top of the
 // damage), its spot animation, the trailing orb dropped in it (an enemy, only drawn), its symbol,
 // and its colour: its symbol's and the funnel of light round it as it lights up for Memory Blast,
@@ -1065,6 +1103,8 @@ export type BossAttackDef = {
     radius?: number;
     // Surges: total length of the lane; otherwise it runs across the arena.
     surgeLength?: number;
+    // The Great Olm's: used only in phases with this power (OlmDef.powers)
+    power?: string;
     // Swings: hits only a wedge this many radians across, in the way the boss
     // faced as it began, and under the boss (around it, underRadius tiles).
     // coneAlpha: how much more solid its wedge and the circle under the boss are drawn: a big
@@ -2270,6 +2310,8 @@ export type BossDef = {
     akkha?: AkkhaDef;
     kephri?: KephriDef;
     zebak?: ZebakDef;
+    // The Great Olm (OlmDef): a head in the wall and its two claws
+    olm?: OlmDef;
     // Ba-Ba's rolling stones (the Tombs of Amascut): at each of these shares of her hitpoints she
     // can't be hurt for seconds, and does only these: boulders rolling across the arena in rows
     rollingStones?: BossOrdealDef;

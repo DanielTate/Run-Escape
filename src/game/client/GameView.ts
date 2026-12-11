@@ -6,6 +6,7 @@ import {
     ActorRenderer,
     NO_TINT,
 } from "../../mapviewer/webgl/actor/ActorRenderer";
+import { OLM_WALL } from "../content/chambers";
 import { getCharacter } from "../content/characters";
 import { REVIVE_SECONDS, REVIVE_SEQ } from "../content/coop";
 import { getEnemy } from "../content/enemies";
@@ -1116,6 +1117,7 @@ export class GameView {
             this.drawTeleporter(actors, sim, teleporter);
         }
         this.drawTombsGate(actors, sim);
+        this.drawOlm(actors, sim);
         this.drawTombsPeels(actors, sim);
         this.drawSarcophagi(actors, sim);
         this.drawHet(actors, sim);
@@ -1699,6 +1701,53 @@ export class GameView {
                 gate.x !== undefined ? TOMBS_GATE_YAW : 0,
             );
         }
+    }
+
+    // The Great Olm in his frames in the wall: in the one he's risen in, with his claws while they
+    // stand, and the rest empty (before he rises, and while he sinks to the other side)
+    private drawOlm(actors: ActorRenderer, sim: Sim): void {
+        const room = sim.map.raid?.rooms.find((r) => r.boss === "great_olm");
+        const olmDef = room && getEnemy(room.boss!).boss?.olm;
+        if (!olmDef?.frames) {
+            return;
+        }
+        const olm = sim.olm;
+        const head = olm && sim.enemies.find((e) => e.uid === olm.uid);
+        olmDef.frames.forEach((frame, side) => {
+            const up = olm?.side === side && olm.sinkUntil === undefined && head && !head.dead;
+            const parts = [
+                [frame.head, up ? OLM_WALL.head.up : OLM_WALL.head.empty],
+                [
+                    frame.left,
+                    up && olm.hands[0] && !olm.hands[0].dead
+                        ? OLM_WALL.left.up
+                        : OLM_WALL.left.empty,
+                ],
+                [
+                    frame.right,
+                    up && olm.hands[1] && !olm.hands[1].dead
+                        ? OLM_WALL.right.up
+                        : OLM_WALL.right.empty,
+                ],
+            ] as const;
+            for (const [at, locId] of parts) {
+                const model = this.assets.get("loc:" + locId);
+                if (!model) {
+                    continue;
+                }
+                const anim = model.anims[0];
+                const height = this.ground(sim, at.x, at.y);
+                actors.draw(
+                    model,
+                    anim,
+                    anim.getFrame(sim.tick, true),
+                    at.x,
+                    height,
+                    at.y,
+                    frame.yaw,
+                );
+            }
+        });
     }
 
     // The Het room: its mirrors (dirty ones as they look), the beam's last pulse for a moment,
@@ -3134,6 +3183,9 @@ export class GameView {
 
     private drawEnemy(actors: ActorRenderer, sim: Sim, enemy: Enemy, alpha: number): void {
         const def = enemy.def;
+        if (def.unseen) {
+            return;
+        }
         const tick = sim.tick;
         // As a sheep (or whatever else it's been turned into) while it's polymorphed, dying as one
         // if it's killed as one, and as itself until the animal's model is in

@@ -247,6 +247,7 @@ import {
     LightLook,
     LightingDef,
     MapDef,
+    OlmDef,
     PlayerEffectDef,
     PolymorphEffect,
     PolymorphKind,
@@ -2265,6 +2266,21 @@ export class Sim {
     tombsPeels: { x: number; y: number; endTick: number }[] = [];
     // Akkha's fight, while he's up
     tombsAkkha?: AkkhaFight;
+    // The Great Olm's fight (BossDef.olm): the side it's risen on, its phase (handPhases is the
+    // head alone), its phase's powers, its claws, while it sinks to the other side, its specials,
+    // and its left claw's recent hits (OlmDef.clench)
+    olm?: {
+        uid: number;
+        side: number;
+        phase: number;
+        powers: string[];
+        hands: Enemy[];
+        sinkUntil?: number;
+        nextSink?: number;
+        special: number;
+        nextSpecial: number;
+        clench: { tick: number; damage: number }[];
+    };
     tombsKephri?: KephriFight;
     tombsZebak?: ZebakFight;
     // The Wardens' fight, once the party's in their room
@@ -19287,6 +19303,126 @@ export class Sim {
         return true;
     }
 
+    // The Great Olm (OlmDef): true while it's doing something of its own this tick
+    private stepOlm(enemy: Enemy, def: OlmDef): boolean {
+        let olm = this.olm;
+        if (!olm || olm.uid !== enemy.uid) {
+            olm = this.olm = {
+                uid: enemy.uid,
+                side: 0,
+                phase: 0,
+                powers: [def.powers[this.rng.int(def.powers.length)]],
+                hands: [],
+                special: 0,
+                nextSpecial: this.tick + secondsToTicks(def.specialEvery),
+                clench: [],
+            };
+            this.riseOlm(enemy, def);
+        }
+        if (olm.sinkUntil !== undefined) {
+            if (this.tick < olm.sinkUntil) {
+                if (this.tick >= (olm.nextSink ?? 0) && !enemy.bossState!.windup) {
+                    olm.nextSink = this.tick + secondsToTicks(def.sink.every);
+                    this.startBossAttack(enemy, this.olmAttack(enemy, def.sink.attack));
+                }
+                return !enemy.bossState!.windup;
+            }
+            olm.sinkUntil = undefined;
+            olm.side = 1 - olm.side;
+            this.riseOlm(enemy, def);
+            return true;
+        }
+        const head = olm.phase >= def.handPhases;
+        if (!head && olm.hands.every((hand) => hand.dead)) {
+            olm.phase++;
+            const used = new Set(olm.powers);
+            const left = def.powers.filter((power) => !used.has(power));
+            // The last of its claws' phases has every power, and the head alone its own too
+            olm.powers =
+                olm.phase >= def.handPhases
+                    ? [...def.powers, "head"]
+                    : olm.phase === def.handPhases - 1
+                      ? def.powers
+                      : [left[this.rng.int(left.length)] ?? def.powers[0]];
+            olm.sinkUntil = this.tick + secondsToTicks(def.sink.seconds);
+            this.clearBossAttacks();
+            enemy.bossState!.windup = undefined;
+            this.emit({ type: "notice", message: def.sink.message });
+            return true;
+        }
+        // Its specials in their order, while its left claw's open (the head alone has none)
+        const left = olm.hands[0];
+        const clenched = left && !left.dead && left.shieldEnd > this.tick;
+        const state = enemy.bossState!;
+        if (
+            !head &&
+            !clenched &&
+            this.tick >= olm.nextSpecial &&
+            !state.windup &&
+            this.tick >= state.channelEnd
+        ) {
+            olm.nextSpecial = this.tick + secondsToTicks(def.specialEvery);
+            const name = def.specials[olm.special % def.specials.length];
+            olm.special++;
+            this.startBossAttack(enemy, this.olmAttack(enemy, name));
+            return true;
+        }
+        return false;
+    }
+
+    private olmAttack(enemy: Enemy, name: string): BossAttackDef {
+        return enemy.def.boss!.attacks.find((attack) => attack.name === name)!;
+    }
+
+    // Up on its side: the head there, shielded while its claws stand, and its claws up beside it
+    // (none for the head alone)
+    private riseOlm(enemy: Enemy, def: OlmDef): void {
+        const olm = this.olm!;
+        const side = def.sides[olm.side];
+        enemy.x = enemy.prevX = side.head.x;
+        enemy.y = enemy.prevY = side.head.y;
+        enemy.vx = enemy.vy = 0;
+        enemy.anim = "walk";
+        enemy.animStart = this.tick;
+        const head = olm.phase >= def.handPhases;
+        enemy.shieldEnd = head ? 0 : Infinity;
+        olm.hands = head
+            ? []
+            : [
+                  this.spawnEnemy(getEnemy(def.left), "boss", side.left, getEnemy(def.left).hp),
+                  this.spawnEnemy(getEnemy(def.right), "boss", side.right, getEnemy(def.right).hp),
+              ].filter((hand): hand is Enemy => hand !== undefined);
+        for (const hand of olm.hands) {
+            hand.aggro = true;
+        }
+        olm.clench = [];
+        olm.nextSpecial = this.tick + secondsToTicks(def.specialEvery);
+        const names = olm.powers.join(", ");
+        this.emit({
+            type: "notice",
+            message: head ? def.headMessage : def.riseMessage.replace("{power}", names),
+        });
+    }
+
+    // Its left claw clenches if it's hit too hard too fast (OlmDef.clench)
+    private clenchOlm(hand: Enemy, damage: number): void {
+        const olm = this.olm;
+        const head = olm && this.enemies.find((e) => e.uid === olm.uid);
+        const clench = head?.def.boss?.olm?.clench;
+        if (!olm || !clench || olm.hands[0] !== hand || hand.shieldEnd > this.tick) {
+            return;
+        }
+        const from = this.tick - secondsToTicks(clench.window);
+        olm.clench = olm.clench.filter((hit) => hit.tick > from);
+        olm.clench.push({ tick: this.tick, damage });
+        const total = olm.clench.reduce((sum, hit) => sum + hit.damage, 0);
+        if (total >= hand.maxHp * clench.share) {
+            hand.shieldEnd = this.tick + secondsToTicks(clench.seconds);
+            olm.clench = [];
+            this.emit({ type: "notice", message: clench.message });
+        }
+    }
+
     // BossDef.retreat: at its spot (not on its way)
     isRetreating(enemy: Enemy): boolean {
         return enemy.bossState?.retreat?.until !== undefined;
@@ -19313,6 +19449,9 @@ export class Sim {
         );
         if (!def.phases && !state.enraged && enemy.hp <= enemy.maxHp * enrageAt) {
             this.enrage(enemy);
+        }
+        if (def.olm && this.stepOlm(enemy, def.olm)) {
+            return;
         }
         this.callSummons(enemy, false);
         this.stepOrdeal(enemy);
@@ -19483,6 +19622,7 @@ export class Sim {
                 !(attack.pattern && napDue) &&
                 (!attack.expert || this.expert) &&
                 (!attack.hard || this.hardBosses) &&
+                (!attack.power || this.olm?.powers.includes(attack.power)) &&
                 (!attack.empowered || state.tempo !== undefined) &&
                 (!attack.phases || !phase || attack.phases.includes(phase.index + 1)) &&
                 // Some only past a share of its hitpoints, or before it (BossAttackDef.whileHp)
@@ -26350,6 +26490,9 @@ export class Sim {
         if (enemy.shieldEnd > this.tick || (enemy.def.bursts && !enemy.def.bursts.shootable)) {
             this.showBlocked(enemy);
             return 0;
+        }
+        if (this.olm) {
+            this.clenchOlm(enemy, baseDamage);
         }
         // Out of reach in the other world (EnemyDef.hurtIn: the Awakened Whisperer, in the realm)
         if (enemy.def.hurtIn !== undefined && this.layer !== enemy.def.hurtIn) {

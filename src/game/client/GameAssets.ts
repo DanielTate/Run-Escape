@@ -20,6 +20,7 @@ import {
     createAppearance,
     getAppearanceKey,
 } from "../../rs/model/player/PlayerModelLoader";
+import { OLM_WALL } from "../content/chambers";
 import { CHARACTERS, getCharacter } from "../content/characters";
 import { REVIVE_SEQ, REVIVE_SPOTANIM } from "../content/coop";
 import { DAMAGE_KIND_SPRITE_IDS } from "../content/damageKinds";
@@ -1172,6 +1173,10 @@ export class GameAssets {
         realmLocs.add(REMIX_FIRE_LOC).add(REMIX_ICE_LOC);
         for (const locId of realmLocs) {
             requests.push({ kind: "loc", key: getRealmLocKey(locId), locId, animated: true });
+        }
+        // The Great Olm's head and claws in their frames, and the frames empty (GameView.drawOlm)
+        for (const locId of Object.values(OLM_WALL).flatMap((part) => [part.up, part.empty])) {
+            requests.push({ kind: "loc", key: "loc:" + locId, locId, animated: true });
         }
         // The tree an adventurer's trait fells (CharacterDef.trait)
         const traitLocs = new Set<number>();

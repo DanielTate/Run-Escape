@@ -1,6 +1,7 @@
 import { CHAMBERS_OF_XERIC, COX_PLACES, CoxRoomId } from "../scaperune/maps/chambersOfXeric";
 import { getRecipeArena } from "../scaperune/recipe";
 import { allOf, roomEvents, roomWaves } from "./raidRooms";
+import { RING_REST } from "./theatre";
 import { BossAttackDef, EnemyDef, MapDef, RaidRoomDef } from "./types";
 
 // The Chambers of Xeric (docs/design/chambers-of-xeric.md): its enemies, its bosses and its rooms.
@@ -148,7 +149,369 @@ const TEKTON: EnemyDef = {
     },
 };
 
-export const CHAMBERS_ENEMIES: EnemyDef[] = [SCAVENGER_BEAST, TEKTON];
+// ---- The Great Olm ----
+
+// His head's attack, and his rise and his sink into the wall (skeleton 1661); his claws' idles
+const OLM_ATTACK = 7339;
+const OLM_RISE = 7335;
+// Crystals falling (1340), acid (1354, as the Kourend's spit), the flame wall's flame (1351)
+const CRYSTAL_FALL = 1340;
+const ACID = 1354;
+const FLAME = 1351;
+const OLM_BRIGHT = 0.6;
+
+const OLM_ATTACKS: BossAttackDef[] = [
+    // What he does in every phase: what he spits at whoever he's looking at
+    {
+        name: "Crystal shards",
+        kind: "pattern",
+        seq: OLM_ATTACK,
+        damage: 5,
+        windup: 1,
+        cooldown: 0,
+        range: 60,
+        weight: 4,
+        pattern: {
+            shape: "spread",
+            count: 5,
+            volleys: 2,
+            interval: 0.5,
+            speed: 8,
+            range: 30,
+            radius: 0.35,
+            arc: 0.7,
+            bright: OLM_BRIGHT,
+        },
+    },
+    {
+        name: "Magic orbs",
+        kind: "pattern",
+        seq: OLM_ATTACK,
+        damage: 6,
+        windup: 1.2,
+        cooldown: 0,
+        range: 60,
+        weight: 3,
+        pattern: {
+            shape: "spread",
+            count: 3,
+            volleys: 3,
+            interval: 0.7,
+            speed: 4.5,
+            range: 30,
+            radius: 0.55,
+            arc: 0.9,
+            bright: OLM_BRIGHT,
+        },
+    },
+    // Fire: a wall of flame round you with one way out, and a fireball
+    {
+        name: "Flame wall",
+        kind: "pattern",
+        power: "fire",
+        seq: OLM_ATTACK,
+        spotAnim: FLAME,
+        damage: 9,
+        windup: 1.4,
+        cooldown: 6,
+        range: 60,
+        weight: 3,
+        message: "Olm walls you in with fire! Get out through the gap!",
+        pattern: {
+            shape: "closing",
+            count: 18,
+            volleys: 1,
+            // As the Theatre's closing rings: in and rested before another
+            interval: 1.2 + 5 / 2.2 + RING_REST,
+            speed: 2.2,
+            range: 6,
+            radius: 0.5,
+            distance: 5,
+            gap: 2,
+            hold: 1.2,
+            bright: OLM_BRIGHT,
+        },
+    },
+    {
+        name: "Burn with me",
+        kind: "projectile",
+        power: "fire",
+        seq: OLM_ATTACK,
+        spotAnim: 1352,
+        damage: 7,
+        windup: 1,
+        cooldown: 4,
+        range: 60,
+        weight: 2,
+        speed: 7,
+    },
+    // Acid: pools sprayed about the floor, and a trail of it behind whoever's dripping
+    {
+        name: "Acid spray",
+        kind: "ground",
+        power: "acid",
+        seq: OLM_ATTACK,
+        damage: 4,
+        windup: 1.2,
+        cooldown: 5,
+        range: 60,
+        weight: 3,
+        ground: {
+            spots: [{ shape: "scatter", count: 7, spread: 9 }],
+            radius: 0.9,
+            spotAnim: ACID,
+            lingers: { seconds: 8, interval: 0.6, damage: 0.5 },
+        },
+    },
+    {
+        name: "Acid drip",
+        kind: "ground",
+        power: "acid",
+        seq: OLM_ATTACK,
+        damage: 4,
+        windup: 0.6,
+        cooldown: 6,
+        range: 60,
+        weight: 2,
+        message: "Acid drips where you've been! Keep moving!",
+        ground: {
+            spots: [{ shape: "trail", ago: [0.5, 1, 1.5, 2, 2.5] }],
+            radius: 0.8,
+            spotAnim: ACID,
+            lingers: { seconds: 6, interval: 0.6, damage: 0.5 },
+        },
+    },
+    // Crystal: crystals falling on you one after another, and bombs that burst wide
+    {
+        name: "Falling crystals",
+        kind: "ground",
+        power: "crystal",
+        seq: OLM_ATTACK,
+        damage: 6,
+        windup: 1,
+        cooldown: 6,
+        range: 60,
+        weight: 3,
+        chain: { times: 4, windup: 0.7 },
+        message: "Crystals fall on you! Keep moving!",
+        ground: { spots: [{ shape: "player" }], radius: 1, spotAnim: CRYSTAL_FALL },
+    },
+    {
+        name: "Crystal bombs",
+        kind: "ground",
+        power: "crystal",
+        seq: OLM_ATTACK,
+        damage: 11,
+        windup: 2.4,
+        cooldown: 7,
+        range: 60,
+        weight: 2,
+        ground: {
+            spots: [{ shape: "scatter", count: 3, spread: 7 }],
+            radius: 3.2,
+            spotAnim: 1357,
+        },
+    },
+    // His specials, in their order (OlmDef.specials), never picked otherwise
+    {
+        name: "Crystal burst",
+        kind: "ground",
+        damage: 12,
+        windup: 2,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        message: "Crystals grow under your feet! Step off them!",
+        ground: { spots: [{ shape: "player" }], radius: 1.3, spotAnim: CRYSTAL_FALL },
+    },
+    {
+        name: "Lightning",
+        kind: "pattern",
+        damage: 8,
+        windup: 1.2,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        message: "Lightning crosses the chamber! Find the gaps!",
+        pattern: {
+            shape: "wall",
+            count: 14,
+            volleys: 3,
+            interval: 1.1,
+            speed: 4.5,
+            range: 30,
+            radius: 0.45,
+            gap: 2,
+            spacing: 1.2,
+            bright: 0.9,
+        },
+    },
+    {
+        // Solo, OSRS's portals throw you about unless you're on the one he makes: here, a bolt
+        // that follows you and does nothing to whoever's standing in the portal's circle
+        name: "Teleport portals",
+        kind: "projectile",
+        spotAnim: 1320,
+        damage: 14,
+        windup: 1.6,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        speed: 3.2,
+        homing: 0.08,
+        message: "Olm opens a portal! Stand in it before his bolt reaches you!",
+        ground: {
+            spots: [{ shape: "scatter", count: 1, spread: 6, awayFrom: 3 }],
+            radius: 1.6,
+            safe: true,
+        },
+    },
+    // While he sinks and swaps sides: crystals shaken down all over the floor
+    {
+        name: "Crystal rain",
+        kind: "ground",
+        damage: 7,
+        windup: 1.2,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        ground: {
+            spots: [{ shape: "player" }, { shape: "scatter", count: 6, spread: 10 }],
+            radius: 1.5,
+            spotAnim: CRYSTAL_FALL,
+        },
+    },
+    // The head alone: crystals all the while, and his life siphon to stand on
+    {
+        name: "Crystals from the ceiling",
+        kind: "ground",
+        power: "head",
+        damage: 7,
+        windup: 1.2,
+        cooldown: 2,
+        range: 60,
+        weight: 3,
+        ground: {
+            spots: [{ shape: "player" }, { shape: "scatter", count: 3, spread: 9 }],
+            radius: 1.5,
+            spotAnim: CRYSTAL_FALL,
+        },
+    },
+    {
+        name: "Life siphon",
+        kind: "ground",
+        power: "head",
+        damage: 3,
+        windup: 1,
+        cooldown: 8,
+        range: 60,
+        weight: 3,
+        message: "Olm siphons life! Stand on his pools or he heals!",
+        ground: {
+            spots: [{ shape: "scatter", count: 2, spread: 7 }],
+            radius: 1.2,
+            spotAnim: 1320,
+            smother: { seconds: 6, heal: 0.02 },
+        },
+    },
+];
+
+// His head and claws as the game draws them (GameView.drawOlm): the cache's locs in the wall, with
+// him in them (animated) and without
+export const OLM_WALL = {
+    head: { up: 29881, empty: 29882 },
+    left: { up: 29887, empty: 29888 },
+    right: { up: 29884, empty: 29885 },
+};
+
+const OLM_HAND: Omit<EnemyDef, "id" | "name" | "npcId" | "idleSeq"> = {
+    walkSeq: -1,
+    attackSeq: -1,
+    deathSeq: -1,
+    // As it comes, not times the map's (Sim.riseOlm)
+    hp: 9000,
+    damage: 0,
+    speed: 0,
+    radius: 2,
+    xp: 300,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    stationary: true,
+    healthBar: true,
+    unseen: true,
+};
+
+const OLM_CLAWS: EnemyDef[] = [
+    // The one that clenches (OlmDef.clench)
+    {
+        ...OLM_HAND,
+        id: "great_olm_left_claw",
+        name: "Great Olm's left claw",
+        npcId: 7555,
+        idleSeq: 7351,
+    },
+    {
+        ...OLM_HAND,
+        id: "great_olm_right_claw",
+        name: "Great Olm's right claw",
+        npcId: 7553,
+        idleSeq: 7355,
+    },
+];
+
+const olmSides = COX_PLACES.olm.sides;
+
+const GREAT_OLM: EnemyDef = {
+    id: "great_olm",
+    name: "Great Olm",
+    npcId: 7554,
+    idleSeq: 7336,
+    walkSeq: 7336,
+    attackSeq: OLM_ATTACK,
+    deathSeq: 7383,
+    hp: 8000,
+    damage: 0,
+    speed: 0,
+    radius: 2.3,
+    xp: 3000,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    stationary: true,
+    unseen: true,
+    spawnAt: [olmSides[0].head],
+    spawnMessage: "The Great Olm rises!",
+    boss: {
+        attackInterval: 1.5,
+        enrage: { message: "The Great Olm is enraged!" },
+        olm: {
+            left: "great_olm_left_claw",
+            right: "great_olm_right_claw",
+            sides: olmSides,
+            frames: COX_PLACES.olm.frames,
+            handPhases: 3,
+            powers: ["fire", "acid", "crystal"],
+            sink: {
+                seconds: 7,
+                attack: "Crystal rain",
+                every: 1.6,
+                message: "The Great Olm sinks into the wall! Crystals shake loose from above!",
+            },
+            specials: ["Crystal burst", "Lightning", "Teleport portals"],
+            specialEvery: 9,
+            clench: {
+                share: 0.06,
+                window: 5,
+                seconds: 10,
+                message: "The Great Olm clenches his left claw to protect it!",
+            },
+            riseMessage: "The Great Olm rises with the power of {power}!",
+            headMessage: "The Great Olm's head is exposed! Kill it!",
+        },
+        attacks: OLM_ATTACKS,
+    },
+};
+
+export const CHAMBERS_ENEMIES: EnemyDef[] = [SCAVENGER_BEAST, TEKTON, GREAT_OLM, ...OLM_CLAWS];
 
 // ---- Its rooms ----
 
@@ -204,6 +567,19 @@ const COX_ROOMS: RaidRoomDef[] = [
         events: roomEvents("lizardman_brute", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    {
+        name: "The Great Olm",
+        start: COX_PLACES.olm.arrive,
+        arrive: COX_PLACES.olm.arrive,
+        bossAt: olmSides[0].head,
+        chamber: COX_PLACES.olm.chamber,
+        at: HALL_SECONDS,
+        waves: [],
+        events: [],
+        boss: "great_olm",
+        bossHp: 30000,
+        par: 240,
+    },
 ];
 
 export const CHAMBERS_OF_XERIC_MAP: MapDef = {
