@@ -2208,7 +2208,8 @@ function PetRow({
             {raid && (
                 <span className="ui-pet-power">
                     {t(PET_RAID_TEXT[raid.kind], {
-                        amount: Math.round(raid.amount * 100),
+                        // to a tenth: Vasa Minirio's is half a percent
+                        amount: Math.round(raid.amount * 1000) / 10,
                         every: raid.every ?? 0,
                     })}
                 </span>

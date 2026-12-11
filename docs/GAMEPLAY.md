@@ -597,7 +597,7 @@ version and how to run it.
   (Baron's gas, 30% slower), and in a raid (the Theatre, the Tombs, the Chambers) its bosses take
   5% more damage from you. Challenge Mode's Metamorphic dust brings his other forms, each with a
   passive in a raid instead of his: Puppadile 1% of your hitpoints back every 5 seconds, Tektiny
-  8% off the bosses' hits, Vanguard 15% more raid points, Vasa Minirio 2% of the damage you do
+  8% off the bosses' hits, Vanguard 15% more raid points, Vasa Minirio 0.5% of the damage you do
   to the bosses back as hitpoints, Vespina 8% faster.
 - **The Chambers of Xeric's chest** rolls a purple by your raid points, never one you've found:
   the Dark relic (every raid, and only a raid, starts at level 8), Xeric's capes (all five in the

@@ -99,14 +99,14 @@ Challenge Mode is held back (`MapDef.hardOff`) none of them drops.
 Each Olmlet form has a passive in a raid alone (`PetDef.raid`), for the hero it follows, so the
 form is a choice:
 
-| Form         | In a raid                                               |
-| ------------ | ------------------------------------------------------- |
-| Olmlet       | The raid's bosses take 5% more damage from you          |
-| Tektiny      | You take 8% less damage from the raid's bosses          |
-| Puppadile    | 1% of your hitpoints back every 5 seconds               |
-| Vasa Minirio | 1% of the damage you do to the bosses back as hitpoints |
-| Vespina      | 8% faster                                               |
-| Vanguard     | 15% more raid points                                    |
+| Form         | In a raid                                                 |
+| ------------ | --------------------------------------------------------- |
+| Olmlet       | The raid's bosses take 5% more damage from you            |
+| Tektiny      | You take 8% less damage from the raid's bosses            |
+| Puppadile    | 1% of your hitpoints back every 5 seconds                 |
+| Vasa Minirio | 0.5% of the damage you do to the bosses back as hitpoints |
+| Vespina      | 8% faster                                                 |
+| Vanguard     | 15% more raid points                                      |
 
 Xeric's capes and the Twisted ancestral look are Wardrobe pieces sold only once found
 (`getPieceUnlock` in `content/wardrobe.ts`, `isPieceForSale` in `save.ts`): the chest's find opens
@@ -579,4 +579,4 @@ The finds, checked the same way (seeds 1-12): the Dark relic's level 8 start lea
 levels on after the first hall and 1.5 after the others (wizard, 9 raids: 3 won, against 4
 without), so it's in line. Vasa Minirio's siphon is not: with it along the wizard won 10 raids in
 12 and the ranger all 12 (6 each without), as 1% of what a raid's bosses take is about 1900
-hitpoints back over a raid, 780 of them at the Olm, against a hero's 50 to 60.
+hitpoints back over a raid, 780 of them at the Olm, against a hero's 50 to 60. So it's halved, to 0.5%.

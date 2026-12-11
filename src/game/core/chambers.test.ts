@@ -1524,7 +1524,7 @@ describe("the Olmlet's forms", () => {
         sim.player.hp = 10;
         const took = hitTekton(sim, 100);
         expect(took).toBeGreaterThan(0);
-        expect(sim.player.hp - 10).toBeCloseTo(took * 0.01, 5);
+        expect(sim.player.hp - 10).toBeCloseTo(took * 0.005, 5);
     });
 
     it("Vespina: faster", () => {
