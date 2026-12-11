@@ -865,12 +865,12 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
             return way;
         }
     }
-    // Over to the healthiest of bosses kept level (BossDef.balance: the Vanguards) as they drift
-    // apart, so the weapons go for it: nothing else picks what they hit
     const blast = dodges ? coxBlastDodge(sim) : undefined;
     if (blast) {
         return blast;
     }
+    // Over to the healthiest of bosses kept level (BossDef.balance: the Vanguards) as they drift
+    // apart, so the weapons go for it: nothing else picks what they hit
     const level = balanceMove(sim);
     if (level) {
         return level;
