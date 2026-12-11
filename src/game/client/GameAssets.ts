@@ -1161,11 +1161,22 @@ export class GameAssets {
             if (map.rule?.kind === "realm") {
                 realmLocs.add(map.rule.look.puddleLocId).add(map.rule.look.portalLocId);
             }
-            // The cold's braziers, lit and out, its vents' gas and the ice block (ColdRuleDef.look)
-            if (map.rule?.kind === "cold") {
-                const cold = map.rule.look;
+            // The cold's braziers, lit and out, its vents' gas and the ice block (ColdRuleDef.look),
+            // a map's or a raid room's puzzle's (the Ice demon's storm)
+            const colds = [
+                map.rule?.kind === "cold" ? map.rule : undefined,
+                ...(map.raid?.rooms.map((room) => room.puzzle?.cold) ?? []),
+            ];
+            for (const rule of colds) {
+                if (!rule) {
+                    continue;
+                }
+                const cold = rule.look;
                 realmLocs.add(cold.brazierLocId).add(cold.fireLocId).add(cold.gasLocId);
                 realmLocs.add(cold.iceBlockLocId).add(cold.embersLocId);
+                if (cold.litLocId !== undefined) {
+                    realmLocs.add(cold.litLocId);
+                }
             }
             const look = map.rule?.kind === "roots" ? map.rule.look : undefined;
             for (const locId of [...(look?.runners ?? []), ...(look?.loops ?? [])]) {

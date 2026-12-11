@@ -1026,6 +1026,20 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         mapId: COX,
         goal: { kind: "kill", bossIds: ["abyssal_portal"], without: ["landed"] },
     },
+    {
+        // Out of his ice, both his throws stepped out of (the room's crowd and icefiends aside)
+        id: "cryo_no_more",
+        name: "Cryo No More",
+        description: "Kill the Ice demon without taking damage from him.",
+        tier: "elite",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["ice_demon"],
+            without: [{ attacks: ["Snowball", "Ice burst"] }],
+        },
+    },
 
     // Beneath Cursed Sands
     {

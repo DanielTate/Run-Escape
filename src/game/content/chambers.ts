@@ -1,8 +1,17 @@
 import { CHAMBERS_OF_XERIC, COX_PLACES, CoxRoomId } from "../scaperune/maps/chambersOfXeric";
 import { getRecipeArena } from "../scaperune/recipe";
+import { GHORROCK_COLD } from "./ghorrock";
 import { allOf, roomEvents, roomWaves } from "./raidRooms";
 import { RING_REST } from "./theatre";
-import { BossAttackDef, BossDef, EnemyDef, MapDef, RaidRoomDef } from "./types";
+import {
+    BossAttackDef,
+    BossDef,
+    ColdRuleDef,
+    EnemyDef,
+    IceDemonPuzzleDef,
+    MapDef,
+    RaidRoomDef,
+} from "./types";
 
 // The Chambers of Xeric (docs/design/chambers-of-xeric.md): its enemies, its bosses and its rooms.
 
@@ -148,6 +157,158 @@ const TEKTON: EnemyDef = {
             message: "Tekton returns to his anvil to repair his hammer!",
         },
         attacks: TEKTON_ATTACKS,
+    },
+};
+
+// ---- The Ice demon ----
+
+// His room's braziers on the east rim of his mound of ice, the saplings in the tunnel west of it,
+// and the middle of the mound, all as the template has them (rooms.md)
+const iceRoom = COX_PLACES.rooms.find((room) => room.id === "ice_demon")!;
+const ICE_BRAZIERS = [
+    [3346, 5361],
+    [3346, 5364],
+    [3349, 5359],
+    [3349, 5366],
+];
+const ICE_SAPLINGS = [
+    [3331, 5359],
+    [3331, 5360],
+    [3331, 5361],
+    [3332, 5355],
+    [3332, 5356],
+    [3332, 5357],
+    [3332, 5363],
+    [3333, 5351],
+    [3333, 5352],
+    [3333, 5353],
+    [3333, 5364],
+    [3334, 5350],
+    [3334, 5364],
+    [3335, 5358],
+    [3336, 5349],
+    [3336, 5355],
+    [3336, 5356],
+    [3337, 5354],
+    [3338, 5353],
+    [3339, 5353],
+    [3340, 5352],
+    [3341, 5351],
+];
+const ICE_MOUND = iceRoom.at(3344, 5363);
+
+// The storm: Ghorrock's cold over his room alone (area), its braziers the room's own, lit only by
+// kindling (no relighting by standing by one), drawn lit as the cache's lit brazier
+const ICE_STORM: ColdRuleDef = {
+    ...GHORROCK_COLD,
+    braziers: {
+        ...GHORROCK_COLD.braziers,
+        // South-west tiles: at() gives a tile's middle
+        at: ICE_BRAZIERS.map(([x, y]) => {
+            const tile = iceRoom.at(x, y);
+            return { x: tile.x - 0.5, y: tile.y - 0.5 };
+        }),
+        size: 1,
+        reach: 3,
+        gutter: 5,
+        relight: { reach: 0, seconds: 1, kill: 0 },
+    },
+    vents: { ...GHORROCK_COLD.vents, at: [] },
+    ice: { ...GHORROCK_COLD.ice, pools: [] },
+    look: { ...GHORROCK_COLD.look, brazierLocId: 29747, litLocId: 29748 },
+    area: {
+        x: (iceRoom.chamber.minX + iceRoom.chamber.maxX) / 2,
+        y: (iceRoom.chamber.minY + iceRoom.chamber.maxY) / 2,
+        radius: 21,
+        thaw: GHORROCK_COLD.braziers.warm,
+    },
+};
+
+// Out of the storm, after the braziers: they don't fight much, but a hit chills
+const COX_ICEFIEND: EnemyDef = {
+    id: "cox_icefiend",
+    name: "Icefiend",
+    ashes: true,
+    npcId: 7586,
+    idleSeq: 1578,
+    walkSeq: 1579,
+    attackSeq: 1582,
+    deathSeq: 1580,
+    hp: 14,
+    damage: 2,
+    // Slow enough to catch on its way to a brazier
+    speed: 1.5,
+    radius: 0.3,
+    xp: 10,
+    sounds: { attack: 534, hit: 536, death: 535 },
+    chills: 8,
+};
+
+// Snow at where you stood and an ice burst, 3 by 3 each: two tiles off and they miss
+const ICE_DEMON_ATTACKS: BossAttackDef[] = [
+    {
+        name: "Snowball",
+        kind: "ground",
+        seq: 65,
+        damage: 5,
+        windup: 1.3,
+        cooldown: 0,
+        range: 14,
+        weight: 1,
+        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: 1342 },
+    },
+    {
+        name: "Ice burst",
+        kind: "ground",
+        seq: 64,
+        damage: 4,
+        windup: 1,
+        cooldown: 0,
+        range: 14,
+        weight: 1,
+        sound: 170,
+        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: 363 },
+    },
+];
+
+const ICE_DEMON: EnemyDef = {
+    id: "ice_demon",
+    name: "Ice demon",
+    npcId: 7584,
+    idleSeq: 66,
+    walkSeq: 63,
+    attackSeq: 64,
+    deathSeq: -1,
+    ashes: true,
+    hp: 4000,
+    damage: 0,
+    speed: 1.2,
+    radius: 1,
+    xp: 1000,
+    sounds: { attack: 534, hit: 536, death: 535 },
+    knockbackResist: 1,
+    spawnMessage: "The Ice demon breaks free of the ice!",
+    // Never enraged: OSRS's keeps to his two attacks throughout
+    boss: { attackInterval: 1.8, enrage: { at: 0, message: "" }, attacks: ICE_DEMON_ATTACKS },
+};
+
+// His room's puzzle (RaidRoomDef.puzzle): a minute or so of kindling runs, with the room's crowd
+// and the icefiends after the braziers
+const ICE_DEMON_PUZZLE: IceDemonPuzzleDef = {
+    kind: "ice_demon",
+    cold: ICE_STORM,
+    saplings: ICE_SAPLINGS.map(([x, y]) => iceRoom.at(x, y)),
+    reach: 1.6,
+    kindling: { cut: 0.6, carry: 6, feed: 0.3, burn: 6, most: 30 },
+    melt: 25,
+    icefiends: { enemyId: COX_ICEFIEND.id, at: ICE_MOUND, every: 8, most: 2, snuff: 4 },
+    crowd: {
+        enemies: [
+            { id: "scavenger_beast", weight: 3 },
+            { id: "lizardman", weight: 1 },
+        ],
+        every: 2,
+        most: 6,
     },
 };
 
@@ -1118,6 +1279,8 @@ const GREAT_OLM: EnemyDef = {
 export const CHAMBERS_ENEMIES: EnemyDef[] = [
     SCAVENGER_BEAST,
     TEKTON,
+    COX_ICEFIEND,
+    ICE_DEMON,
     VANGUARD_MELEE,
     VANGUARD_RANGED,
     VANGUARD_MAGIC,
@@ -1188,6 +1351,14 @@ const COX_ROOMS: RaidRoomDef[] = [
         events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    room("ice_demon", "The Ice demon", HALL_SECONDS, {
+        boss: ICE_DEMON.id,
+        bossHp: 12000,
+        // The puzzle and the fight
+        par: 120,
+        puzzle: ICE_DEMON_PUZZLE,
+        roll: { floor: 0, kind: "puzzle" },
+    }),
     room("vanguards", "The Vanguards", HALL_SECONDS, {
         boss: VANGUARD_MELEE.id,
         bossHp: 6000,

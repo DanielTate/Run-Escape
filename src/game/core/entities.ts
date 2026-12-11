@@ -735,6 +735,9 @@ export type Enemy = {
     // awakened by an Awakener's orb (SimOptions.awakened), drawn with a violet glow
     pocket?: { x: number; y: number; radius: number };
     awakened?: boolean;
+    // Where it walks instead of after the player, stopping there (an icefiend to the brazier it's
+    // after: Sim.stepRaidPuzzle)
+    goal?: { x: number; y: number };
     // Bosses that fight with attacks of their own
     bossState?: BossState;
     // What its hits are multiplied by beyond its def's: a boss's attacks, an

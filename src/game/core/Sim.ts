@@ -274,7 +274,7 @@ import {
     ZebakDef,
     emptyStats,
 } from "../content/types";
-import type { CharacterTraitDef, ColdRuleDef } from "../content/types";
+import type { CharacterTraitDef, ColdRuleDef, IceDemonPuzzleDef } from "../content/types";
 import { isAvailable } from "../content/unlocks";
 import { RUN_LENGTH } from "../content/waves";
 import { getWeaponDamageMultiplier, weaponDamageProfileScale } from "../content/weaponBalance";
@@ -644,6 +644,8 @@ const TELEPORTER_REACH = 2.2;
 // Tiles from the player enemies turn up at in a Tombs room, which is too small for the usual
 const TOMBS_SPAWN_MIN_DISTANCE = 5;
 const TOMBS_SPAWN_MAX_DISTANCE = 14;
+// How near its brazier an icefiend has to be to put it out (IceDemonPuzzleDef)
+const ICEFIEND_REACH = 1.6;
 // Tiles from anyone up a Tombs room's enemy can come in by one of its ways in (Sim.tombsEntrance)
 const TOMBS_ENTRANCE_CLEAR = 5;
 // How close to a door in the Tombs' Nexus counts as at it (tiles from its middle; doors are 3 by 3
@@ -1506,6 +1508,24 @@ type CrondisDef = NonNullable<NonNullable<TombsPathDef["room"]>["crondis"]>;
 // again; each corridor's next spear and which pair of rows it's at, the thrusts out now (their
 // side, and when each began, its tell first); the poison clouds coming down (who each has caught),
 // and when each corridor's next comes
+// The Ice demon's room while it's on (IceDemonPuzzleDef, Sim.stepRaidPuzzle): its storm's cold,
+// each hero's kindling and their ticks towards the next one cut or fed, the melting done (in
+// seconds of every brazier lit), and each icefiend's brazier (by index) with the tick it got
+// there (-1 on its way). Done once the demon's out, and up once he's turned up.
+export type IceDemonRoom = {
+    def: IceDemonPuzzleDef;
+    cold: ColdRule;
+    kindling: number[];
+    cutting: number[];
+    feeding: number[];
+    melted: number;
+    done: boolean;
+    up: boolean;
+    nextFiendTick: number;
+    nextCrowdTick: number;
+    fiends: Map<number, { brazier: number; since: number }>;
+};
+
 export type CrondisRoom = {
     palmUid: number;
     growth: number;
@@ -2226,6 +2246,8 @@ export class Sim {
     raidStage: "waves" | "boss" | "cleared" = "waves";
     // The rooms this raid skips, rolled as it starts (RaidDef.rolls), by index
     readonly raidSkipped: boolean[] = [];
+    // The room's puzzle while it's on (RaidRoomDef.puzzle)
+    raidPuzzle: IceDemonRoom | undefined;
     // Deadly Prayers: until when each hero's open to a harder hit
     private readonly tombsOpenUntil = new Map<number, number>();
     // The Tombs' Nexus: the door each hero's at, if any (stepTombs), and the path the party's on,
@@ -5664,8 +5686,9 @@ export class Sim {
                 }
                 const lapping = this.isLapping(enemy, distance);
                 const healTarget = abilities?.healTarget;
+                const goal = enemy.goal;
                 const fighting =
-                    stationary || healTarget || fleeing || lapping
+                    stationary || healTarget || goal || fleeing || lapping
                         ? undefined
                         : this.findFoe(enemy, distance);
                 if (fighting) {
@@ -5692,6 +5715,13 @@ export class Sim {
                         dirX = hx / length;
                         dirY = hy / length;
                     }
+                } else if (goal) {
+                    // Off to where it's going (Enemy.goal), stopping there
+                    const gx = goal.x - enemy.x;
+                    const gy = goal.y - enemy.y;
+                    const length = fm.hypot(gx, gy);
+                    dirX = length > 0.2 ? gx / length : 0;
+                    dirY = length > 0.2 ? gy / length : 0;
                 }
 
                 if (lapping) {
@@ -5744,7 +5774,7 @@ export class Sim {
                     moveY += dirY * enemy.speed * this.laps!.speed;
                 } else if (
                     // On its way to heal something, the player's just in the way
-                    (!touching || healTarget) &&
+                    (!touching || healTarget || goal) &&
                     !(fighting && dirX === 0 && dirY === 0)
                 ) {
                     // Faster or slower on a floor's plates (FloorEffect haste, slow), or on what
@@ -8998,6 +9028,16 @@ export class Sim {
                 this.stepTeleporter(room);
             }
         } else if (this.raidStage === "boss") {
+            // A puzzle first, and its boss once it's solved (retried next tick if it can't come)
+            const puzzle = this.raidPuzzle;
+            if (puzzle && !puzzle.done) {
+                this.stepRaidPuzzle(puzzle);
+                return;
+            }
+            if (puzzle && !puzzle.up) {
+                puzzle.up = this.spawnRaidBosses(room, last);
+                return;
+            }
             if (!last && !this.enemies.some((enemy) => enemy.boss && !enemy.dead)) {
                 this.raidStage = "cleared";
                 this.raidStageTick = this.tick;
@@ -14569,6 +14609,8 @@ export class Sim {
         this.raidShopQueue = [];
         this.eventIndex = 0;
         this.spawnAccumulator = 0;
+        this.endPuzzleCold();
+        this.raidPuzzle = undefined;
         this.moveParty(next.start);
         for (const hero of this.heroes) {
             hero.raidDamageAtStart = hero.damageTaken;
@@ -14670,6 +14712,21 @@ export class Sim {
         this.funBossGroup = [];
         this.gatherHall();
         this.moveParty(room.arrive);
+        // A puzzle's boss comes once it's solved (stepRaidPuzzle)
+        if (room.puzzle) {
+            this.startRaidPuzzle(room.puzzle);
+            this.raidStage = "boss";
+            this.raidStageTick = this.tick;
+            return;
+        }
+        if (this.spawnRaidBosses(room, last)) {
+            this.raidStage = "boss";
+            this.raidStageTick = this.tick;
+        }
+    }
+
+    // The room's boss, and those fought with it: whether it could turn up
+    private spawnRaidBosses(room: RaidRoomDef, last: boolean): boolean {
         this.useSpawnHero();
         const boss = this.spawnBoss(
             getEnemy(room.boss!),
@@ -14678,8 +14735,6 @@ export class Sim {
             room.bossAt,
         );
         if (boss) {
-            this.raidStage = "boss";
-            this.raidStageTick = this.tick;
             // Those fought with it, quietly, as it's said they're here (the Vanguards)
             for (const other of room.others ?? []) {
                 this.spawnBoss(
@@ -14702,6 +14757,199 @@ export class Sim {
                 });
             }
         }
+        return boss !== undefined;
+    }
+
+    // ---- A raid room's puzzle (RaidRoomDef.puzzle): the Ice demon's ----
+
+    // The storm comes down: its cold over the room, every brazier out
+    private startRaidPuzzle(def: IceDemonPuzzleDef): void {
+        this.endPuzzleCold();
+        const cold = createRunRule(
+            def.cold,
+            this.grid,
+            (this.runSeed ^ POCKET_SEED) >>> 0,
+            TICKS_PER_SECOND,
+        ) as ColdRule;
+        for (const brazier of cold.braziers) {
+            brazier.litUntil = -1;
+        }
+        this.setRules([...this.rules, cold]);
+        this.raidPuzzle = {
+            def,
+            cold,
+            kindling: this.heroes.map(() => 0),
+            cutting: this.heroes.map(() => 0),
+            feeding: this.heroes.map(() => 0),
+            melted: 0,
+            done: false,
+            up: false,
+            nextFiendTick: this.tick + secondsToTicks(def.icefiends.every),
+            nextCrowdTick: this.tick + secondsToTicks(def.crowd.every),
+            fiends: new Map(),
+        };
+        this.emit({
+            type: "notice",
+            message: "Cut kindling from the saplings and light the braziers to melt the storm!",
+        });
+    }
+
+    // Its storm's cold gone (melted, or the party's moved on)
+    private endPuzzleCold(): void {
+        const cold = this.raidPuzzle?.cold;
+        if (cold && this.rules.includes(cold)) {
+            this.setRules(this.rules.filter((rule) => rule !== cold));
+        }
+    }
+
+    // Kindling cut and fed, the storm melting by what's lit, icefiends after the braziers and the
+    // room's crowd coming in; every brazier lit long enough and the demon's out
+    private stepRaidPuzzle(puzzle: IceDemonRoom): void {
+        const { def, cold } = puzzle;
+        const tick = this.tick;
+        const { kindling } = def;
+        const cutTicks = secondsToTicks(kindling.cut);
+        const feedTicks = secondsToTicks(kindling.feed);
+        const most = secondsToTicks(kindling.most);
+        for (const hero of this.heroes) {
+            const i = hero.index;
+            if (!this.isUp(hero)) {
+                puzzle.cutting[i] = puzzle.feeding[i] = 0;
+                continue;
+            }
+            const { x, y } = hero.player;
+            const bySapling = def.saplings.some((s) => fm.hypot(s.x - x, s.y - y) <= def.reach);
+            if (bySapling && puzzle.kindling[i] < kindling.carry) {
+                if (++puzzle.cutting[i] >= cutTicks) {
+                    puzzle.cutting[i] = 0;
+                    puzzle.kindling[i]++;
+                }
+            } else {
+                puzzle.cutting[i] = 0;
+            }
+            const brazier =
+                puzzle.kindling[i] > 0
+                    ? cold.brazierNear(x, y, def.cold.braziers.reach)
+                    : undefined;
+            const burn = secondsToTicks(kindling.burn);
+            // Fed only as far as its most
+            if (brazier && Math.max(brazier.litUntil, tick) + burn - tick <= most) {
+                if (++puzzle.feeding[i] >= feedTicks) {
+                    puzzle.feeding[i] = 0;
+                    puzzle.kindling[i]--;
+                    if (!cold.isLit(brazier, tick)) {
+                        brazier.litAt = tick;
+                    }
+                    brazier.litUntil = Math.max(brazier.litUntil, tick) + burn;
+                }
+            } else {
+                puzzle.feeding[i] = 0;
+            }
+        }
+        const lit = cold.braziers.filter((brazier) => cold.isLit(brazier, tick));
+        puzzle.melted += lit.length / cold.braziers.length / TICKS_PER_SECOND;
+        this.stepIcefiends(puzzle, lit.length > 0);
+        this.stepPuzzleCrowd(puzzle);
+        if (puzzle.melted < def.melt) {
+            return;
+        }
+        // Out of his ice: the storm's gone, and the icefiends with it
+        puzzle.done = true;
+        this.endPuzzleCold();
+        for (const enemy of this.enemies) {
+            if (!enemy.dead && enemy.def.id === def.icefiends.enemyId) {
+                this.vanish(enemy);
+            }
+        }
+        this.emit({ type: "notice", message: "The storm dies down..." });
+    }
+
+    // Icefiends out of the storm (pairs on hard), each to the nearest lit brazier, putting it out
+    // once it's been there long enough; with none lit, they come for the party
+    private stepIcefiends(puzzle: IceDemonRoom, anyLit: boolean): void {
+        const { cold } = puzzle;
+        const def = puzzle.def.icefiends;
+        const tick = this.tick;
+        const fiends = this.enemies.filter((e) => !e.dead && e.def.id === def.enemyId);
+        const most = def.most + this.heroes.length - 1;
+        if (tick >= puzzle.nextFiendTick && anyLit) {
+            puzzle.nextFiendTick = tick + secondsToTicks(def.every);
+            for (let i = 0; i < (this.hard ? 2 : 1) && fiends.length + i < most; i++) {
+                const at = this.walkableSpot(
+                    def.at.x + this.rng.range(-1, 1),
+                    def.at.y + this.rng.range(-1, 1),
+                );
+                this.useSpawnHero();
+                this.spawnEnemy(getEnemy(def.enemyId), "normal", at);
+            }
+        }
+        const snuff = secondsToTicks(def.snuff);
+        for (const fiend of fiends) {
+            let after = puzzle.fiends.get(fiend.uid);
+            if (!after || !cold.isLit(cold.braziers[after.brazier], tick)) {
+                let best = -1;
+                let bestD = Infinity;
+                cold.braziers.forEach((brazier, i) => {
+                    const d = fm.hypot(brazier.midX - fiend.x, brazier.midY - fiend.y);
+                    if (cold.isLit(brazier, tick) && d < bestD) {
+                        best = i;
+                        bestD = d;
+                    }
+                });
+                if (best === -1) {
+                    fiend.goal = undefined;
+                    puzzle.fiends.delete(fiend.uid);
+                    continue;
+                }
+                after = { brazier: best, since: -1 };
+                puzzle.fiends.set(fiend.uid, after);
+            }
+            const brazier = cold.braziers[after.brazier];
+            fiend.goal = { x: brazier.midX, y: brazier.midY };
+            if (fm.hypot(brazier.midX - fiend.x, brazier.midY - fiend.y) > ICEFIEND_REACH) {
+                after.since = -1;
+            } else if (after.since === -1) {
+                after.since = tick;
+            } else if (tick - after.since >= snuff) {
+                brazier.litUntil = -1;
+                after.since = -1;
+                this.emit({ type: "notice", message: "An icefiend puts out a brazier!" });
+            }
+        }
+    }
+
+    // The room's crowd, coming in round the party
+    private stepPuzzleCrowd(puzzle: IceDemonRoom): void {
+        const crowd = puzzle.def.crowd;
+        if (this.tick < puzzle.nextCrowdTick) {
+            return;
+        }
+        puzzle.nextCrowdTick = this.tick + secondsToTicks(crowd.every);
+        const ids = crowd.enemies.map((e) => e.id);
+        const alive = this.enemies.filter((e) => !e.dead && ids.includes(e.def.id)).length;
+        if (alive >= crowd.most * this.heroes.length) {
+            return;
+        }
+        this.useSpawnHero();
+        const pick = getEnemy(ids[this.rng.weightedIndex(crowd.enemies.map((e) => e.weight))]);
+        const at = this.findSpawnPoint(pick, TOMBS_SPAWN_MIN_DISTANCE, TOMBS_SPAWN_MAX_DISTANCE);
+        if (at) {
+            this.spawnEnemy(pick, "normal", at);
+        }
+    }
+
+    // The Ice demon's room for the HUD: your kindling, and how much of the storm's gone (out of a
+    // hundred)
+    get iceDemonInfo(): { kindling: number; carry: number; melted: number } | undefined {
+        const puzzle = this.raidPuzzle;
+        if (!puzzle || puzzle.done) {
+            return undefined;
+        }
+        return {
+            kindling: puzzle.kindling[this.hero.index] ?? 0,
+            carry: puzzle.def.kindling.carry,
+            melted: Math.floor((100 * puzzle.melted) / puzzle.def.melt),
+        };
     }
 
     // Bones and coins still on the hall's floor when the boss comes would be lost, as the party

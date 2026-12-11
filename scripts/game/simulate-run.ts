@@ -100,6 +100,7 @@ import { chestAction, choiceScore, eventChoice } from "../../src/game/dev/autoPi
 import { pressButton } from "./bossReads";
 import { botMove, configureBot, fightMove, kitPlan, setBotMap, uncursed, useKit } from "./botSteer";
 import { loadRegionData } from "./collision-snapshot";
+import { coxMove } from "./coxBot";
 import { StuckReport } from "./stuckReport";
 import { TombsLog, tombsMove, useItems } from "./tombsBot";
 
@@ -485,7 +486,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
         }
         // The Tombs' bot steers every tick: plates and mirrors want it exact; so does a hero with
         // buttons of their own (CharacterDef.abilities), turned to what each lands on
-        const planned = tombsMove(sim);
+        const planned = tombsMove(sim) ?? coxMove(sim);
         const kit = planned ? undefined : kitPlan(sim);
         if (planned) {
             move = planned;
@@ -1030,7 +1031,7 @@ function runParty(characterId: string, seed: number) {
                 if (sim.tick % 25 === 0) {
                     useItems(sim);
                 }
-                const planned = tombsMove(sim);
+                const planned = tombsMove(sim) ?? coxMove(sim);
                 const kit = planned ? undefined : kitPlan(sim);
                 if (planned) {
                     moves[hero.index] = planned;

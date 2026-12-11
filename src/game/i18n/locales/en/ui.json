@@ -481,6 +481,7 @@
     "ui.raid.chest.purple": "A purple chest!",
     "ui.raid.chest.regular": "The raid's chest",
     "ui.raid.first_room_hint": "{count} rooms, each with its waves and then its boss. Kill the boss to move on.",
+    "ui.raid.ice_demon": "Kindling {kindling}/{carry}: the storm's {melted}% gone",
     "ui.raid.portal_hint": "Or step into the portal to face {boss} now",
     "ui.raid.survive_waves": "Survive the waves: {boss} in {time}",
     "ui.relics.label": "Relics",

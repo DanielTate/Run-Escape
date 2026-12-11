@@ -3712,6 +3712,9 @@ export type ColdRuleDef = {
         // One puff over a vent's cloud, this much bigger, rather than five (his room's nine
         // vents' puffs are heavy for a phone)
         puffOne?: number;
+        // The brazier's own lit loc, drawn while it burns over the map's own unlit one, in place of
+        // the bowl and fire (the Ice demon's room, whose braziers are the map's)
+        litLocId?: number;
     };
 };
 
@@ -4942,6 +4945,38 @@ export type RaidRoomDef = {
     hall?: { brightness?: number; wash?: string };
     // A room a raid off hard mode may skip (RaidDef.rolls): its floor, and what kind it's rolled as
     roll?: { floor: number; kind: RaidRollKind };
+    // A puzzle to solve before its boss turns up (Sim.stepRaidPuzzle): the room's cleared once
+    // it's solved and its boss is dead
+    puzzle?: RaidPuzzleDef;
+};
+
+// A raid room's puzzle (RaidRoomDef.puzzle), by its kind
+export type RaidPuzzleDef = IceDemonPuzzleDef;
+
+// The Chambers of Xeric's Ice demon: a storm's cold over the room while it's on (cold, a
+// ColdRuleDef whose braziers start out and are lit only by kindling). Standing within reach tiles
+// of a sapling cuts a kindling every cut seconds, carry at most; by a brazier (within the cold's
+// braziers.reach) each is fed in a kindling every feed seconds, burning burn seconds more, up to
+// most. Every brazier lit for melt seconds (each one out slows it by a quarter) melts the demon out
+// of his ice: the room's boss. Meanwhile icefiends come out of the storm (at, by the mound) every
+// `every` seconds while fewer than `most` are up (in pairs on hard), walk to a lit brazier and,
+// stood at it for snuff seconds, put it out; and the room's crowd comes in, one every crowd.every
+// seconds while fewer than crowd.most are up
+export type IceDemonPuzzleDef = {
+    kind: "ice_demon";
+    cold: ColdRuleDef;
+    saplings: { x: number; y: number }[];
+    reach: number;
+    kindling: { cut: number; carry: number; feed: number; burn: number; most: number };
+    melt: number;
+    icefiends: {
+        enemyId: string;
+        at: { x: number; y: number };
+        every: number;
+        most: number;
+        snuff: number;
+    };
+    crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
 };
 
 // A fun map runs endless from the start: there's no final boss, and a new

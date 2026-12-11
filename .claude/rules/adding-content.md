@@ -438,6 +438,12 @@ only the attacks they name meanwhile (`stepOrdeal` in `Sim.ts`), after its `open
 only then. The balance bot has to know how to play a new one (`fightMove` in `scripts/game/botSteer.ts`), or
 its sims can't win the fight.
 
+A room can have a puzzle first (`RaidRoomDef.puzzle`, the Chambers' Ice demon): its boss comes once
+it's solved, and the room clears as any other. A new kind goes in `RaidPuzzleDef`, with its state
+on `Sim.raidPuzzle`, its step from `Sim.stepRaidPuzzle`, and its steps for the bot in
+`scripts/game/coxBot.ts`. A rule just for the room (the Ice demon's cold) is added as it starts
+and taken away after, as an invader's pocket is.
+
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in
 `docs/design/tombs-of-amascut.md`) is on the Raids tab, behind its quest, Beneath Cursed Sands
 (`MapDef.requires`). A new invocation goes in `INVOCATIONS`

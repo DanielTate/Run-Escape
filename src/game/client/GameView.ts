@@ -1256,9 +1256,21 @@ export class GameView {
         const clientTicks = Math.floor((tick / TICKS_PER_SECOND) * 50);
         // The realm has none (the Frozen and Shadow remixes together)
         const braziers = sim.realm?.layer === 1 ? [] : cold.braziers;
+        // The map's own braziers, drawn lit while they burn, a shade bigger than the unlit one
+        // under it so the two don't fight
+        const litLoc = look.litLocId === undefined ? undefined : getRealmLocKey(look.litLocId);
+        const lit = litLoc === undefined ? undefined : this.assets.get(litLoc);
         for (const brazier of braziers) {
             const { midX, midY } = brazier;
             const ground = this.ground(sim, midX, midY);
+            if (litLoc !== undefined) {
+                if (lit && cold.isLit(brazier, tick)) {
+                    const anim = lit.anims[0];
+                    const frame = anim ? anim.getFrame(clientTicks, true) : 0;
+                    actors.draw(lit, anim, frame, midX, ground, midY, 0, { scale: 1.03 });
+                }
+                continue;
+            }
             if (bowl) {
                 actors.draw(bowl, bowl.anims[0], 0, midX, ground, midY, 0, {
                     scale: look.brazierScale ?? 1,

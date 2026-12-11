@@ -284,6 +284,19 @@ Ours: **Ghorrock's cold** (`ColdRule`): the storm chills anyone away from a lit 
 Standing by a sapling cuts kindling, carried to a brazier to feed it. Icefiends walk to lit
 braziers to put them out (kill them). All four lit long enough melts the demon out, and he fights.
 
+Built as: the raid's first puzzle room, `RaidRoomDef.puzzle` (an `IceDemonPuzzleDef`). The room
+keeps its `boss` (7584), which comes only once the puzzle's solved (`Sim.stepRaidPuzzle`, from
+`stepRaid`'s boss stage), so the room clears as any other. The storm is Ghorrock's `ColdRule`,
+added as the room starts and taken away as he melts out (as an invader's pocket is), its
+`area` the room, its braziers the room's own (29747, drawn lit as 29748: `look.litLocId`),
+started out and lit only by kindling (no relighting by standing). Kindling is cut standing by a
+sapling (22 of them, 6 carried) and fed in standing by a brazier, 6 seconds of burn each, 30 at
+most; the storm melts by how many are lit (25 seconds of all four). Icefiends (7586, a raid copy)
+come out of the mound and walk to the nearest lit brazier (`Enemy.goal`), putting it out if left
+there 4 seconds; scavengers and lizardmen come in round the party. Hard: icefiends two at a time.
+The demon throws a Snowball and an Ice burst, 3 by 3 at where you stood. Cryo No More is killing
+him without either landing. The bot's steps are `scripts/game/coxBot.ts`.
+
 ### The Tightrope
 
 OSRS: deathly rangers and mages on platforms over a chasm. Cross the rope, bring the keystone

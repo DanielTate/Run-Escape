@@ -5928,6 +5928,7 @@ export class GameClient implements GameFrameHandler {
             tombsScabaras: sim.scabarasInfo,
             tombsHet: sim.hetInfo,
             tombsCrondis: sim.crondisInfo,
+            iceDemon: sim.iceDemonInfo,
             tombsRoar:
                 sim.zebakRoarSeconds === undefined ? undefined : Math.ceil(sim.zebakRoarSeconds),
             tombsShadows: sim.akkhaShadows

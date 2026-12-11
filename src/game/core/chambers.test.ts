@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getCharacter } from "../content/characters";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
 import { MAP_BY_ID, getMap } from "../content/maps";
-import { EnemyDef, MapDef, emptyStats } from "../content/types";
+import { EnemyDef, IceDemonPuzzleDef, MapDef, RaidRoomDef, emptyStats } from "../content/types";
 import { Sim, TICKS_PER_SECOND } from "./Sim";
 import { makeGrid } from "./world/testGrid";
 
@@ -462,5 +462,109 @@ describe("the Vanguards", () => {
         sim.damageEnemy(magic, 1e9, 0, magic.x, magic.y);
         sim.step();
         expect(melee.bossState!.enraged).toBe(true);
+    });
+});
+
+describe("the Ice demon's room", () => {
+    // The room's puzzle moved onto the field: braziers round (42, 32), a sapling at (10, 30), the
+    // icefiends out of (42, 44), and no crowd
+    const puzzle = getMap("chambers_of_xeric").raid!.rooms.find((r) => r.puzzle)!.puzzle!;
+    const corner = (x: number, y: number) => ({ x: 1000 + x, y: 1000 + y });
+    const TEST_PUZZLE: IceDemonPuzzleDef = {
+        ...puzzle,
+        cold: {
+            ...puzzle.cold,
+            braziers: {
+                ...puzzle.cold.braziers,
+                at: [corner(40, 30), corner(40, 34), corner(44, 30), corner(44, 34)],
+            },
+            area: { ...puzzle.cold.area!, x: 1030, y: 1030, radius: 40 },
+        },
+        saplings: [at(10, 30)],
+        icefiends: { ...puzzle.icefiends, at: at(42, 44), every: 1e4 },
+        crowd: { ...puzzle.crowd, every: 1e4 },
+    };
+    const room = (boss: string, rest: Partial<RaidRoomDef>): RaidRoomDef => ({
+        name: boss,
+        par: 60,
+        start: at(30, 30),
+        arrive: at(30, 30),
+        bossAt: at(42, 50),
+        chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+        at: 0,
+        waves: [],
+        events: [],
+        boss,
+        bossHp: 100,
+        ...rest,
+    });
+    const ICE_MAP: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_ice_demon",
+        events: [],
+        raid: {
+            rooms: [room("ice_demon", { puzzle: TEST_PUZZLE }), room("giant_rat", {})],
+            minWaveSeconds: 0,
+        },
+    };
+    MAP_BY_ID.set(ICE_MAP.id, ICE_MAP);
+    afterAll(() => {
+        MAP_BY_ID.delete(ICE_MAP.id);
+    });
+
+    function standAt(sim: Sim, x: number, y: number, count: number): void {
+        for (let i = 0; i < count * TICKS_PER_SECOND; i++) {
+            sim.player.x = x;
+            sim.player.y = y;
+            sim.player.invulnerable = 1e6;
+            sim.step();
+        }
+    }
+
+    it("is cut and fed with kindling, and every brazier lit long enough melts the demon out", () => {
+        const sim = fight(ICE_MAP);
+        seconds(sim, 0.5);
+        const cold = sim.cold!;
+        expect(sim.raidPuzzle).toBeDefined();
+        expect(cold.braziers.some((b) => cold.isLit(b, sim.tick))).toBe(false);
+        // Cut a full load by the sapling, then feed it to the brazier nearest
+        standAt(sim, 1011.5, 1030.5, 5);
+        expect(sim.iceDemonInfo!.kindling).toBe(TEST_PUZZLE.kindling.carry);
+        standAt(sim, 1039, 1029.5, 3);
+        expect(sim.iceDemonInfo!.kindling).toBeLessThan(TEST_PUZZLE.kindling.carry);
+        expect(cold.isLit(cold.braziers[0], sim.tick)).toBe(true);
+        expect(sim.enemies.some((e) => e.def.id === "ice_demon")).toBe(false);
+        // All four kept lit: out he comes, the storm gone
+        for (let i = 0; i < (TEST_PUZZLE.melt + 2) * TICKS_PER_SECOND; i++) {
+            for (const brazier of cold.braziers) {
+                brazier.litUntil = Math.max(brazier.litUntil, sim.tick + 10);
+            }
+            sim.player.invulnerable = 1e6;
+            sim.step();
+        }
+        expect(sim.cold).toBeUndefined();
+        const demon = boss(sim, "ice_demon");
+        expect(demon).toBeDefined();
+        expect(sim.raidStage).toBe("boss");
+        sim.damageEnemy(demon, 1e9, 0, demon.x, demon.y);
+        seconds(sim, 1);
+        expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("has icefiends walk to a lit brazier and put it out", () => {
+        const sim = fight(ICE_MAP);
+        seconds(sim, 0.5);
+        const cold = sim.cold!;
+        const brazier = cold.braziers[3];
+        brazier.litUntil = sim.tick + 60 * TICKS_PER_SECOND;
+        sim.raidPuzzle!.nextFiendTick = sim.tick;
+        // Off by the saplings, out of its way
+        standAt(sim, 1020.5, 1040.5, 1);
+        const fiend = sim.enemies.find((e) => e.def.id === TEST_PUZZLE.icefiends.enemyId)!;
+        expect(fiend).toBeDefined();
+        standAt(sim, 1020.5, 1040.5, 15);
+        expect(cold.isLit(brazier, sim.tick)).toBe(false);
+        // With none lit, it comes for the party
+        expect(fiend.goal).toBeUndefined();
     });
 });

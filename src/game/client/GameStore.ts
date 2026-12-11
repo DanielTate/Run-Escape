@@ -318,6 +318,8 @@ export type HudNumbers = {
     tombsHet?: { held: number; charge: number };
     // The Crondis room: your water, and the palm's growth against what it needs
     tombsCrondis?: { water: number; growth: number; goal: number };
+    // The Chambers' Ice demon room: your kindling, and how much of the storm's gone (of 100)
+    iceDemon?: { kindling: number; carry: number; melted: number };
     // Seconds till Zebak roars, while he's about to
     tombsRoar?: number;
     // Dev server only: god mode's on (GameClient.toggleDevGod)

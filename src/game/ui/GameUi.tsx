@@ -24,7 +24,6 @@ import { cloudKeepsCopy } from "../client/CloudSave";
 import { FRAME_RATES, FrameRate } from "../client/DisplaySettings";
 import type { GameClient } from "../client/GameClient";
 import { padLabel } from "../client/GamePad";
-import { importFromApp } from "../client/saveFile";
 import {
     BuffView,
     CombatTrackView,
@@ -42,6 +41,7 @@ import {
 } from "../client/GameStore";
 import { RUN_ANALYTICS_URL } from "../client/RunAnalytics";
 import { CHAT_MODES } from "../client/coop/chat";
+import { importFromApp } from "../client/saveFile";
 import {
     ACT_BY_ID,
     ActDef,
@@ -4073,6 +4073,7 @@ const Hud = memo(function Hud({
                             <TombsScabarasInfo client={client} />
                             <TombsHetInfo client={client} />
                             <TombsCrondisInfo client={client} />
+                            <IceDemonInfo client={client} />
                             <TombsRoarInfo client={client} />
                         </>
                     )}
@@ -4379,6 +4380,15 @@ function TombsCrondisInfo({ client }: { client: GameClient }): JSX.Element | nul
             {t("ui.tombs.crondis", { water: info.water, growth: info.growth, goal: info.goal })}
         </div>
     );
+}
+
+// The Chambers' Ice demon room: your kindling, and how much of the storm's gone
+function IceDemonInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.iceDemon);
+    if (!info) {
+        return null;
+    }
+    return <div className="ui-round">{t("ui.raid.ice_demon", info)}</div>;
 }
 
 // The Het room: the mirrors you're holding, and the caster's charge till its beam goes
