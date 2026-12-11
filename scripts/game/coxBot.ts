@@ -117,12 +117,27 @@ function tightropeMove(sim: Sim, puzzle: TightropeRoom): Point | undefined {
         Math.abs(player.y - def.rope.y) < 1.5 &&
         player.x > def.rope.x0 - 2 &&
         player.x < def.rope.x1 + 2;
+    // On the rope, or at its end, with the far side still to get to: along it, kept to its middle
+    // by a nudge as big as it's off by (a tile-by-tile walk overshoots the one-tile rope when its
+    // steps come late, and goes back and forth at its end without ever getting on)
+    const east = goal.x > player.x;
+    const onRope =
+        Math.abs(player.y - def.rope.y) < 1.5 &&
+        player.x > def.rope.x0 - 1 &&
+        player.x < def.rope.x1 + 1 &&
+        (east ? player.x < def.rope.x1 : player.x > def.rope.x0);
+    const lineUp = Math.max(-1, Math.min(1, def.rope.y - player.y));
     if (x0 < x1 && byRope && (player.x < x0 - 0.4 || player.x > x1 + 0.4)) {
-        const across = goal.x > player.x ? x1 - player.x : player.x - x0;
+        const across = east ? x1 - player.x : player.x - x0;
         const needs = ((across + ROPE_SPARE) / ROPE_PACE) * TICKS_PER_SECOND;
         if (across > 0 && puzzle.nextVolleyTick - sim.tick < needs) {
-            return { x: 0, y: 0 };
+            return { x: 0, y: onRope ? lineUp : 0 };
         }
+    }
+    if (onRope) {
+        const x = east ? 1 : -1;
+        const length = Math.hypot(x, lineUp);
+        return { x: x / length, y: lineUp / length };
     }
     return walkTo(sim, goal.x, goal.y);
 }

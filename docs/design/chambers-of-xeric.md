@@ -416,7 +416,9 @@ it's kill them from the platforms (slow: they've a lot of hitpoints) or cross be
 carrier who goes down drops the keystone back on its pedestal. The keystone at the barrier takes
 the guards still up, which isn't a kill: No Time for Death is no guard killed (a death is a
 `raidPuzzleMistake`, the `cleanPuzzle` goal). The bot waits by the rope till there's time to get
-past the guards' stretch before the next volley.
+past the guards' stretch before the next volley, and on the rope steers along it, nudged back to its
+middle (a tile-by-tile walk, its steps a moment late, swung either side of the rope's end and never
+got on).
 
 ### Thieving
 
@@ -563,7 +565,16 @@ won. Of the 12 raids 6 died at the Olm, mostly to his Crystal shards and Magic o
 got off the Tightrope: the bot's crossing between volleys stalls when its stops come late. The
 shards are partly the bot's: it sidesteps a bullet only within 3 tiles of it, where a person
 moves on the second's windup. If playtests find the shards unfair, slow them (from speed 8) before
-cutting what they hit for, and check the Tightrope's window by hand.
+cutting what they hit for.
+
+The Tightrope's window was never the wall: the guards' stretch is 6 tiles, under 2 seconds at a
+hero's pace, against 4.5 seconds between volleys (3.6 on Challenge Mode), a quarter of a second
+less for a late start. The bot's stall was its
+own: at the rope's far end, waiting off the rope's middle, its late steps swung it either side of
+the one-tile rope and it never got on. Steering along the rope, kept to its middle, with
+`REACT=0.25` (wizard seeds 2-4 and ranger 1-6, the raids that had stalled there among them) every
+raid that rolled it crossed in 18 to 24 seconds, untouched by the guards; one ranger won, and the
+rest died further on, most at the Olm.
 
 Still uneven: the warrior wins a third as often as the others (4 in 12 the round before the
 last change, 2 after), nearly all of it at the Olm (2 of 9 who got there, against 6 of 12 and 6
