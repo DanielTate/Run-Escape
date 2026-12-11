@@ -448,7 +448,7 @@ A room of several bosses (`RaidRoomDef.others`, the Vanguards, the shamans, the 
 cleared once they're all down; an entry with `hard` is only in hard mode (Challenge Mode's extra
 shaman). Their attacks of a `spaced` group with `shared` take turns across all of them (the
 shamans' jumps, one mystic faded at a time), and an attack with `fades` is out of reach and drawn
-faint for its windup (the mystics' Fade, a teleport). A summon's `bursts.name` counts its burst by
+dark for its windup (the mystics' Fade, a teleport). A summon's `bursts.name` counts its burst by
 name, as a boss attack's, for Combat Achievements.
 
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in

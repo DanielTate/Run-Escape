@@ -241,7 +241,7 @@ Built as: three mystics (7604 to 7606, raid copies of Kourend's) are the room's 
 `others`, with Challenge Mode's fourth a `hard` one. Mystic bolt is OSRS's Vulnerability from
 range (its cast, bolt and hit are 167, 168 and 169), Mystic punch a swing up close. Fade is a
 `teleport` with `fades`: for its windup the mystic's `shieldEnd` holds every hit off and it's
-drawn faint and flickering (`GameView`), then it comes back near you somewhere else. The fades
+drawn dark and flickering (`GameView`), then it comes back near you somewhere else. The fades
 are `spaced` and `shared`, so only one is ever out at once and there's always one to hit.
 
 ### Guardians (floor 3)

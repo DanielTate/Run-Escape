@@ -215,9 +215,11 @@ function getSealFlames(sealed: number[], spacing: number | undefined): number[] 
 
 // What's running from a boss's entrance fades out this many ticks before it goes
 const LEAVING_FADE_TICKS = 20;
-// A boss faded into the dark (BossAttackDef.fades): this see-through, flickering by this much
-const FADED_ALPHA = 0.3;
-const FADED_FLICKER = 0.12;
+// A boss faded into the dark (BossAttackDef.fades): drawn this dark, flickering to the lighter one
+// every so many ticks. A tint, as an actor's alpha only blends its see-through faces.
+const FADED_TINT = 0x1c1a2a;
+const FADED_FLICKER_TINT = 0x4a4466;
+const FADED_FLICKER_TICKS = 7;
 
 // Heights above the ground, in tiles
 const PROJECTILE_HEIGHT = 0.9;
@@ -3334,7 +3336,8 @@ export class GameView {
         if (enemy.frozen > 0 && !enemy.dead) {
             tint = FROZEN_TINT;
         } else if (faded) {
-            // its own colours, only faint
+            tint =
+                Math.floor(tick / FADED_FLICKER_TICKS) % 3 === 0 ? FADED_FLICKER_TINT : FADED_TINT;
         } else if (
             enemy.shieldEnd > tick &&
             !enemy.leaving &&
@@ -3378,9 +3381,6 @@ export class GameView {
         options.flash = flash;
         options.silhouette = enemy.boss;
         options.alpha = Math.max(0, fade);
-        if (faded) {
-            options.alpha *= FADED_ALPHA + FADED_FLICKER * Math.sin((tick + alpha) * 1.7);
-        }
         actors.draw(model, anim, frame, x, height, y, enemy.yaw, options);
     }
 

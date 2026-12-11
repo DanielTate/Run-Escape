@@ -1203,7 +1203,7 @@ export type BossAttackDef = {
     // Blasts: the boss jumps onto the spot the player stood on, landing as it
     // hits (one of several, the first)
     leap?: boolean;
-    // Faded into the dark for its windup: out of reach (Enemy.shieldEnd) and drawn faint till it
+    // Faded into the dark for its windup: out of reach (Enemy.shieldEnd) and drawn dark till it
     // lands (a teleport's: the Skeletal mystics, borrowed from Ocellus)
     fades?: boolean;
     // Used again this many more times straight after, each wound up for
