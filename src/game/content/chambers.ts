@@ -1924,7 +1924,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Crystal shards",
         kind: "pattern",
         seq: OLM_ATTACK,
-        damage: 4,
+        damage: 5,
         windup: 1,
         cooldown: 0,
         range: 60,
@@ -2187,7 +2187,7 @@ const OLM_HAND: Omit<EnemyDef, "id" | "name" | "npcId" | "idleSeq"> = {
     attackSeq: -1,
     deathSeq: -1,
     // As it comes, not times the map's (Sim.riseOlm)
-    hp: 7500,
+    hp: 8000,
     damage: 0,
     speed: 0,
     radius: 2,
