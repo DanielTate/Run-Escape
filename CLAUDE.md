@@ -184,6 +184,7 @@ go stale. Add anything that cost you time to work out.
 | What the slim cache loads, and what it reuses          | `scripts/cache/slim-plan.ts`, `docs/DEVELOPMENT.md` (Hosting)          |
 | ScapeRune: making maps that aren't in OSRS             | `src/game/scaperune/CLAUDE.md`                                         |
 | Raids: rooms, points, chests, teleporters, expert      | `src/game/content/raids.ts`                                            |
+| The Chambers of Xeric: its rooms, bosses and design    | `content/chambers.ts`, `chambersOfXeric.ts`, `chambers-of-xeric.md`    |
 | A raid room's puzzle (the Ice demon, Thieving), bot    | `RaidRoomDef.puzzle`, `Sim.stepRaidPuzzle`, `scripts/game/coxBot.ts`   |
 | The Theatre of Blood's bosses                          | `src/game/content/theatre.ts`                                          |
 | The Tombs of Amascut (a raid, behind its quest)        | `docs/design/tombs-of-amascut.md`, `content/invocations.ts`            |
