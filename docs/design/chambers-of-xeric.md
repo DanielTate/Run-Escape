@@ -108,9 +108,11 @@ form is a choice:
 | Vespina      | 8% faster                                               |
 | Vanguard     | 15% more raid points                                    |
 
-Xeric's capes were sold in the Wardrobe before: a save that bought one gets its coins back as it
-loads (`save.ts`, `SOLD_FINDS`). Twisted ancestral stays on sale while Challenge Mode is held back,
-as nothing could find it: when it opens, the kit goes in `FOUND_PIECE_TROPHIES` (24664, 24666, 24668) and `SOLD_FINDS`. Until then the Collection log and the cards leave Challenge Mode's three
+Xeric's capes and the Twisted ancestral look are Wardrobe pieces sold only once found
+(`getPieceUnlock` in `content/wardrobe.ts`, `isPieceForSale` in `save.ts`): the chest's find opens
+them to buy, at the store's price, and a piece bought before that stays bought (Steven's call,
+2026-12-11: nothing's taken from a save). With Challenge Mode held back the kit can't drop, so the
+Twisted look can't be bought meanwhile. Until then the Collection log and the cards leave Challenge Mode's three
 out (`isTrophyHeldBack`).
 
 ## 5. The bosses

@@ -72,6 +72,7 @@ import {
     cleanSavedOutfits,
     getCosmeticPrice,
     getPieceTrophy,
+    getPieceUnlock,
     ownsCosmetic,
 } from "../content/wardrobe";
 import { WEAPONS } from "../content/weapons";
@@ -613,9 +614,6 @@ export function migrateSave(raw: unknown): SaveData {
         if ((data.version ?? 0) < 12) {
             save.coins += getFoundPieceRefund(data.cosmetics, (from) => from === "combatTier");
         }
-        // and the Chambers of Xeric's capes until its chest: once too, as they're gone from the
-        // save from here on
-        save.coins += getFoundPieceRefund(data.cosmetics, (_, id) => SOLD_FINDS.includes(id));
     }
     // A time a Date can hold, or the reminder couldn't tell its day
     const exported = data.lastExported;
@@ -725,6 +723,8 @@ export function buyCosmetic(save: SaveData, objId: number): boolean {
     if (
         !cosmetic ||
         getPieceTrophy(objId) ||
+        // Sold only once its find's in the Collection log
+        !isPieceForSale(save, objId) ||
         canWearCosmetic(save, objId) ||
         save.coins < getCosmeticPrice(cosmetic)
     ) {
@@ -733,6 +733,13 @@ export function buyCosmetic(save: SaveData, objId: number): boolean {
     save.coins -= getCosmeticPrice(cosmetic);
     save.cosmetics = [...(save.cosmetics ?? []), objId];
     return true;
+}
+
+// Whether the store sells a piece to this save yet: one that needs a find first (getPieceUnlock)
+// only once it's found
+export function isPieceForSale(save: SaveData, objId: number): boolean {
+    const unlock = getPieceUnlock(objId);
+    return !unlock || save.trophies.includes(unlock.id);
 }
 
 // The adventurer the game starts on: the favourite, if it's open, or else the first that is
@@ -763,9 +770,6 @@ function getProgressMax(key: string): number {
     }
     return 0;
 }
-
-// Finds the Wardrobe sold until the Chambers of Xeric's chest brought them
-const SOLD_FINDS = ["xerics_capes"];
 
 // What a save's bought pieces that are these finds now cost in the Wardrobe, each counted once
 function getFoundPieceRefund(
