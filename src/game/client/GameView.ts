@@ -1127,6 +1127,7 @@ export class GameView {
         this.drawTombsPeels(actors, sim);
         this.drawSarcophagi(actors, sim);
         this.drawHet(actors, sim);
+        this.drawIceStorm(actors, sim);
         this.drawCrabs(actors, sim);
         this.drawTightrope(actors, sim);
         this.drawThieving(actors, sim);
@@ -1883,6 +1884,22 @@ export class GameView {
                     yaw,
                 );
             }
+        }
+    }
+
+    // The Chambers' Ice demon frozen in his storm, where he'll rise, till he's melted out
+    private drawIceStorm(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        const room = sim.map.raid?.rooms[sim.raidRoom];
+        if (puzzle?.kind !== "ice_demon" || puzzle.done || !room) {
+            return;
+        }
+        const storm = this.assets.get(getRealmLocKey(puzzle.def.stormLocId));
+        const anim = storm?.anims[0];
+        if (storm && anim) {
+            const { x, y } = room.bossAt;
+            const frame = anim.getFrame(sim.tick, true);
+            actors.draw(storm, anim, frame, x, this.ground(sim, x, y), y, 0);
         }
     }
 

@@ -388,7 +388,9 @@ sapling (22 of them, 6 carried) and fed in standing by a brazier, 6 seconds of b
 most; the storm melts by how many are lit (25 seconds of all four). Icefiends (7586, a raid copy)
 come out of the mound and walk to the nearest lit brazier (`Enemy.goal`), putting it out if left
 there 4 seconds; scavengers and lizardmen come in round the party. Hard: icefiends two at a time.
-The demon throws a Snowball and an Ice burst, 3 by 3 at where you stood. Cryo No More is killing
+Till he's out, the cache's Ice storm (29876, 2 by 2 as he is) swirls where he'll rise
+(`IceDemonPuzzleDef.stormLocId`, drawn by `GameView.drawIceStorm`), gone as he breaks free. The demon throws a
+Snowball and an Ice burst, 3 by 3 at where you stood. Cryo No More is killing
 him without either landing. The bot's steps are `scripts/game/coxBot.ts`.
 
 ### The Tightrope

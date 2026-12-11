@@ -434,6 +434,8 @@ const ICE_DEMON: EnemyDef = {
 const ICE_DEMON_PUZZLE: IceDemonPuzzleDef = {
     kind: "ice_demon",
     cold: ICE_STORM,
+    // Ice storm, the cache's 2 by 2 swirl of snow, as big as he is
+    stormLocId: 29876,
     saplings: ICE_SAPLINGS.map(([x, y]) => iceRoom.at(x, y)),
     reach: 1.6,
     kindling: { cut: 0.6, carry: 6, feed: 0.3, burn: 6, most: 30 },

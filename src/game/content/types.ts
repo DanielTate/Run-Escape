@@ -5097,10 +5097,12 @@ export type CrabsPuzzleDef = {
 // of his ice: the room's boss. Meanwhile icefiends come out of the storm (at, by the mound) every
 // `every` seconds while fewer than `most` are up (in pairs on hard), walk to a lit brazier and,
 // stood at it for snuff seconds, put it out; and the room's crowd comes in, one every crowd.every
-// seconds while fewer than crowd.most are up
+// seconds while fewer than crowd.most are up. Till he's out, the storm (stormLocId) stands where
+// he'll rise (the room's bossAt), so there's something of him to see
 export type IceDemonPuzzleDef = {
     kind: "ice_demon";
     cold: ColdRuleDef;
+    stormLocId: number;
     saplings: { x: number; y: number }[];
     reach: number;
     kindling: { cut: number; carry: number; feed: number; burn: number; most: number };
