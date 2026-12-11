@@ -166,9 +166,10 @@ const TEKTON: EnemyDef = {
 
 // The room's carving on its west wall (the orbs come out heading east), its four crystals as the
 // template has them, and the colour of orb each wants (OSRS's: black white, cyan red, magenta
-// green, yellow blue). Each crystal's crab stands on one of two spots, picked as the room starts:
-// on the south row, where the orb comes back west along the wall, or the west wall's column it
-// climbs after; either turns the orb (always right) up or along to its crystal
+// green, yellow blue). Each crystal's crab stands on one of two spots, picked as the room starts,
+// on the orb's way round the room's edge (along the wall, turning right): the south row it comes
+// back west along, the west wall's column it climbs after, or the north row after that; either
+// turns the orb (always right) up, along or down to its crystal. None's a tile from another.
 const crabsRoom = COX_PLACES.rooms.find((room) => room.id === "crabs")!;
 const CRAB_CRYSTALS: [x: number, y: number, wants: CrabColour, spots: [number, number][]][] = [
     // Cyan
@@ -181,13 +182,13 @@ const CRAB_CRYSTALS: [x: number, y: number, wants: CrabColour, spots: [number, n
             [3278, 5360],
         ],
     ],
-    // Black
+    // Black: down from the north row, as a south-row spot would sit by magenta's
     [
         3283,
         5356,
         "white",
         [
-            [3282, 5351],
+            [3284, 5369],
             [3278, 5357],
         ],
     ],
@@ -213,8 +214,8 @@ const CRAB_CRYSTALS: [x: number, y: number, wants: CrabColour, spots: [number, n
     ],
 ];
 
-// Never hurt (OSRS's can't be killed), nor hurting: each colour is its own NPC (7576 to 7579),
-// swapped as it changes (Sim.stepCrabs)
+// Never hurt (OSRS's can't be killed), nor hurting, nor in the way (two can sit a tile apart):
+// each colour is its own NPC (7576 to 7579), swapped as it changes (Sim.stepCrabs)
 const crab = (colour: CrabColour, npcId: number): EnemyDef => ({
     id: "jewelled_crab_" + colour,
     name: "Jewelled Crab",
@@ -231,7 +232,6 @@ const crab = (colour: CrabColour, npcId: number): EnemyDef => ({
     knockbackResist: 1,
     stationary: true,
     unhittable: true,
-    solid: true,
     sounds: { attack: -1, hit: -1, death: -1 },
 });
 const CRABS = [crab("white", 7576), crab("red", 7577), crab("green", 7578), crab("blue", 7579)];
@@ -265,7 +265,7 @@ const CRABS_PUZZLE: CrabsPuzzleDef = {
         dy: 0,
         every: 2,
         speed: 4.5,
-        life: 60,
+        life: 80,
         look: ENERGY_FOCUS.id,
     },
     crystals: CRAB_CRYSTALS.map(([x, y, wants, spots]) => ({

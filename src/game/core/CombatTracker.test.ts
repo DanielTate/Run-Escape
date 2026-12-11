@@ -825,6 +825,27 @@ describe("the Tombs of Amascut", () => {
         });
     });
 
+    test("the crabs cleared with no orb wasted once a crystal's lit; a waste spoils it", () => {
+        // The room as the sim keeps it, solved once done
+        const enter = (sim: Sim, done: boolean) => {
+            sim.raidPuzzle = { kind: "crabs", done } as Sim["raidPuzzle"];
+        };
+        const sim = createSim("chambers_of_xeric");
+        const tracker = track(sim);
+        enter(sim, false);
+        expect(status(tracker, sim, "playing_with_lasers").state).toBe("on");
+        enter(sim, true);
+        expect(ids(tracker.observe(sim, []))).toEqual(["playing_with_lasers"]);
+
+        const wasted = createSim("chambers_of_xeric");
+        const spoilt = track(wasted);
+        enter(wasted, false);
+        spoilt.observe(wasted, [{ type: "raidPuzzleMistake", puzzle: "crabs" }]);
+        enter(wasted, true);
+        expect(ids(spoilt.observe(wasted, []))).not.toContain("playing_with_lasers");
+        expect(status(spoilt, wasted, "playing_with_lasers").state).toBe("failed");
+    });
+
     test("a wipe starts the room over: a mistake before it doesn't spoil the next attempt", () => {
         const sim = createSim("tombs_of_amascut");
         const tracker = track(sim);

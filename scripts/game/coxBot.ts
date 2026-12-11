@@ -78,7 +78,8 @@ export function coxMove(sim: Sim): Point | undefined {
 
 // The crabs: by the crab the orb's to turn off first (or once it's past, the next orb's) once it
 // shows the colour that crystal wants (standing there holds it), and just out of its reach till
-// then, so it cycles on
+// then, so it cycles on: both on its side away from the others, as a hero holds only the crab
+// nearest them
 function crabsMove(sim: Sim, puzzle: CrabsRoom): Point | undefined {
     const path = sim.crabsNextPath;
     if (puzzle.done || path?.crab === undefined) {
@@ -86,35 +87,79 @@ function crabsMove(sim: Sim, puzzle: CrabsRoom): Point | undefined {
     }
     const crab = puzzle.crabs[path.crab];
     const reach = puzzle.def.crabs.reach;
-    if (crab.colour === puzzle.def.crystals[path.crab].wants) {
-        return near(sim, crab.x, crab.y, reach * 0.6);
+    const others = puzzle.crabs.filter((c) => c !== crab && !c.lit);
+    const open = (x: number, y: number) => !sim.grid.isSolid(Math.floor(x), Math.floor(y));
+    let side = { x: 0, y: 1 };
+    let bestGap = -1;
+    for (let i = 0; i < 8; i++) {
+        const dx = Math.cos((i * Math.PI) / 4);
+        const dy = Math.sin((i * Math.PI) / 4);
+        const x = crab.x + dx * reach * 0.6;
+        const y = crab.y + dy * reach * 0.6;
+        const gap = Math.min(...others.map((c) => Math.hypot(c.x - x, c.y - y)), 99);
+        const far = reach + 0.8;
+        if (open(x, y) && open(crab.x + dx * far, crab.y + dy * far) && gap > bestGap) {
+            side = { x: dx, y: dy };
+            bestGap = gap;
+        }
     }
     const player = sim.player;
-    const away = Math.hypot(player.x - crab.x, player.y - crab.y);
-    if (away > reach + 0.4 && away < reach + 2) {
+    if (crab.colour !== puzzle.def.crystals[path.crab].wants) {
+        // Out of its reach the shortest way, not round it (passing by would hold it)
+        const away = Math.hypot(player.x - crab.x, player.y - crab.y);
+        if (away > reach + 0.4 && away < reach + 2) {
+            return { x: 0, y: 0 };
+        }
+        return near(sim, crab.x, crab.y, reach + 1, away < reach + 0.4);
+    }
+    const x = crab.x + side.x * reach * 0.6;
+    const y = crab.y + side.y * reach * 0.6;
+    if (Math.hypot(player.x - x, player.y - y) < 0.25) {
         return { x: 0, y: 0 };
     }
-    return toward(sim, crab.x, crab.y, reach + 1);
+    // Round a crab in the way (they don't budge), past its side nearer the goal
+    for (const c of puzzle.crabs) {
+        if (c.lit || Math.hypot(c.x - x, c.y - y) < 0.5 || !inWay(player, { x, y }, c)) {
+            continue;
+        }
+        const dx = x - player.x;
+        const dy = y - player.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const sides = [1, -1]
+            .map((k) => ({ x: c.x - (dy / length) * k * 1.3, y: c.y + (dx / length) * k * 1.3 }))
+            .filter((p) => open(p.x, p.y));
+        const round = sides.sort(
+            (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
+        )[0];
+        if (round) {
+            return walkTo(sim, round.x, round.y);
+        }
+    }
+    return walkTo(sim, x, y);
+}
+
+// Whether c is within a tile of the way from a to b, ahead of a
+function inWay(a: Point, b: Point, c: Point): boolean {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length2 = dx * dx + dy * dy || 1;
+    const t = ((c.x - a.x) * dx + (c.y - a.y) * dy) / length2;
+    if (t <= 0 || t >= 1) {
+        return false;
+    }
+    return Math.hypot(a.x + dx * t - c.x, a.y + dy * t - c.y) < 0.9;
 }
 
 // To open ground beside x, y (a sapling's or a brazier's tile is solid), on the bot's side of it
-function near(sim: Sim, x: number, y: number, off: number): Point {
+// (out: off from it even when nearer)
+function near(sim: Sim, x: number, y: number, off: number, out = false): Point {
     const player = sim.player;
     const dx = player.x - x;
     const dy = player.y - y;
     const length = Math.hypot(dx, dy) || 1;
-    if (length <= off + 0.3) {
+    if (length <= off + 0.3 && !out) {
         return { x: 0, y: 0 };
     }
-    return toward(sim, x, y, off);
-}
-
-// To open ground off tiles from x, y, on the bot's side of it
-function toward(sim: Sim, x: number, y: number, off: number): Point {
-    const player = sim.player;
-    const dx = player.x - x;
-    const dy = player.y - y;
-    const length = Math.hypot(dx, dy) || 1;
     const spot = findFreeSpot(
         sim.grid,
         x + (dx / length) * off,

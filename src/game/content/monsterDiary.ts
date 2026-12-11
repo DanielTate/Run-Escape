@@ -79,6 +79,7 @@ export const MECHANIC_NAMES: ReadonlySet<string> = new Set([
     "Unstable Orb",
     "Palm of Resourcefulness",
     "Energy focus",
+    "Jewelled Crab",
     "Trap",
     "Obelisk",
     "Core",

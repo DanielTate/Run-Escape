@@ -325,21 +325,24 @@ is a mistake, for Playing with Lasers. Waves come throughout. Built on the Het r
 
 Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `CrabsPuzzleDef`), cleared once
 every crystal's lit (`Sim.stepCrabs`). An orb (drawn as the white Energy focus, 7580, tinted its
-colour: the coloured ones are only a faint sparkle from above) comes out of the carving on the west wall heading east, a tile at a time, and always turns right:
-off a crab, and off a wall too, so it runs clockwise round the room's edge until a crab turns it in
-(traced as the Het beam is, `crabsOrbTurn`). A white orb takes a crab's colour; a coloured one
-fizzles on a crab of another. Each crystal (the template's four, OSRS's colours: black wants white,
-cyan red, magenta green, yellow blue) has its crab (7576 to 7579, a colour each, swapped as it
-changes), on one of two spots picked as the room starts: on the south row the orb comes back west
-along, or the west wall's column it climbs after; either turns the orb up or along into its
-crystal, so a run's order differs. The crabs cycle white, red, green, blue, 1.5 seconds each;
-standing by one holds its colour, and 5 seconds after (3 on Challenge Mode). Its crystal lit (drawn
-as the cache's White crystal, 29762), the crab scuttles off and the next orb goes on past it. The
-orb's way ahead is drawn as a string of little orbs in the colour it'll be there (`Sim.crabsPath`),
-and the HUD says the colour the crystal it's headed for wants. Scavengers and lizardmen come in
-meanwhile. Playing with Lasers is no orb wasted once the first crystal's lit (`raidPuzzleMistake`,
-the `cleanPuzzle` goal). The bot holds the crab the orb's to turn off in the colour its crystal
-wants, and goes on to the next one's as soon as the orb's past.
+colour: the coloured ones are only a faint sparkle from above) comes out of the carving on the west
+wall heading east, a tile at a time, and always turns right: off a crab, and off a wall too, so it
+runs clockwise round the room's edge until a crab turns it in (traced as the Het beam is,
+`crabsOrbTurn`). A white orb takes a crab's colour; a coloured one fizzles on a crab of another.
+Each crystal (the template's four, OSRS's colours: black wants white, cyan red, magenta green,
+yellow blue) has its crab (7576 to 7579, a colour each, swapped as it changes), on one of two spots
+picked as the room starts, on the orb's way round: the south row it comes back west along, the west
+wall's column it climbs after, or the north row after that; either turns the orb into its crystal,
+so a run's order differs, and no two spots are a tile apart. The crabs cycle white, red, green,
+blue, 1.5 seconds each, never hurt nor hurting, and can be walked through; standing by one holds its
+colour (only the nearest, if two are in reach), and 5 seconds after (3 on Challenge Mode). Its
+crystal lit (drawn as the cache's White crystal, 29762), the crab scuttles off and the next orb goes
+on past it. The orb's way ahead is drawn as a string of little orbs in the colour it'll be there
+(`Sim.crabsPath`), and the HUD says the colour the crystal it's headed for wants. Scavengers and
+lizardmen come in meanwhile. Playing with Lasers is no orb wasted once the first crystal's lit
+(`raidPuzzleMistake`, the `cleanPuzzle` goal). The bot holds the crab the orb's to turn off, from
+its side away from the others, once it shows the colour its crystal wants, waits just out of reach
+till then, and goes on to the next one's as soon as the orb's past.
 
 ### The Ice demon
 

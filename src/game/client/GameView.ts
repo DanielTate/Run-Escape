@@ -1890,7 +1890,7 @@ export class GameView {
     // only a faint sparkle from above, so every orb's the white one's gem, tinted its colour.
     private drawCrabs(actors: ActorRenderer, sim: Sim): void {
         const puzzle = sim.raidPuzzle;
-        if (puzzle?.kind !== "crabs" || puzzle.done) {
+        if (puzzle?.kind !== "crabs") {
             return;
         }
         const { def } = puzzle;
@@ -1904,6 +1904,10 @@ export class GameView {
                 this.drawGlowCircle(actors, sim, crab.x, crab.y, 1.4);
             }
         });
+        // Solved, the crystals stay lit
+        if (puzzle.done) {
+            return;
+        }
         const focus = getEnemy(def.orb.look);
         const gem = this.assets.get(getEnemyModelKey(focus, 0));
         if (!gem) {

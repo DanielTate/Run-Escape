@@ -15102,19 +15102,24 @@ export class Sim {
         const tick = this.tick;
         const cycle = secondsToTicks(def.crabs.cycle);
         const hold = secondsToTicks(this.hard ? def.crabs.hardHold : def.crabs.hold);
+        // Each hero holds the nearest crab in reach, only (two crabs a tile apart aren't both held)
+        for (const hero of this.heroes) {
+            const { x, y } = hero.player;
+            let nearest: (typeof puzzle.crabs)[number] | undefined;
+            let best = def.crabs.reach;
+            for (const crab of puzzle.crabs) {
+                const d = fm.hypot(x - crab.x, y - crab.y);
+                if (!crab.lit && d <= best && this.isUp(hero)) {
+                    nearest = crab;
+                    best = d;
+                }
+            }
+            if (nearest) {
+                nearest.heldUntil = tick + hold;
+            }
+        }
         for (const crab of puzzle.crabs) {
-            if (crab.lit) {
-                continue;
-            }
-            const held = this.heroes.some(
-                (hero) =>
-                    this.isUp(hero) &&
-                    fm.hypot(hero.player.x - crab.x, hero.player.y - crab.y) <= def.crabs.reach,
-            );
-            if (held) {
-                crab.heldUntil = tick + hold;
-            }
-            if (tick < crab.heldUntil) {
+            if (crab.lit || tick < crab.heldUntil) {
                 continue;
             }
             crab.clock++;
