@@ -790,6 +790,28 @@ function closeSwing(boss: Enemy, phaseIndex: number, reach: number): number | un
 // phased or not.
 // Without DODGE it only goes where the fight needs it to: the totems and the
 // sleepwalkers, without which it can't be won at all.
+// Up to the healthiest of bosses kept level (BossDef.balance) once they're a tenth apart, till
+// it's the nearest of them
+function balanceMove(sim: Sim): { x: number; y: number } | undefined {
+    const group = sim.enemies.filter((e) => !e.dead && e.boss && e.def.boss?.balance);
+    if (group.length < 2) {
+        return undefined;
+    }
+    const share = (e: (typeof group)[number]) => e.hp / e.maxHp;
+    const top = group.reduce((a, b) => (share(b) > share(a) ? b : a));
+    const low = group.reduce((a, b) => (share(b) < share(a) ? b : a));
+    const player = sim.player;
+    if (
+        share(top) - share(low) < 0.1 ||
+        Math.hypot(top.x - player.x, top.y - player.y) < top.radius + 2.5
+    ) {
+        return undefined;
+    }
+    const to = wayTo(sim, top.x, top.y);
+    const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+    return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+}
+
 export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     // A chase between a boss's phases (Ocellus's Rift): run, as nothing else will win it
     const chased = chaseMove(sim);
@@ -842,6 +864,12 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
         if (way) {
             return way;
         }
+    }
+    // Over to the healthiest of bosses kept level (BossDef.balance: the Vanguards) as they drift
+    // apart, so the weapons go for it: nothing else picks what they hit
+    const level = balanceMove(sim);
+    if (level) {
+        return level;
     }
     // Over to what a boss is drawing on to break it, as it can't be hurt meanwhile (Vasa's
     // crystals, BossDef.retreat summon)

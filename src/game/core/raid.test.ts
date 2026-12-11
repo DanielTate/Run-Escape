@@ -206,6 +206,47 @@ describe("raids", () => {
         expect(chest.chance).toBe(0);
     });
 
+    it("keeps a room of several bosses on till they're all down (RaidRoomDef.others)", () => {
+        const several: MapDef = {
+            ...TEST_RAID,
+            id: "test_several_raid",
+            raid: {
+                rooms: [
+                    {
+                        ...room(1018, "giant_rat", 30),
+                        others: [{ boss: "giant_rat", at: { x: 1012.5, y: 1056.5 } }],
+                    },
+                    room(1054, "giant_rat", 80),
+                ],
+                minWaveSeconds: 0,
+            },
+        };
+        MAP_BY_ID.set(several.id, several);
+        try {
+            const sim = new Sim({
+                grid: makeGrid(field(), 1000, 1000),
+                mapId: several.id,
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                seed: 1,
+                spawnX: 1018.5,
+                spawnY: 1010.5,
+            });
+            sim.heroes[0].weapons = [];
+            toRoomSecond(sim, 31);
+            const bosses = sim.enemies.filter((enemy) => enemy.boss && !enemy.dead);
+            expect(bosses).toHaveLength(2);
+            sim.damageEnemy(bosses[0], 1e9, 0, sim.player.x, sim.player.y);
+            sim.step();
+            expect(sim.raidStage).toBe("boss");
+            sim.damageEnemy(bosses[1], 1e9, 0, sim.player.x, sim.player.y);
+            sim.step();
+            expect(sim.raidStage).toBe("cleared");
+        } finally {
+            MAP_BY_ID.delete(several.id);
+        }
+    });
+
     it("plays one of a floor's rolled rooms off hard, and skips to it; hard mode plays them all", () => {
         const rolled: MapDef = {
             ...TEST_RAID,

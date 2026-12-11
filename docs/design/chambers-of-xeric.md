@@ -196,6 +196,19 @@ Ours:
   as in OSRS's Together We'll Fall.
 - **CM**: they swap places twice as often.
 
+Built as: the melee one (7527, tentacles raised) is the room's boss, and the ranged (7528, rock
+pile) and magic (7529, flat) ones come with it (`RaidRoomDef.others`, spawned as bosses, so the
+room's cleared once all three are down). All three keep to their spots (`stationary`): with
+weapons that aim themselves, where you stand is what you hit, as OSRS's safe spots. Melee is a
+three-slam `chain`, ranged and magic three 3 by 3 `blast`s each. `BossDef.burrows`: every 20 to 36
+seconds (half that on hard) they sink, cross as the shell (7526, `unhittable`) over a `surge`
+(Trample) each to the next spot round, and come up. `BossDef.balance`: more than 40% apart and all
+are healed to full (an `enemyHealed` each) and burrow at once; past a quarter a swirl (1359,
+UNCONFIRMED as OSRS's tornado) loops over the healthiest and the lowest. `enrage.partner.last`:
+only the last one standing enrages. Perfectly Balanced is a `kill` of `all` three without heals;
+Together We'll Fall a `killTogether` of the three within 10 seconds. The bot goes to the
+healthiest as they drift apart.
+
 ### Lizardman shamans (floor 1)
 
 OSRS: two or three shamans that jump at you (an area on landing), spit poison blobs, and spawn

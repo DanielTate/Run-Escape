@@ -1429,7 +1429,11 @@ A boss's fight is in its `BossDef` and `BossAttackDef`, with no boss named in `S
       stops every event till it's dead. `BossDef.enrage.partner` enrages a boss when one of its
       partners dies (`enragePartners`, from `killEnemy`), at its own `tempo`
       (`BossState.furyTempo`, in place of `ENRAGED_INTERVAL`); an attack with `enraged` and
-      `phases: [1]` is how a phased boss gets its later attacks early that way. A
+      `phases: [1]` is how a phased boss gets its later attacks early that way; with `last`, only
+      once every one of its partners is dead (the Vanguards). Three in a raid room are its boss
+      and `RaidRoomDef.others`, all bosses, so the room's cleared once they're all down; they
+      burrow and change places together (`BossDef.burrows`, `Sim.stepBurrow`) and are kept level
+      (`BossDef.balance`, `stepBalance`), both kept by the first of them alive. A
       `BossAttackDef.tether` (kind `tether`, used as it lands or as an ambient) is a beam from the
       boss to the nearest living partner for `seconds`: `Sim.tethers` (`BossTether`, cleared with
       the rest of a boss's attacks), read each tick between where the two are (`tetherEnds`), it

@@ -510,6 +510,7 @@ export function getSpotAnimIds(): number[] {
         add(enemy.boss?.intro?.spotAnim, enemy.boss?.leash?.spotAnim);
         add(enemy.boss?.phases?.totems?.blastSpotAnim, enemy.boss?.phases?.threshold?.spotAnim);
         add(enemy.shield?.spotAnim, enemy.spawns?.spotAnim, enemy.heals?.spotAnim);
+        add(enemy.boss?.balance?.spotAnim);
         add(enemy.revives?.spotAnim, enemy.splits?.spotAnim, enemy.explodes?.spotAnim);
         add(enemy.blinks?.castSpotAnim, enemy.blinks?.impactSpotAnim);
     }
@@ -987,6 +988,12 @@ export class GameAssets {
             enemy.boss?.leash?.jump?.upSeq ?? -1,
             enemy.boss?.phases?.threshold?.seq ?? -1,
             enemy.boss?.phases?.threshold?.riseSeq ?? -1,
+            // Down and up again (BossDef.burrows, lands, retreat)
+            enemy.boss?.burrows?.sinkSeq ?? -1,
+            enemy.boss?.burrows?.riseSeq ?? -1,
+            enemy.boss?.lands?.seq ?? -1,
+            enemy.boss?.lands?.riseSeq ?? -1,
+            enemy.boss?.retreat?.seq ?? -1,
             // Its phases' own thresholds' and what an unleash plays as it lands
             ...(enemy.boss?.phases?.phases.flatMap((p) => [
                 p.threshold?.seq ?? -1,

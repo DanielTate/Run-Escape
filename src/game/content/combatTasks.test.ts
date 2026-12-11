@@ -24,10 +24,10 @@ function goalEnemies(goal: CombatGoal): string[] {
         case "reachPhase":
         case "stayInReach":
         case "guardDown":
-        case "killTogether":
             return [goal.bossId];
         case "kill":
         case "killEachWithin":
+        case "killTogether":
             return goal.bossIds;
         case "coinsBack":
             return [goal.enemyId];
@@ -172,7 +172,10 @@ describe("Combat Achievements' tasks", () => {
                 // A raid's rooms', a fight in parts' (MapDef.stages) and the Tombs' paths'
                 const due = [
                     ...map.events.map((e) => e.enemyId),
-                    ...(map.raid?.rooms.map((r) => r.boss) ?? []),
+                    ...(map.raid?.rooms.flatMap((r) => [
+                        r.boss,
+                        ...(r.others ?? []).map((o) => o.boss),
+                    ]) ?? []),
                     ...(map.stages ?? []).flatMap((s) => s.events.map((e) => e.enemyId)),
                     ...(map.tombs?.paths.flatMap((p) => p.room?.boss?.enemyId ?? []) ?? []),
                 ];

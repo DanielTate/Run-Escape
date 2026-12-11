@@ -2220,12 +2220,19 @@ export type BossDef = {
     // faster, and uses its enraged attacks too. What it says when it is.
     // partner: when a boss with one of these ids dies, it's enraged at once (if it's up), with
     // shout and message, its interval times tempo rather than the usual enraged one (the Scarab
-    // Mages: kill one and the other's furious)
+    // Mages: kill one and the other's furious); last: only once every one of them's dead (the
+    // last Vanguard standing)
     enrage: {
         message: string;
         shout?: string;
         at?: number;
-        partner?: { ids: string[]; shout?: string; message?: string; tempo?: number };
+        partner?: {
+            ids: string[];
+            shout?: string;
+            message?: string;
+            tempo?: number;
+            last?: boolean;
+        };
     };
     // Calls in enemies around itself as its hitpoints drop to each fraction
     // (Kree'arra's bodyguards); a form it gets up as (rises.into)
@@ -2259,6 +2266,30 @@ export type BossDef = {
         riseSeq?: number;
         message: string;
         riseMessage: string;
+    };
+    // Fought with others that burrow too (the Vanguards): every `every` seconds (between the two,
+    // half that on hard mode) they all sink (sinkSeq, each its own) and cross under the floor as
+    // into (an enemy: the shell they cross as, unhittable, with these same burrows) over walk (its
+    // attack, a surge), each to the next of at's spots round from where it was, and come up
+    // there (riseSeq). The first of them alive keeps the time.
+    burrows?: {
+        every: [number, number];
+        at: { x: number; y: number }[];
+        into: string;
+        walk: string;
+        sinkSeq?: number;
+        riseSeq?: number;
+        message: string;
+    };
+    // Kept level with the others that have one (the Vanguards): the healthiest more than gap of
+    // its hitpoints ahead of the lowest and they're all healed to full, and burrow (burrows) at
+    // once. Past warn, spotAnim swirls over those two, and message is said the first time.
+    balance?: {
+        gap: number;
+        warn: number;
+        spotAnim: number;
+        message: string;
+        resetMessage: string;
     };
     // A shield that slides back and forth between the boss and the player,
     // which its blockable attacks can't get through (like TzKal-Zuk's
@@ -2991,10 +3022,12 @@ export type CombatGoal =
     // last stand rather than its arrival. except: attacks whose damage doesn't count, as
     // nothing the player does can stop it (a mark, the sleepwalkers' blast). healers: only heals
     // by these count against "heals" (Phosani's egg-hatched parasites, not one that bursts out of
-    // the player beside her)
+    // the player beside her). all: every one of bossIds killed, not one (several at once: the
+    // Vanguards)
     | {
           kind: "kill";
           bossIds: string[];
+          all?: boolean;
           without?: CombatAvoid[];
           within?: number;
           from?: "finale";
@@ -3005,8 +3038,8 @@ export type CombatGoal =
     | { kind: "killEachWithin"; bossIds: string[]; seconds: number }
     // Each of the map's bosses killed before the next one's due (its events), up to the last
     | { kind: "killBeforeNext"; mapId: string }
-    // count of this boss killed within this many seconds, first to last
-    | { kind: "killTogether"; bossId: string; count: number; seconds: number }
+    // count of these bosses killed within this many seconds, first to last
+    | { kind: "killTogether"; bossIds: string[]; count: number; seconds: number }
     // Beat the map (maps: these, the campaign's from this one on, or any), keeping to these. hard:
     // on hard mode; within: seconds; damage: taken at most, leaving out except's attacks (as a
     // kill's); hpAbove: never below this fraction. What the run's set up with, as it starts:
@@ -4896,6 +4929,9 @@ export type RaidRoomDef = {
     // once its time's up
     boss?: string;
     bossHp?: number;
+    // More bosses at once with it, each with bossHp and at its spot (the Vanguards): the room's
+    // cleared once they're all down
+    others?: { boss: string; at: { x: number; y: number } }[];
     // Seconds its boss can take for all of a room's speed points (getRoomPoints): what its fight's
     // tuned to take a strong player
     par: number;

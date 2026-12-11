@@ -44,7 +44,8 @@ type Watch = {
     // as it's looked at between ticks too (a casket, an item, the fight's button).
     outSince: number;
     // killEachWithin: arrival ticks, the ones killed in time, and the ones that weren't (until
-    // they arrive again); killTogether: kill ticks; killBeforeNext: the bosses killed
+    // they arrive again); killTogether: kill ticks; killBeforeNext, and a kill of all: the bosses
+    // killed
     arrived?: Map<string, number>;
     inTime?: Set<string>;
     late?: Set<string>;
@@ -347,7 +348,7 @@ export class CombatTracker {
             case "killTogether": {
                 const kills = (watch.kills ??= []);
                 for (const e of events) {
-                    if (e.type === "kill" && e.enemyId === goal.bossId) {
+                    if (e.type === "kill" && goal.bossIds.includes(e.enemyId)) {
                         kills.push(sim.tick);
                     }
                 }
@@ -557,6 +558,7 @@ export class CombatTracker {
                         : e.type === "bossSpawned" && goal.bossIds.includes(e.enemyId);
                 if (opens) {
                     this.openWindow(watch, sim);
+                    watch.killed = undefined;
                 }
                 continue;
             }
@@ -570,6 +572,14 @@ export class CombatTracker {
                 continue;
             }
             if (e.type === "kill" && goal.bossIds.includes(e.enemyId)) {
+                // Every one of them (the Vanguards)
+                if (goal.all) {
+                    const killed = (watch.killed ??= new Set());
+                    killed.add(e.enemyId);
+                    if (killed.size < goal.bossIds.length) {
+                        continue;
+                    }
+                }
                 watch.open = false;
                 const why =
                     this.whatSpoilt(watch, goal, hero, sim, events) ??

@@ -132,6 +132,34 @@ describe("which runs it follows", () => {
 });
 
 describe("boss kills", () => {
+    test("the Vanguards: all three without a reset, and all three within ten seconds", () => {
+        const vanguards = ["vanguard_ranged", "vanguard_magic", "vanguard_melee"];
+        const sim = createSim("chambers_of_xeric");
+        const tracker = track(sim);
+        tracker.observe(sim, [spawned("vanguard_melee")]);
+        const done: string[] = [];
+        for (const id of vanguards) {
+            done.push(...ids(tracker.observe(sim, [killed(id)])));
+            sim.tick += 4 * TICKS_PER_SECOND;
+        }
+        expect(done).toContain("perfectly_balanced");
+        expect(done).toContain("together_well_fall");
+        expect(done.indexOf("perfectly_balanced")).toBe(done.length - 2);
+
+        // A reset spoils one, and too long between the first and last the other
+        const slow = createSim("chambers_of_xeric");
+        const late = track(slow);
+        late.observe(slow, [spawned("vanguard_melee")]);
+        late.observe(slow, [{ type: "enemyHealed", enemyId: "vanguard_magic", healerId: "x" }]);
+        const missed: string[] = [];
+        for (const id of vanguards) {
+            missed.push(...ids(late.observe(slow, [killed(id)])));
+            slow.tick += 6 * TICKS_PER_SECOND;
+        }
+        expect(missed).not.toContain("perfectly_balanced");
+        expect(missed).not.toContain("together_well_fall");
+    });
+
     test("Count Draynor killed without him hitting you is Bite-Proof; a hit spoils it", () => {
         const clean = createSim("lumbridge");
         const tracker = track(clean);

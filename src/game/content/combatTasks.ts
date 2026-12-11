@@ -50,6 +50,7 @@ export const COMBAT_SPEED_SECONDS = {
     wiseOldMan: 60,
     dagannothKings: 60,
     tripleJads: 10,
+    vanguards: 10,
     phosani: 300,
     zachariah: 180,
     awakenedVardorvis: 60,
@@ -352,7 +353,7 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         mapId: "inferno",
         goal: {
             kind: "killTogether",
-            bossId: "jaltok_jad_finale",
+            bossIds: ["jaltok_jad_finale"],
             count: 3,
             seconds: COMBAT_SPEED_SECONDS.tripleJads,
         },
@@ -981,6 +982,38 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         type: "mechanical",
         mapId: COX,
         goal: { kind: "kill", bossIds: ["vasa_nistirio"], without: ["heals"] },
+    },
+    {
+        // Never more than 40% apart (BossDef.balance), the swirl heeded
+        id: "perfectly_balanced",
+        name: "Perfectly Balanced",
+        description: "Kill the Vanguards without them resetting.",
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["vanguard_melee", "vanguard_ranged", "vanguard_magic"],
+            all: true,
+            without: ["heals"],
+        },
+    },
+    {
+        // Brought down level, then finished together before the last one's enrage
+        id: "together_well_fall",
+        name: "Together We'll Fall",
+        description:
+            "Kill all three Vanguards within " +
+            `${COMBAT_SPEED_SECONDS.vanguards} seconds of the first one dying.`,
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: {
+            kind: "killTogether",
+            bossIds: ["vanguard_melee", "vanguard_ranged", "vanguard_magic"],
+            count: 3,
+            seconds: COMBAT_SPEED_SECONDS.vanguards,
+        },
     },
     {
         // Her portal broken through its shield as she flies, taking her strafes: OSRS's halberd

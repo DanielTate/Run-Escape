@@ -787,6 +787,11 @@ const SUMMON_BESIDE = 1.8;
 const ABSORB_REACH = 2.6;
 // A surge's reach along its lane, either side of the boss's middle
 const SURGE_BODY = 2.5;
+// Seconds the Vanguards take to sink before they cross (their sinks' length), and after they come
+// up before they attack (BossDef.burrows); and how long a balance's swirl lasts before it's renewed
+const BURROW_SINK = 1.2;
+const BURROW_RISE = 1.5;
+const BALANCE_SWIRL = 2;
 // Seconds a slam of the Wardens' last phase takes to rise, that its phantoms land nothing in
 const WARDENS_SLAM_RISE = 0.5;
 // The Tombs have no boss square: a surge's lane runs this far at most either way from the player,
@@ -14675,6 +14680,17 @@ export class Sim {
         if (boss) {
             this.raidStage = "boss";
             this.raidStageTick = this.tick;
+            // Those fought with it, quietly, as it's said they're here (the Vanguards)
+            for (const other of room.others ?? []) {
+                this.spawnBoss(
+                    getEnemy(other.boss),
+                    "boss",
+                    room.bossHp,
+                    other.at,
+                    undefined,
+                    true,
+                );
+            }
             const protects = boss.def.protects;
             if (protects) {
                 const styles = protects.styles.map((style) =>
@@ -19295,6 +19311,135 @@ export class Sim {
         this.appearanceVersion++;
     }
 
+    // Sinking, crossing under the floor as its shell or coming up, true, and doing nothing else
+    // (BossDef.burrows: the Vanguards). The first of them alive keeps the time, and keeps them
+    // level (BossDef.balance).
+    private stepBurrow(enemy: Enemy, burrows: NonNullable<BossDef["burrows"]>): boolean {
+        const state = enemy.bossState!;
+        const burrow = state.burrow;
+        if (burrow) {
+            if (this.tick < burrow.travel) {
+                return true;
+            }
+            if (enemy.def.id === burrow.from) {
+                // Sunk: across as its shell, over whoever's in the way
+                this.changeForm(enemy, burrows.into);
+                const walk = enemy.def.boss!.attacks.find((a) => a.name === burrows.walk)!;
+                const to = burrows.at[burrow.spot];
+                this.startSurge(enemy, walk, {
+                    fromX: enemy.x,
+                    fromY: enemy.y,
+                    toX: to.x,
+                    toY: to.y,
+                    halfWidth: walk.radius ?? enemy.radius,
+                });
+                return true;
+            }
+            if (state.surge) {
+                this.stepSurge(enemy, state.surge);
+                return true;
+            }
+            // There: up as itself, a moment before it attacks
+            state.burrow = undefined;
+            this.changeForm(enemy, burrow.from, getEnemy(burrow.from).boss?.burrows?.riseSeq);
+            enemy.attackCooldown = Math.max(enemy.attackCooldown, secondsToTicks(BURROW_RISE));
+            return true;
+        }
+        const group = this.enemies.filter((e) => !e.dead && e.def.boss?.burrows);
+        if (group[0] !== enemy || group.some((e) => e.bossState!.burrow)) {
+            return false;
+        }
+        const spots = burrows.at;
+        if (state.nextBurrow === undefined) {
+            // The fight's first tick: each on its spot
+            for (const e of group) {
+                let nearest = 0;
+                spots.forEach((spot, i) => {
+                    const near = spots[nearest];
+                    if (
+                        fm.hypot(spot.x - e.x, spot.y - e.y) < fm.hypot(near.x - e.x, near.y - e.y)
+                    ) {
+                        nearest = i;
+                    }
+                });
+                e.bossState!.burrowSpot = nearest;
+            }
+            state.nextBurrow = this.tick + this.burrowGap(burrows);
+        }
+        const balance = enemy.def.boss!.balance;
+        if (balance) {
+            this.stepBalance(group, balance);
+        }
+        if (this.tick < state.nextBurrow) {
+            return false;
+        }
+        // All of them, each round to another of the spots, the same way, so none come up together
+        const round = 1 + this.rng.int(spots.length - 1);
+        const next = this.tick + this.burrowGap(burrows);
+        for (const e of group) {
+            const s = e.bossState!;
+            s.burrowSpot = ((s.burrowSpot ?? 0) + round) % spots.length;
+            s.burrow = {
+                from: e.def.id,
+                spot: s.burrowSpot,
+                travel: this.tick + secondsToTicks(BURROW_SINK),
+            };
+            s.nextBurrow = next;
+            s.windup = undefined;
+            s.chain = undefined;
+            s.follow = undefined;
+            e.vx = e.vy = 0;
+            e.anim = "attack";
+            e.attackSeq = e.def.boss!.burrows!.sinkSeq ?? e.def.attackSeq;
+            e.animStart = this.tick;
+        }
+        this.emit({ type: "notice", message: burrows.message });
+        return true;
+    }
+
+    // Ticks till they next burrow: twice as often on hard mode (Challenge Mode's)
+    private burrowGap(burrows: NonNullable<BossDef["burrows"]>): number {
+        const [least, most] = burrows.every;
+        return secondsToTicks(this.rng.range(least, most) * (this.hardBosses ? 0.5 : 1));
+    }
+
+    // Their hitpoints kept level (BossDef.balance): too far apart and they're all back to full, and
+    // burrow at once; nearly, and a swirl over the healthiest and the lowest says so
+    private stepBalance(group: Enemy[], balance: NonNullable<BossDef["balance"]>): void {
+        let top = group[0];
+        let low = group[0];
+        for (const e of group) {
+            if (e.hp / e.maxHp > top.hp / top.maxHp) {
+                top = e;
+            }
+            if (e.hp / e.maxHp < low.hp / low.maxHp) {
+                low = e;
+            }
+        }
+        const gap = top.hp / top.maxHp - low.hp / low.maxHp;
+        const lead = group[0].bossState!;
+        if (gap > balance.gap) {
+            for (const e of group) {
+                e.hp = e.maxHp;
+                this.emit({ type: "enemyHealed", enemyId: e.def.id, healerId: e.def.id });
+            }
+            this.emit({ type: "notice", message: balance.resetMessage });
+            lead.nextBurrow = this.tick;
+            return;
+        }
+        if (gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {
+            const ticks = secondsToTicks(BALANCE_SWIRL);
+            lead.swirlUntil = this.tick + ticks;
+            for (const e of top === low ? [top] : [top, low]) {
+                this.addEffect(balance.spotAnim, e.x, e.y, 0, ticks, e.uid, true);
+            }
+            if (!lead.balanceWarned) {
+                lead.balanceWarned = true;
+                this.emit({ type: "notice", message: balance.message });
+            }
+        }
+    }
+
     // Hit while its pact holds: its partner sent from where it is across its front, to the far
     // side (BossDef.provokes: Vespula strafing before her portal)
     private stepProvoked(enemy: Enemy, provokes: NonNullable<BossDef["provokes"]>): void {
@@ -19598,6 +19743,10 @@ export class Sim {
         }
         if (def.provokes) {
             this.stepProvoked(enemy, def.provokes);
+        }
+        // Under the floor, it does nothing else (BossDef.burrows)
+        if (def.burrows && this.stepBurrow(enemy, def.burrows)) {
+            return;
         }
         // In a chase (BossChaseDef), all it does is the chase's: its volley wound up and landing
         if (this.chase?.bossUid === enemy.uid) {
@@ -22163,6 +22312,15 @@ export class Sim {
                 enemy.dead ||
                 enemy.leaving ||
                 !partner.ids.includes(dead.def.id)
+            ) {
+                continue;
+            }
+            // Not while another of them stands (the last Vanguard)
+            if (
+                partner.last &&
+                this.enemies.some(
+                    (e) => e !== dead && !e.dead && e !== enemy && partner.ids.includes(e.def.id),
+                )
             ) {
                 continue;
             }

@@ -2,7 +2,7 @@ import { CHAMBERS_OF_XERIC, COX_PLACES, CoxRoomId } from "../scaperune/maps/cham
 import { getRecipeArena } from "../scaperune/recipe";
 import { allOf, roomEvents, roomWaves } from "./raidRooms";
 import { RING_REST } from "./theatre";
-import { BossAttackDef, EnemyDef, MapDef, RaidRoomDef } from "./types";
+import { BossAttackDef, BossDef, EnemyDef, MapDef, RaidRoomDef } from "./types";
 
 // The Chambers of Xeric (docs/design/chambers-of-xeric.md): its enemies, its bosses and its rooms.
 
@@ -151,6 +151,177 @@ const TEKTON: EnemyDef = {
     },
 };
 
+// ---- The Vanguards ----
+
+// Three at once, told apart by their poses: the melee one's tentacles raised (7527), the ranged
+// one's pile of rocks (7528), the magic one's tentacles flat (7529). Each's seqs are round its
+// idle: up out of its shell the one before, its attack two after and down into it again three
+// after. Their shell's crawl (7526's walk), and their death.
+const VANGUARD_SHELL_CRAWL = 7429;
+const VANGUARD_DEATH = 7432;
+// Rocks thrown and their landing, and lava balls (UNCONFIRMED which of the room's balls is the
+// lava), and the swirl over the two furthest apart as they near a reset
+const VANGUARD_ROCK = 1324;
+const VANGUARD_ROCK_LANDS = 1325;
+const VANGUARD_LAVA = 1322;
+const VANGUARD_LAVA_LANDS = 1330;
+const VANGUARD_SWIRL = 1359;
+
+// Their three spots on the red floor below the lava's arc: two up at the back, one nearer the
+// way in. They burrow round from one to the next.
+const vanguardRoom = COX_PLACES.rooms.find((room) => room.id === "vanguards")!;
+const VANGUARD_SPOTS = [
+    vanguardRoom.at(3280, 5325),
+    vanguardRoom.at(3276, 5332),
+    vanguardRoom.at(3284, 5332),
+];
+
+// OSRS's every 20 to 36 seconds (Challenge Mode's twice as often: Sim.burrowGap)
+const VANGUARD_BURROWS: NonNullable<BossDef["burrows"]> = {
+    every: [20, 36],
+    at: VANGUARD_SPOTS,
+    into: "vanguard_shell",
+    walk: "Trample",
+    message: "The Vanguards burrow and change places! Keep out of their way.",
+};
+
+// OSRS's 40%, warned of past a quarter (its tornado over the two)
+const VANGUARD_BALANCE: NonNullable<BossDef["balance"]> = {
+    gap: 0.4,
+    warn: 0.25,
+    spotAnim: VANGUARD_SWIRL,
+    message: "The Vanguards' health is drifting apart! Keep them level or they'll heal.",
+    resetMessage: "The Vanguards were too far apart, and heal back to full!",
+};
+
+// One of the three: the rest's partners, enraged once they're the last standing (borrowed from
+// the Scarab Mages, so killing them close together is the way)
+function vanguard(
+    id: string,
+    npcId: number,
+    idleSeq: number,
+    attack: BossAttackDef,
+    rest: Partial<EnemyDef> = {},
+): EnemyDef {
+    const others = ["vanguard_melee", "vanguard_ranged", "vanguard_magic"].filter((o) => o !== id);
+    return {
+        id,
+        name: "Vanguard",
+        npcId,
+        idleSeq,
+        walkSeq: idleSeq,
+        attackSeq: attack.seq!,
+        deathSeq: VANGUARD_DEATH,
+        hp: 1500,
+        damage: 0,
+        speed: 1.2,
+        radius: 1.3,
+        xp: 400,
+        sounds: { attack: 3317, hit: 3836, death: 3847 },
+        knockbackResist: 1,
+        healthBar: true,
+        // Each keeps to its spot, so which one's hit is where you stand (OSRS's safe spots)
+        stationary: true,
+        ...rest,
+        boss: {
+            // Three at once: each slower than a boss on its own
+            attackInterval: 3.5,
+            enrage: {
+                at: 0,
+                message: "The last Vanguard is enraged!",
+                partner: { ids: others, last: true, tempo: 0.6 },
+            },
+            burrows: { ...VANGUARD_BURROWS, sinkSeq: idleSeq + 3, riseSeq: idleSeq - 1 },
+            balance: VANGUARD_BALANCE,
+            attacks: [attack],
+        },
+    };
+}
+
+const VANGUARD_MELEE = vanguard(
+    "vanguard_melee",
+    7527,
+    7439,
+    {
+        // OSRS's three hits at once, as three slams in a row: out of reach of the first, out of
+        // all of them
+        name: "Vanguard slam",
+        kind: "swing",
+        seq: 7441,
+        damage: 2,
+        windup: 1,
+        cooldown: 0,
+        range: 3.2,
+        weight: 1,
+        radius: 2.8,
+        chain: { times: 2, windup: 0.4 },
+    },
+    { spawnMessage: "The Vanguards crawl up out of the ground!" },
+);
+
+const VANGUARD_RANGED = vanguard("vanguard_ranged", 7528, 7444, {
+    // Three rocks, 3 by 3, the first where you stand
+    name: "Rock throw",
+    kind: "blast",
+    seq: 7446,
+    spotAnim: VANGUARD_ROCK,
+    impactSpotAnim: VANGUARD_ROCK_LANDS,
+    damage: 2,
+    windup: 1.6,
+    cooldown: 0,
+    range: 16,
+    weight: 1,
+    radius: 1.5,
+    count: 3,
+    spread: 4,
+});
+
+const VANGUARD_MAGIC = vanguard("vanguard_magic", 7529, 7434, {
+    name: "Lava ball",
+    kind: "blast",
+    seq: 7436,
+    spotAnim: VANGUARD_LAVA,
+    impactSpotAnim: VANGUARD_LAVA_LANDS,
+    damage: 2,
+    windup: 1.6,
+    cooldown: 0,
+    range: 16,
+    weight: 1,
+    radius: 1.5,
+    count: 3,
+    spread: 4,
+});
+
+// What they cross under the floor as (BossDef.burrows): their shell, out of reach, over whoever's
+// in its way
+const VANGUARD_SHELL: EnemyDef = {
+    ...VANGUARD_MELEE,
+    id: "vanguard_shell",
+    npcId: 7526,
+    idleSeq: 7430,
+    walkSeq: VANGUARD_SHELL_CRAWL,
+    attackSeq: VANGUARD_SHELL_CRAWL,
+    unhittable: true,
+    boss: {
+        attackInterval: 3,
+        enrage: { at: 0, message: "" },
+        burrows: VANGUARD_BURROWS,
+        attacks: [
+            {
+                name: "Trample",
+                kind: "surge",
+                damage: 2,
+                windup: 0,
+                cooldown: 0,
+                range: -1,
+                weight: 0,
+                speed: 4,
+                radius: 1.5,
+            },
+        ],
+    },
+};
+
 // ---- Vespula ----
 
 // Her stings and her strafe in the air (her model's high seqs), and rising off the ground
@@ -218,8 +389,9 @@ const VESPULA: EnemyDef = {
     flies: true,
     healthBar: true,
     minionAttacks: true,
-    // Up in the air, only magic and ranged reach her: melee passes under
-    protects: { styles: ["melee"], damage: 0 },
+    // Up in the air, melee barely reaches her (OSRS's halberds do): a melee build can still bring
+    // her down, slowly, and land her for the portal
+    protects: { styles: ["melee"], damage: 0.35 },
     boss: {
         attackInterval: 3,
         // Her portal's hits are what enrage her (its provokes), not her hitpoints
@@ -937,6 +1109,10 @@ const GREAT_OLM: EnemyDef = {
 export const CHAMBERS_ENEMIES: EnemyDef[] = [
     SCAVENGER_BEAST,
     TEKTON,
+    VANGUARD_MELEE,
+    VANGUARD_RANGED,
+    VANGUARD_MAGIC,
+    VANGUARD_SHELL,
     ABYSSAL_PORTAL,
     VESPULA,
     VESPULA_GROUNDED,
@@ -1003,6 +1179,17 @@ const COX_ROOMS: RaidRoomDef[] = [
         events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    room("vanguards", "The Vanguards", HALL_SECONDS, {
+        boss: VANGUARD_MELEE.id,
+        bossHp: 6000,
+        bossAt: VANGUARD_SPOTS[0],
+        others: [
+            { boss: VANGUARD_RANGED.id, at: VANGUARD_SPOTS[1] },
+            { boss: VANGUARD_MAGIC.id, at: VANGUARD_SPOTS[2] },
+        ],
+        par: 90,
+        roll: { floor: 1, kind: "combat" },
+    }),
     room("vespula", "Vespula", HALL_SECONDS, {
         boss: "abyssal_portal",
         bossHp: 12000,

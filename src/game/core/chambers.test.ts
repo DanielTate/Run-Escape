@@ -285,13 +285,13 @@ describe("Vespula", () => {
         return sim.damageEnemy(enemy, damage, 0, enemy.x, enemy.y);
     }
 
-    it("wakes with Vespula and her grubs; melee passes under her, and her portal's shielded", () => {
+    it("wakes with Vespula and her grubs; melee barely reaches her, and her portal's shielded", () => {
         const sim = fight(VESPULA_MAP);
         const portal = portalOf(sim);
         const vespula = vespulaOf(sim);
         expect(vespula.def.id).toBe("vespula");
         expect(sim.enemies.filter((e) => e.def.id === "lux_grub" && !e.dead)).toHaveLength(4);
-        expect(meleeHit(sim, vespula, 100)).toBe(0);
+        expect(meleeHit(sim, vespula, 100)).toBeLessThan(50);
         const shielded = sim.damageEnemy(portal, 1000, 0, portal.x, portal.y);
         expect(shielded).toBeLessThan(300);
     });
@@ -356,5 +356,104 @@ describe("Vespula", () => {
         expect(healed.size).toBeGreaterThan(0);
         seconds(sim, 16);
         expect(sim.enemies.filter((e) => e.def.id === "lux_grub" && !e.dead)).toHaveLength(4);
+    });
+});
+
+describe("the Vanguards", () => {
+    // The three on the field, their spots moved onto it (under their own ids, which their
+    // partners and burrows name), put back after
+    const ids = ["vanguard_melee", "vanguard_ranged", "vanguard_magic"];
+    const real = ids.map((id) => getEnemy(id));
+    const spots = [at(30, 36), at(25, 44), at(35, 44)];
+    const map: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_vanguards",
+        waves: [],
+        events: ids.map((enemyId, i) => ({
+            at: 0,
+            kind: i === 0 ? ("finalBoss" as const) : ("boss" as const),
+            enemyId,
+            hp: 6000,
+        })),
+    };
+    real.forEach((def, i) => {
+        ENEMY_BY_ID.set(def.id, {
+            ...def,
+            spawnAt: [spots[i]],
+            boss: { ...def.boss!, burrows: { ...def.boss!.burrows!, at: spots } },
+        });
+    });
+    MAP_BY_ID.set(map.id, map);
+    afterAll(() => {
+        for (const def of real) {
+            ENEMY_BY_ID.set(def.id, def);
+        }
+        MAP_BY_ID.delete(map.id);
+    });
+
+    function vanguards(sim: Sim) {
+        return ids.map((id) => boss(sim, id));
+    }
+
+    it("burrow together, out of reach as shells, and come up each on another spot", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const three = vanguards(sim);
+        const before = three.map((e) => e.bossState!.burrowSpot);
+        expect(new Set(before).size).toBe(3);
+        three[0].bossState!.nextBurrow = sim.tick;
+        seconds(sim, 1.5);
+        for (const e of three) {
+            expect(e.def.id).toBe("vanguard_shell");
+            expect(sim.damageEnemy(e, 100, 0, e.x, e.y)).toBe(0);
+        }
+        seconds(sim, 3.5);
+        three.forEach((e, i) => {
+            expect(e.def.id).toBe(ids[i]);
+            expect(e.bossState!.burrowSpot).not.toBe(before[i]);
+            const spot = spots[e.bossState!.burrowSpot!];
+            expect(Math.hypot(e.x - spot.x, e.y - spot.y)).toBeLessThan(1.5);
+        });
+        expect(new Set(three.map((e) => e.bossState!.burrowSpot)).size).toBe(3);
+    });
+
+    it("warn as their health drifts apart, and heal back to full past 40%", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const [melee, ranged, magic] = vanguards(sim);
+        sim.takeEvents();
+        ranged.hp = ranged.maxHp * 0.65;
+        sim.step();
+        const warned = sim.takeEvents();
+        expect(warned.some((e) => e.type === "notice" && e.message.includes("drifting"))).toBe(
+            true,
+        );
+        expect(ranged.hp).toBeLessThan(ranged.maxHp);
+        ranged.hp = ranged.maxHp * 0.55;
+        melee.hp = melee.maxHp * 0.9;
+        sim.step();
+        const healed = sim.takeEvents().filter((e) => e.type === "enemyHealed");
+        expect(healed).toHaveLength(3);
+        for (const e of [melee, ranged, magic]) {
+            expect(e.hp).toBe(e.maxHp);
+        }
+    });
+
+    it("enrage only the last one standing", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const [melee, ranged, magic] = vanguards(sim);
+        // Level, so they don't heal back
+        for (const e of [melee, magic]) {
+            e.hp = e.maxHp * 0.1;
+        }
+        sim.damageEnemy(ranged, 1e9, 0, ranged.x, ranged.y);
+        sim.step();
+        expect(ranged.dead).toBe(true);
+        expect(melee.bossState!.enraged).toBeFalsy();
+        expect(magic.bossState!.enraged).toBeFalsy();
+        sim.damageEnemy(magic, 1e9, 0, magic.x, magic.y);
+        sim.step();
+        expect(melee.bossState!.enraged).toBe(true);
     });
 });

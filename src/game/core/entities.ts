@@ -284,6 +284,15 @@ export type BossState = {
     retreats?: number;
     // BossDef.lands: down until this tick, as what it was before it landed
     landed?: { until: number; from: string };
+    // BossDef.burrows: under the floor, as what it was, crossing from when it's sunk (travel) to
+    // spot (at's index); the spot it was last sent to, and (the first of them alive's) when they
+    // next burrow
+    burrow?: { from: string; spot: number; travel: number };
+    burrowSpot?: number;
+    nextBurrow?: number;
+    // BossDef.balance: its swirls up until this tick, and whether it's warned yet
+    swirlUntil?: number;
+    balanceWarned?: boolean;
     // BossDef.provokes: when it was last hit while its pact held, and when it can next send its
     // partner
     provoked?: number;
