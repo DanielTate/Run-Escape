@@ -1,13 +1,15 @@
 // The balance bot's Chambers of Xeric puzzle rooms (RaidRoomDef.puzzle), as a person who knows
 // them plays: the Ice demon's kindling from the saplings to the braziers, each icefiend headed for
 // one caught on its way; the crabs' orb read ahead, and the crab it's to turn off held in the
-// colour its crystal wants; the Tightrope crossed between volleys. It only moves (weapons fire on their own); once the puzzle's done the
+// colour its crystal wants; the Tightrope crossed between volleys; Thieving's chests searched
+// (never one that drips poison) and the grubs taken to the trough. It only moves (weapons fire on their own); once the puzzle's done the
 // usual steering fights the boss. Nothing here touches the DOM or Node (the dev menu's Auto play
 // runs it too).
 import {
     type CrabsRoom,
     type Sim,
     TICKS_PER_SECOND,
+    type ThievingRoom,
     type TightropeRoom,
 } from "../../src/game/core/Sim";
 import { findFreeSpot } from "../../src/game/core/world/Collision";
@@ -39,6 +41,9 @@ export function coxMove(sim: Sim): Point | undefined {
     }
     if (puzzle.kind === "crabs") {
         return crabsMove(sim, puzzle);
+    }
+    if (puzzle.kind === "thieving") {
+        return thievingMove(sim, puzzle);
     }
     const cold = sim.cold;
     const info = sim.iceDemonInfo;
@@ -120,6 +125,37 @@ function tightropeMove(sim: Sim, puzzle: TightropeRoom): Point | undefined {
         }
     }
     return walkTo(sim, goal.x, goal.y);
+}
+
+// Thieving: grubs from the nearest chest that has some or isn't opened yet, and doesn't drip
+// poison, then to the trough once it's carrying all it can, or all the scavenger still wants
+function thievingMove(sim: Sim, puzzle: ThievingRoom): Point | undefined {
+    if (puzzle.done) {
+        return undefined;
+    }
+    const player = sim.player;
+    const hero = sim.heroes.findIndex((h) => h.player === player);
+    const { def } = puzzle;
+    const grubs = puzzle.grubs[hero] ?? 0;
+    const chests = def.chests.filter((_, i) => {
+        const chest = puzzle.chests[i];
+        return chest.open ? chest.grubs > 0 : chest.holds !== "poison";
+    });
+    if (
+        grubs > 0 &&
+        (grubs >= def.grubs.carry || grubs >= puzzle.goal - puzzle.fed || chests.length === 0)
+    ) {
+        return near(sim, def.trough.x, def.trough.y, 1.3);
+    }
+    const chest = chests.reduce<Point | undefined>(
+        (a, b) =>
+            !a ||
+            Math.hypot(b.x - player.x, b.y - player.y) < Math.hypot(a.x - player.x, a.y - player.y)
+                ? b
+                : a,
+        undefined,
+    );
+    return chest ? walkTo(sim, chest.x, chest.y) : undefined;
 }
 
 // The crabs: by the crab the orb's to turn off first (or once it's past, the next orb's) once it

@@ -440,11 +440,15 @@ its sims can't win the fight.
 
 A room can have a puzzle first (`RaidRoomDef.puzzle`, the Chambers' Ice demon): its boss comes once
 it's solved, and the room clears as any other; one with no boss (the Jewelled crabs) clears as
-soon as it's solved (the Tightrope, once its keystone's brought). A new kind goes in `RaidPuzzleDef`, with its state on `Sim.raidPuzzle` (by
-its `kind`), its start and step from `Sim.startRaidPuzzle` and `stepRaidPuzzle`, and its steps for
-the bot in `scripts/game/coxBot.ts`. A mistake in one emits `raidPuzzleMistake`, for a
-`cleanPuzzle` Combat Achievement. A rule just for the room (the Ice demon's cold) is added as it
-starts and taken away after, as an invader's pocket is.
+soon as it's solved (the Tightrope, once its keystone's brought). A new kind goes in
+`RaidPuzzleDef`, with its state on `Sim.raidPuzzle` (by its `kind`), its start and step from
+`Sim.startRaidPuzzle` and `stepRaidPuzzle`, and its steps for the bot in `scripts/game/coxBot.ts`.
+A mistake in one emits `raidPuzzleMistake`, for a `cleanPuzzle` Combat Achievement. A rule just
+for the room (the Ice demon's cold) is added as it starts and taken away after, as an invader's
+pocket is. Scenery the puzzle changes (the Tightrope's keystone, Thieving's chests) is left out of
+the room's cut (`chambersOfXeric.ts`) and drawn by `GameView` from the puzzle's state, its locs
+added in `GameAssets` with the crabs' crystal; a way across cut solid (the Tightrope's rope) is
+opened there too.
 
 A room of several bosses (`RaidRoomDef.others`, the Vanguards, the shamans, the mystics) is
 cleared once they're all down; an entry with `hard` is only in hard mode (Challenge Mode's extra

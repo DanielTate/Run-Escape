@@ -281,6 +281,7 @@ import type {
     CrabsPuzzleDef,
     IceDemonPuzzleDef,
     RaidPuzzleDef,
+    ThievingPuzzleDef,
     TightropePuzzleDef,
 } from "../content/types";
 import { isAvailable } from "../content/unlocks";
@@ -1594,7 +1595,34 @@ export type TightropeRoom = {
     done: boolean;
     up: boolean;
 };
-export type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom;
+// The Thieving room while it's on (ThievingPuzzleDef, Sim.stepThieving): each chest's contents,
+// whether it's open and the grubs left in it; each hero's grubs and their ticks towards the next
+// fed; the grubs fed, against the goal; when an emptied chest shuts again (-1: it isn't); the poison clouds still about (where, till when, and their
+// next hit); the scavenger's uid; when it was last fed and when it next goes hungrier; when the
+// poisoned chests next drip. Done once it's full, and up straight after (there's no boss).
+export type ThievingRoom = {
+    kind: "thieving";
+    def: ThievingPuzzleDef;
+    chests: {
+        holds: "grubs" | "poison" | "bats";
+        open: boolean;
+        grubs: number;
+        shutTick: number;
+    }[];
+    grubs: number[];
+    feeding: number[];
+    fed: number;
+    goal: number;
+    clouds: { x: number; y: number; until: number; nextTick: number }[];
+    scavengerUid: number;
+    fedTick: number;
+    nextHungryTick: number;
+    nextTellTick: number;
+    nextCrowdTick: number;
+    done: boolean;
+    up: boolean;
+};
+export type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
 
 export type CrondisRoom = {
     palmUid: number;
@@ -14870,6 +14898,8 @@ export class Sim {
                 return this.startIceDemon(def);
             case "tightrope":
                 return this.startTightrope(def);
+            case "thieving":
+                return this.startThieving(def);
         }
     }
 
@@ -14881,6 +14911,8 @@ export class Sim {
                 return this.stepIceDemon(puzzle);
             case "tightrope":
                 return this.stepTightrope(puzzle);
+            case "thieving":
+                return this.stepThieving(puzzle);
         }
     }
 
@@ -15044,7 +15076,7 @@ export class Sim {
     }
 
     // The room's crowd, coming in round the party
-    private stepPuzzleCrowd(puzzle: IceDemonRoom | CrabsRoom): void {
+    private stepPuzzleCrowd(puzzle: IceDemonRoom | CrabsRoom | ThievingRoom): void {
         const crowd = puzzle.def.crowd;
         if (this.tick < puzzle.nextCrowdTick) {
             return;
@@ -15458,6 +15490,195 @@ export class Sim {
             }
         }
         this.emit({ type: "notice", message: "The keystone dispels the barrier!" });
+    }
+
+    // ---- Thieving (ThievingPuzzleDef) ----
+
+    // The scavenger at its trough, and what's in each chest: the poisoned ones and the bats' picked
+    // now, the rest grubs
+    private startThieving(def: ThievingPuzzleDef): void {
+        const chests = def.chests.map(() => ({
+            holds: "grubs" as ThievingRoom["chests"][number]["holds"],
+            open: false,
+            grubs: 0,
+            shutTick: -1,
+        }));
+        const order = def.chests.map((_, i) => i);
+        for (let i = 0; i <= def.poison.chests; i++) {
+            const pick = i + this.rng.int(order.length - i);
+            [order[i], order[pick]] = [order[pick], order[i]];
+            chests[order[i]].holds = i < def.poison.chests ? "poison" : "bats";
+        }
+        this.useSpawnHero();
+        const scavenger = this.spawnEnemy(
+            getEnemy(def.scavenger.enemyId),
+            "normal",
+            def.scavenger.at,
+        );
+        if (scavenger) {
+            scavenger.noDrops = true;
+        }
+        const tick = this.tick;
+        this.raidPuzzle = {
+            kind: "thieving",
+            def,
+            chests,
+            grubs: this.heroes.map(() => 0),
+            feeding: this.heroes.map(() => 0),
+            fed: 0,
+            goal: def.goal + def.perHero * (this.heroes.length - 1),
+            clouds: [],
+            scavengerUid: scavenger?.uid ?? -1,
+            fedTick: tick,
+            nextHungryTick: tick,
+            nextTellTick: tick,
+            nextCrowdTick: tick + secondsToTicks(def.crowd.every),
+            done: false,
+            up: false,
+        };
+        this.emit({
+            type: "notice",
+            message: "Search the chests for grubs and feed the corrupted scavenger at its trough!",
+        });
+    }
+
+    // Chests opened by whoever stands on one, grubs fed at the trough, the scavenger hungrier left
+    // unfed, the poison about, and the crowd coming in; fed full, it's asleep
+    private stepThieving(puzzle: ThievingRoom): void {
+        const { def } = puzzle;
+        const tick = this.tick;
+        const feedTicks = secondsToTicks(def.feed);
+        for (const chest of puzzle.chests) {
+            if (chest.shutTick !== -1 && tick >= chest.shutTick) {
+                chest.open = false;
+                chest.shutTick = -1;
+            }
+        }
+        for (const hero of this.heroes) {
+            const i = hero.index;
+            if (!this.isUp(hero)) {
+                puzzle.feeding[i] = 0;
+                continue;
+            }
+            const { x, y } = hero.player;
+            def.chests.forEach((at, c) => {
+                if (fm.hypot(at.x - x, at.y - y) <= def.reach) {
+                    this.openChest(puzzle, c, hero);
+                }
+            });
+            const byTrough = fm.hypot(def.trough.x - x, def.trough.y - y) <= def.trough.reach;
+            if (byTrough && puzzle.grubs[i] > 0 && ++puzzle.feeding[i] >= feedTicks) {
+                puzzle.feeding[i] = 0;
+                puzzle.grubs[i]--;
+                puzzle.fed++;
+                puzzle.fedTick = tick;
+            } else if (!byTrough) {
+                puzzle.feeding[i] = 0;
+            }
+        }
+        // Hungrier left unfed a while, a grub at a time
+        const hungry = tick - puzzle.fedTick >= secondsToTicks(def.hungry.after);
+        if (hungry && puzzle.fed > 0 && tick >= puzzle.nextHungryTick) {
+            puzzle.fed--;
+            puzzle.nextHungryTick = tick + secondsToTicks(def.hungry.every);
+        }
+        this.stepThievingPoison(puzzle);
+        this.stepPuzzleCrowd(puzzle);
+        if (puzzle.fed < puzzle.goal) {
+            return;
+        }
+        puzzle.done = true;
+        const scavenger = this.enemies.find((e) => e.uid === puzzle.scavengerUid && !e.dead);
+        if (scavenger) {
+            scavenger.def = getEnemy(def.scavenger.asleepId);
+        }
+        this.emit({
+            type: "notice",
+            message: "The corrupted scavenger is full, and falls asleep.",
+        });
+    }
+
+    // A chest stood on: grubs taken (as many as there's room for, the rest left in it), a poison
+    // cloud, or bats
+    private openChest(puzzle: ThievingRoom, index: number, hero: Hero): void {
+        const { def } = puzzle;
+        const chest = puzzle.chests[index];
+        const at = def.chests[index];
+        if (!chest.open) {
+            chest.open = true;
+            if (chest.holds === "grubs") {
+                chest.grubs = def.grubs.min + this.rng.int(def.grubs.max - def.grubs.min + 1);
+            } else if (chest.holds === "poison") {
+                const ticks = secondsToTicks(def.poison.seconds);
+                puzzle.clouds.push({ ...at, until: this.tick + ticks, nextTick: this.tick });
+                this.addEffect(def.poison.spotAnim, at.x, at.y, 0, ticks, 0, true);
+            } else {
+                for (let i = 0; i < def.bats.count * this.heroes.length; i++) {
+                    this.useSpawnHero();
+                    const spot = this.walkableSpot(
+                        at.x + this.rng.range(-1.5, 1.5),
+                        at.y + this.rng.range(-1.5, 1.5),
+                    );
+                    this.spawnEnemy(getEnemy(def.bats.enemyId), "normal", spot);
+                }
+                this.emit({ type: "notice", message: "A swarm of bats bursts out of the chest!" });
+            }
+        }
+        const take = Math.min(chest.grubs, def.grubs.carry - puzzle.grubs[hero.index]);
+        if (take > 0) {
+            chest.grubs -= take;
+            puzzle.grubs[hero.index] += take;
+            // Emptied, it shuts again a while later, with more in it: the room never runs out
+            if (chest.grubs === 0) {
+                chest.shutTick = this.tick + secondsToTicks(def.grubs.refill);
+            }
+        }
+    }
+
+    // The poisoned chests' drip, and the clouds out of those opened, hurting whoever's in them
+    private stepThievingPoison(puzzle: ThievingRoom): void {
+        const { poison } = puzzle.def;
+        const tick = this.tick;
+        if (tick >= puzzle.nextTellTick) {
+            puzzle.nextTellTick = tick + secondsToTicks(poison.tellEvery);
+            puzzle.chests.forEach((chest, i) => {
+                if (chest.holds === "poison" && !chest.open) {
+                    const at = puzzle.def.chests[i];
+                    this.addEffect(poison.tell, at.x, at.y, 0, 20);
+                }
+            });
+        }
+        puzzle.clouds = puzzle.clouds.filter((cloud) => tick < cloud.until);
+        for (const cloud of puzzle.clouds) {
+            if (tick < cloud.nextTick) {
+                continue;
+            }
+            cloud.nextTick = tick + secondsToTicks(poison.every);
+            this.forEachHeroInReach(() => {
+                const { x, y } = this.player;
+                if (fm.hypot(cloud.x - x, cloud.y - y) <= poison.radius) {
+                    this.damagePlayer(
+                        poison.damage * this.difficulty.damage,
+                        "cox_poison_chest",
+                        false,
+                    );
+                }
+            });
+        }
+    }
+
+    // The Thieving room for the HUD: your grubs, and the scavenger's fed against what it wants
+    get thievingInfo(): { grubs: number; carry: number; fed: number; goal: number } | undefined {
+        const puzzle = this.raidPuzzle;
+        if (puzzle?.kind !== "thieving" || puzzle.done) {
+            return undefined;
+        }
+        return {
+            grubs: puzzle.grubs[this.hero.index] ?? 0,
+            carry: puzzle.def.grubs.carry,
+            fed: puzzle.fed,
+            goal: puzzle.goal,
+        };
     }
 
     // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across

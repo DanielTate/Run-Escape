@@ -11,10 +11,11 @@ import {
     IceDemonPuzzleDef,
     MapDef,
     RaidRoomDef,
+    ThievingPuzzleDef,
     TightropePuzzleDef,
     emptyStats,
 } from "../content/types";
-import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND, TightropeRoom } from "./Sim";
+import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND, ThievingRoom, TightropeRoom } from "./Sim";
 import { createSave, isHardUnlocked } from "./save";
 import { makeGrid } from "./world/testGrid";
 
@@ -892,6 +893,162 @@ describe("the Tightrope", () => {
             expect(roomOf(sim).done).toBe(true);
             expect(hits).toEqual([]);
         }
+    });
+});
+
+describe("the Thieving room", () => {
+    // The room moved onto the field: a row of chests along row 40, the trough at (20, 30) with the
+    // scavenger north of it, and no crowd
+    const puzzle = getMap("chambers_of_xeric").raid!.rooms.find(
+        (r) => r.puzzle?.kind === "thieving",
+    )!.puzzle as ThievingPuzzleDef;
+    const TEST_PUZZLE: ThievingPuzzleDef = {
+        ...puzzle,
+        chests: Array.from({ length: 12 }, (_, i) => at(24 + i * 2, 40)),
+        poison: { ...puzzle.poison, chests: 2 },
+        scavenger: { ...puzzle.scavenger, at: { x: 1021, y: 1033 } },
+        trough: { ...puzzle.trough, x: 1021, y: 1030.5 },
+        goal: 8,
+        crowd: { ...puzzle.crowd, every: 1e4 },
+    };
+    const THIEVING_MAP: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_thieving",
+        events: [],
+        raid: {
+            rooms: [
+                {
+                    name: "room",
+                    par: 60,
+                    start: at(30, 30),
+                    arrive: at(30, 30),
+                    bossAt: at(30, 50),
+                    chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+                    at: 0,
+                    waves: [],
+                    events: [],
+                    puzzle: TEST_PUZZLE,
+                },
+                {
+                    name: "next",
+                    par: 60,
+                    start: at(30, 40),
+                    arrive: at(30, 40),
+                    bossAt: at(30, 50),
+                    chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+                    at: 0,
+                    waves: [],
+                    events: [],
+                    boss: "giant_rat",
+                    bossHp: 100,
+                },
+            ],
+            minWaveSeconds: 0,
+        },
+    };
+    MAP_BY_ID.set(THIEVING_MAP.id, THIEVING_MAP);
+    afterAll(() => {
+        MAP_BY_ID.delete(THIEVING_MAP.id);
+    });
+    const roomOf = (sim: Sim) => sim.raidPuzzle as ThievingRoom;
+    const chestOf = (sim: Sim, holds: string) =>
+        roomOf(sim).chests.findIndex((c) => c.holds === holds);
+    function standOn(sim: Sim, x: number, y: number, count: number): void {
+        for (let i = 0; i < count * TICKS_PER_SECOND; i++) {
+            sim.player.x = x;
+            sim.player.y = y;
+            sim.player.invulnerable = 1e6;
+            sim.step();
+        }
+    }
+
+    it("has a chest stood on give its grubs, fed at the trough, and is done once full", () => {
+        const sim = fight(THIEVING_MAP);
+        seconds(sim, 0.2);
+        const room = roomOf(sim);
+        expect(sim.raidStage).toBe("boss");
+        expect(room.chests.filter((c) => c.holds === "poison")).toHaveLength(2);
+        expect(room.chests.filter((c) => c.holds === "bats")).toHaveLength(1);
+        expect(sim.enemies.some((e) => e.def.id === TEST_PUZZLE.scavenger.enemyId)).toBe(true);
+        const chest = TEST_PUZZLE.chests[chestOf(sim, "grubs")];
+        standOn(sim, chest.x, chest.y, 0.1);
+        const got = room.grubs[0];
+        expect(got).toBeGreaterThanOrEqual(TEST_PUZZLE.grubs.min);
+        expect(got).toBeLessThanOrEqual(TEST_PUZZLE.grubs.max);
+        standOn(sim, 1022.5, 1030.5, got * TEST_PUZZLE.feed + 0.2);
+        expect(room.grubs[0]).toBe(0);
+        expect(room.fed).toBe(got);
+        expect(sim.thievingInfo).toMatchObject({ fed: got, goal: TEST_PUZZLE.goal });
+        // Fed the rest: full, asleep, and the room's done
+        room.grubs[0] = TEST_PUZZLE.goal;
+        for (let i = 0; i < TEST_PUZZLE.goal * TEST_PUZZLE.feed * TICKS_PER_SECOND + 9; i++) {
+            if (!room.done) {
+                standOn(sim, 1022.5, 1030.5, 1 / TICKS_PER_SECOND);
+            }
+        }
+        expect(room.done).toBe(true);
+        expect(sim.enemies.some((e) => e.def.id === TEST_PUZZLE.scavenger.asleepId)).toBe(true);
+        seconds(sim, 0.2);
+        expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("lets a poisoned chest's cloud out and a swarm of bats out of theirs", () => {
+        const sim = fight(THIEVING_MAP);
+        seconds(sim, 0.2);
+        const poisoned = TEST_PUZZLE.chests[chestOf(sim, "poison")];
+        const hp = sim.player.hp;
+        for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) {
+            sim.player.x = poisoned.x;
+            sim.player.y = poisoned.y;
+            sim.player.invulnerable = 0;
+            sim.step();
+        }
+        expect(sim.player.hp).toBeLessThan(hp);
+        expect(roomOf(sim).grubs[0]).toBe(0);
+        const bats = TEST_PUZZLE.chests[chestOf(sim, "bats")];
+        standOn(sim, bats.x, bats.y, 0.1);
+        expect(sim.enemies.filter((e) => e.def.id === TEST_PUZZLE.bats.enemyId)).toHaveLength(
+            TEST_PUZZLE.bats.count,
+        );
+    });
+
+    it("shuts an emptied chest again a while later, with more grubs in it", () => {
+        const sim = fight(THIEVING_MAP);
+        seconds(sim, 0.2);
+        const room = roomOf(sim);
+        const index = chestOf(sim, "grubs");
+        const chest = TEST_PUZZLE.chests[index];
+        standOn(sim, chest.x, chest.y, 0.1);
+        expect(room.chests[index]).toMatchObject({ open: true, grubs: 0 });
+        standOn(sim, 1040.5, 1030.5, TEST_PUZZLE.grubs.refill + 0.1);
+        expect(room.chests[index].open).toBe(false);
+        const had = room.grubs[0];
+        standOn(sim, chest.x, chest.y, 0.1);
+        expect(room.grubs[0]).toBeGreaterThan(had);
+    });
+
+    it("goes hungry left unfed a while", () => {
+        const sim = fight(THIEVING_MAP);
+        seconds(sim, 0.2);
+        const room = roomOf(sim);
+        room.fed = 5;
+        room.fedTick = sim.tick;
+        standOn(sim, 1040.5, 1030.5, TEST_PUZZLE.hungry.after - 0.5);
+        expect(room.fed).toBe(5);
+        standOn(sim, 1040.5, 1030.5, 0.5 + TEST_PUZZLE.hungry.every + 0.1);
+        expect(room.fed).toBe(3);
+    });
+
+    it("is solved by the bot, never opening a poisoned chest", () => {
+        const sim = fight(THIEVING_MAP);
+        for (let i = 0; i < 120 * TICKS_PER_SECOND && !roomOf(sim)?.done; i++) {
+            sim.player.invulnerable = 1e6;
+            const move = coxMove(sim) ?? { x: 0, y: 0 };
+            sim.step(move.x, move.y);
+        }
+        const room = roomOf(sim);
+        expect(room.done).toBe(true);
+        expect(room.chests.filter((c) => c.holds === "poison" && c.open)).toEqual([]);
     });
 });
 

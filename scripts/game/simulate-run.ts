@@ -467,10 +467,14 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
                 bossTick = sim.tick;
             } else if (raidStage === "boss") {
                 const seconds = Math.round((sim.tick - bossTick) / TICKS_PER_SECOND);
-                console.log(
-                    `  room ${sim.raidRoom + 1}: ${sim.map.raid!.rooms[sim.raidRoom].boss ? `${sim.map.raid!.rooms[sim.raidRoom].boss} down in ${seconds}s` : "waves cleared"}, ` +
-                        `${sim.raidPoints} raid points`,
-                );
+                // A puzzle room with no boss (the Chambers' crabs) is in its boss stage while it's on
+                const room = sim.map.raid!.rooms[sim.raidRoom];
+                const done = room.boss
+                    ? `${room.boss} down in ${seconds}s`
+                    : room.puzzle
+                      ? `${room.puzzle.kind} solved in ${seconds}s`
+                      : "waves cleared";
+                console.log(`  room ${sim.raidRoom + 1}: ${done}, ${sim.raidPoints} raid points`);
             }
             raidStage = sim.raidStage;
         }

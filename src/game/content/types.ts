@@ -4985,7 +4985,50 @@ export type RaidRoomDef = {
 };
 
 // A raid room's puzzle (RaidRoomDef.puzzle), by its kind
-export type RaidPuzzleDef = IceDemonPuzzleDef | CrabsPuzzleDef | TightropePuzzleDef;
+export type RaidPuzzleDef =
+    | IceDemonPuzzleDef
+    | CrabsPuzzleDef
+    | TightropePuzzleDef
+    | ThievingPuzzleDef;
+
+// The Chambers of Xeric's Thieving room, a room with no boss. Its chests (each one's tile: cut out
+// of the room and drawn by the puzzle, as look.closed, look.grubs while it has grubs and look.open
+// emptied) open as a hero stands on one (within reach of its middle). Most hold grubs
+// (grubs.min to grubs.max); poison.chests of them, picked as the room starts, a poison cloud
+// instead (poison.spotAnim, hurting whoever's within poison.radius poison.damage every poison.every
+// seconds, for poison.seconds), each with a tell for the observant (poison.tell, dripping off it
+// every poison.tellEvery seconds); and one a swarm of bats (bats.count of bats.enemyId for each
+// hero). A hero carries grubs.carry at most, the rest left in the chest; a chest of grubs emptied
+// shuts again grubs.refill seconds later, to be searched again. Within trough.reach of the
+// trough they're fed to the corrupted scavenger (scavenger.enemyId at scavenger.at, never hurt),
+// one every feed seconds; goal grubs (perHero more for each hero past the first) and it's full
+// and asleep (scavenger.asleepId): the room's done. Left unfed hungry.after seconds it loses a grub
+// every hungry.every seconds. The crowd comes in meanwhile, as the Ice demon's.
+export type ThievingPuzzleDef = {
+    kind: "thieving";
+    chests: { x: number; y: number }[];
+    look: { closed: number; open: number; grubs: number };
+    reach: number;
+    grubs: { min: number; max: number; carry: number; refill: number };
+    poison: {
+        chests: number;
+        damage: number;
+        every: number;
+        seconds: number;
+        radius: number;
+        spotAnim: number;
+        tell: number;
+        tellEvery: number;
+    };
+    bats: { enemyId: string; count: number };
+    scavenger: { enemyId: string; asleepId: string; at: { x: number; y: number } };
+    trough: { x: number; y: number; reach: number };
+    feed: number;
+    goal: number;
+    perHero: number;
+    hungry: { after: number; every: number };
+    crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
+};
 
 // The Chambers of Xeric's Tightrope, a room with no boss. Its guards (deathly rangers and mages,
 // standing still where they are, out in the chasm) fire across the rope together every `every`

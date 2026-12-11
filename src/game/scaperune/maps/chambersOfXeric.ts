@@ -121,6 +121,9 @@ const OLM_FILL_SKIPS = new Set([29879, 29778, 29996]);
 const ROPE = { y: 5367, x0: 3282, x1: 3290 };
 const ROPE_PIECES = new Set([29750, 29834, 29835]);
 export const COX_KEYSTONE = 29751;
+// The Thieving room's chests, opened by standing on them, and so the puzzle's to draw
+// (ThievingPuzzleDef)
+const THIEVING_CHEST = 29742;
 
 function openRope(room: TileGrid, cut: RoomCut): void {
     const y = ROPE.y - cut.y;
@@ -345,7 +348,9 @@ function buildDetail(context: BuildContext): GeneratedMap {
             feather: 0,
             flatten: true,
             height: FLOOR_HEIGHT,
-            skipLoc: (loc) => place.id === "tightrope" && loc.id === COX_KEYSTONE,
+            skipLoc: (loc) =>
+                (place.id === "tightrope" && loc.id === COX_KEYSTONE) ||
+                (place.id === "thieving" && loc.id === THIEVING_CHEST),
         });
     }
     stampOlm(ground, context);

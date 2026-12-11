@@ -18,6 +18,7 @@ import {
     IceDemonPuzzleDef,
     MapDef,
     RaidRoomDef,
+    ThievingPuzzleDef,
     TightropePuzzleDef,
 } from "./types";
 
@@ -766,6 +767,167 @@ const VANGUARD_SHELL: EnemyDef = {
     },
 };
 
+// ---- Thieving ----
+
+// The room's chests as the template has them (cut out of the room, so they're stood on to open:
+// ThievingPuzzleDef), its trough on the west wall, and the corrupted scavenger on the creature
+// keeper's tiles east of it: solid already, so it's never in the way to or from the trough
+const thievingRoom = COX_PLACES.rooms.find((room) => room.id === "thieving")!;
+const THIEVING_CHESTS: [number, number][] = [
+    [3272, 5397],
+    [3274, 5396],
+    [3275, 5387],
+    [3275, 5394],
+    [3276, 5393],
+    [3276, 5395],
+    [3276, 5399],
+    [3277, 5385],
+    [3277, 5394],
+    [3277, 5398],
+    [3277, 5400],
+    [3278, 5399],
+    [3279, 5381],
+    [3279, 5392],
+    [3279, 5393],
+    [3279, 5402],
+    [3280, 5385],
+    [3280, 5389],
+    [3280, 5397],
+    [3280, 5403],
+    [3281, 5382],
+    [3281, 5388],
+    [3281, 5395],
+    [3281, 5398],
+    [3281, 5401],
+    [3282, 5391],
+    [3283, 5379],
+    [3283, 5384],
+    [3283, 5390],
+    [3283, 5396],
+    [3283, 5399],
+    [3283, 5403],
+    [3284, 5383],
+    [3284, 5393],
+    [3284, 5398],
+    [3284, 5400],
+    [3285, 5380],
+    [3285, 5386],
+    [3285, 5389],
+    [3285, 5390],
+    [3285, 5393],
+    [3285, 5395],
+    [3285, 5396],
+    [3285, 5399],
+    [3285, 5402],
+    [3286, 5384],
+    [3286, 5401],
+    [3287, 5382],
+    [3287, 5387],
+    [3287, 5395],
+    [3288, 5384],
+    [3288, 5387],
+    [3288, 5390],
+    [3288, 5394],
+    [3288, 5396],
+    [3288, 5400],
+    [3289, 5389],
+    [3289, 5391],
+    [3289, 5395],
+    [3290, 5386],
+    [3290, 5390],
+    [3291, 5388],
+    [3291, 5393],
+    [3292, 5391],
+];
+const TROUGH = thievingRoom.at(3271, 5389);
+const SCAVENGER_AT = thievingRoom.at(3275, 5390);
+
+// Never hurt nor hurting, and in the way: fed at its trough, it's full and falls asleep (7603)
+const CORRUPTED_SCAVENGER: EnemyDef = {
+    id: "corrupted_scavenger",
+    name: "Corrupted scavenger",
+    npcId: 7602,
+    idleSeq: 257,
+    walkSeq: 254,
+    attackSeq: 255,
+    deathSeq: -1,
+    hp: 1000,
+    damage: 0,
+    speed: 0,
+    radius: 0.9,
+    xp: 0,
+    knockbackResist: 1,
+    stationary: true,
+    unhittable: true,
+    solid: true,
+    sounds: { attack: -1, hit: -1, death: -1 },
+};
+const CORRUPTED_SCAVENGER_ASLEEP: EnemyDef = {
+    ...CORRUPTED_SCAVENGER,
+    id: "corrupted_scavenger_asleep",
+    npcId: 7603,
+    idleSeq: 7498,
+    walkSeq: 7498,
+};
+
+// Out of the chest that holds them, a swarm: weak, and quick about it (the guanic bat's look)
+const PSYKK_BAT: EnemyDef = {
+    id: "psykk_bat",
+    name: "Psykk bat",
+    npcId: 7593,
+    idleSeq: 35,
+    walkSeq: 29,
+    attackSeq: 30,
+    deathSeq: 36,
+    hp: 6,
+    damage: 2,
+    speed: 2.8,
+    radius: 0.3,
+    xp: 6,
+    flies: true,
+    sounds: { attack: 292, hit: 294, death: 293 },
+};
+
+// About a minute of chests and trips to the trough: thirty grubs solo, as OSRS's, and fifteen
+// more for each other hero
+const THIEVING_PUZZLE: ThievingPuzzleDef = {
+    kind: "thieving",
+    chests: THIEVING_CHESTS.map(([x, y]) => thievingRoom.at(x, y)),
+    look: { closed: 29742, open: 29743, grubs: 29744 },
+    reach: 0.7,
+    grubs: { min: 1, max: 3, carry: 10, refill: 20 },
+    // The Olm's acid for the cloud, and the Spitting Scarab's green splash dripping off them
+    poison: {
+        chests: 3,
+        damage: 2,
+        every: 0.6,
+        seconds: 6,
+        radius: 1.6,
+        spotAnim: 1354,
+        tell: 2155,
+        tellEvery: 2.5,
+    },
+    bats: { enemyId: PSYKK_BAT.id, count: 4 },
+    scavenger: {
+        enemyId: CORRUPTED_SCAVENGER.id,
+        asleepId: CORRUPTED_SCAVENGER_ASLEEP.id,
+        at: { x: SCAVENGER_AT.x + 0.5, y: SCAVENGER_AT.y + 0.5 },
+    },
+    trough: { x: TROUGH.x + 0.5, y: TROUGH.y, reach: 2 },
+    feed: 0.25,
+    goal: 30,
+    perHero: 15,
+    hungry: { after: 25, every: 3 },
+    crowd: {
+        enemies: [
+            { id: "scavenger_beast", weight: 3 },
+            { id: "lizardman", weight: 1 },
+        ],
+        every: 4,
+        most: 3,
+    },
+};
+
 // ---- Vespula ----
 
 // Her stings and her strafe in the air (her model's high seqs), and rising off the ground
@@ -1038,8 +1200,8 @@ const deathly = (id: string, name: string, npcId: number, idle: number, walk: nu
 const COX_DEATHLY_RANGER = deathly("cox_deathly_ranger", "Deathly ranger", 7559, 808, 819);
 const COX_DEATHLY_MAGE = deathly("cox_deathly_mage", "Deathly mage", 7560, 813, 1205);
 
-// Two of each, a ranger and a mage on each island (north of the rope, and south), each firing down
-// the rope's three tiles nearest it: rune arrows, and Fire Blast's burst
+// Two of each, a ranger and a mage on each island (north of the rope, and south) at its edge by
+// the rope, each firing down the rope's three tiles nearest it: rune arrows, and Fire Blast's burst
 const guard = (enemy: EnemyDef, x: number, y: number) => {
     const ranger = enemy === COX_DEATHLY_RANGER;
     return {
@@ -1054,10 +1216,10 @@ const TIGHTROPE_PUZZLE: TightropePuzzleDef = {
     kind: "tightrope",
     rope: { y: ROPE_WEST.y, x0: ROPE_WEST.x - 0.5, x1: ROPE_EAST.x + 0.5 },
     guards: [
-        guard(COX_DEATHLY_RANGER, 3284, 5370),
-        guard(COX_DEATHLY_MAGE, 3286, 5370),
-        guard(COX_DEATHLY_MAGE, 3285, 5363),
-        guard(COX_DEATHLY_RANGER, 3287, 5363),
+        guard(COX_DEATHLY_RANGER, 3284, 5369),
+        guard(COX_DEATHLY_MAGE, 3286, 5369),
+        guard(COX_DEATHLY_MAGE, 3285, 5364),
+        guard(COX_DEATHLY_RANGER, 3287, 5364),
     ],
     lane: 1,
     every: 4.5,
@@ -2117,6 +2279,9 @@ export const CHAMBERS_ENEMIES: EnemyDef[] = [
     VANGUARD_RANGED,
     VANGUARD_MAGIC,
     VANGUARD_SHELL,
+    CORRUPTED_SCAVENGER,
+    CORRUPTED_SCAVENGER_ASLEEP,
+    PSYKK_BAT,
     ABYSSAL_PORTAL,
     VESPULA,
     VESPULA_GROUNDED,
@@ -2233,6 +2398,12 @@ const COX_ROOMS: RaidRoomDef[] = [
         ],
         par: 90,
         roll: { floor: 1, kind: "combat" },
+    }),
+    room("thieving", "Thieving", HALL_SECONDS, {
+        // The scavenger fed full, and nothing to kill after
+        par: 75,
+        puzzle: THIEVING_PUZZLE,
+        roll: { floor: 1, kind: "puzzle" },
     }),
     room("vespula", "Vespula", HALL_SECONDS, {
         boss: "abyssal_portal",

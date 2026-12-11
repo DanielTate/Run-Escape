@@ -1129,6 +1129,7 @@ export class GameView {
         this.drawHet(actors, sim);
         this.drawCrabs(actors, sim);
         this.drawTightrope(actors, sim);
+        this.drawThieving(actors, sim);
         this.drawAkkha(actors, sim);
         this.drawScabaras(actors, sim);
         this.drawKephri(actors, sim, alpha);
@@ -1969,6 +1970,26 @@ export class GameView {
             const [x0, x1] = sim.tightropeLane(guard);
             for (let x = x0; x < x1; x++) {
                 this.drawGlowCircle(actors, sim, x + 0.5, def.rope.y, 0.9);
+            }
+        });
+    }
+
+    // The Chambers' Thieving room: its chests (cut out of the room), shut, open with grubs still
+    // in, or open and empty
+    private drawThieving(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "thieving") {
+            return;
+        }
+        const { def } = puzzle;
+        const looks = [def.look.closed, def.look.grubs, def.look.open].map((id) =>
+            this.assets.get(getRealmLocKey(id)),
+        );
+        puzzle.chests.forEach((chest, i) => {
+            const model = looks[!chest.open ? 0 : chest.grubs > 0 ? 1 : 2];
+            if (model) {
+                const { x, y } = def.chests[i];
+                actors.draw(model, model.anims[0], 0, x, this.ground(sim, x, y), y, 0);
             }
         });
     }

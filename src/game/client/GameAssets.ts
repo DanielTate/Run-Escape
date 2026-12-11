@@ -1174,12 +1174,16 @@ export class GameAssets {
                 ) ?? []),
             ];
             // The crabs' lit crystal (CrabsPuzzleDef.litLocId), the Tightrope's keystone and
-            // barrier
+            // barrier, the Thieving room's chests
             for (const room of map.raid?.rooms ?? []) {
-                if (room.puzzle?.kind === "crabs") {
-                    realmLocs.add(room.puzzle.litLocId);
-                } else if (room.puzzle?.kind === "tightrope") {
-                    realmLocs.add(room.puzzle.keystone.locId).add(room.puzzle.barrier.locId);
+                const puzzle = room.puzzle;
+                if (puzzle?.kind === "crabs") {
+                    realmLocs.add(puzzle.litLocId);
+                } else if (puzzle?.kind === "tightrope") {
+                    realmLocs.add(puzzle.keystone.locId).add(puzzle.barrier.locId);
+                } else if (puzzle?.kind === "thieving") {
+                    const { look } = puzzle;
+                    realmLocs.add(look.closed).add(look.open).add(look.grubs);
                 }
             }
             for (const rule of colds) {

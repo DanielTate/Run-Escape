@@ -4076,6 +4076,7 @@ const Hud = memo(function Hud({
                             <IceDemonInfo client={client} />
                             <CrabsInfo client={client} />
                             <TightropeInfo client={client} />
+                            <ThievingInfo client={client} />
                             <TombsRoarInfo client={client} />
                         </>
                     )}
@@ -4421,6 +4422,15 @@ function TightropeInfo({ client }: { client: GameClient }): JSX.Element | null {
           ? "ui.raid.tightrope_taken"
           : "ui.raid.tightrope";
     return <div className="ui-round">{t(key)}</div>;
+}
+
+// The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
+function ThievingInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.thieving);
+    if (!info) {
+        return null;
+    }
+    return <div className="ui-round">{t("ui.raid.thieving", info)}</div>;
 }
 
 // The Het room: the mirrors you're holding, and the caster's charge till its beam goes

@@ -401,6 +401,19 @@ Ours: standing on a chest opens it: grubs, a poison cloud, or a swarm of bats. C
 scavenger's trough. **Poisoned chests have a tell** (a green drip) for the observant. Enough
 grubs and it falls asleep, and the way opens. It goes hungry and starts over a little if left.
 
+Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `ThievingPuzzleDef`), cleared once
+the scavenger's full (`Sim.stepThieving`). The template's 64 chests (29742) are left out of the
+cut and drawn by the puzzle, so they're stood on: shut, open with grubs still in (29744), or open
+and empty (29743). Most hold 1 to 3 grubs, and shut again 20 seconds after they're emptied, to be searched again (so the room never runs dry); three (picked as the room starts) a
+poison cloud (the Olm's acid, 1354, hurting whoever's in it for 6 seconds), each dripping the
+Spitting Scarab's green splash (2155) now and then for the observant, and one a swarm of psykk
+bats (7593, four a hero). A hero carries 10 at most, the rest left in the chest, and feeds them
+in standing by the trough (29746) to the corrupted scavenger (7602, never hurt, asleep as 7603
+once full): 30 grubs solo, 15 more for each other hero. Left unfed 25 seconds it loses a grub
+every 3. Scavengers and lizardmen come in meanwhile. No Combat Achievement (OSRS has none). The
+bot searches the nearest chest with grubs that doesn't drip, and feeds at 10 or at what's still
+wanted.
+
 ## 7. Challenge Mode
 
 - `MapDef.hard`: enemies' hitpoints and damage up, bullets up.

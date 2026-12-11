@@ -324,6 +324,8 @@ export type HudNumbers = {
     crabs?: { lit: number; total: number; wants?: CrabColour };
     // The Chambers' Tightrope: whether you've the keystone, or someone has
     tightrope?: { carrying: boolean; taken: boolean };
+    // The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
+    thieving?: { grubs: number; carry: number; fed: number; goal: number };
     // Seconds till Zebak roars, while he's about to
     tombsRoar?: number;
     // Dev server only: god mode's on (GameClient.toggleDevGod)

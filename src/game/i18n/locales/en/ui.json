@@ -491,6 +491,7 @@
     "ui.raid.tightrope": "Cross the rope between volleys for the keystone",
     "ui.raid.tightrope_carrying": "Bring the keystone back to the barrier",
     "ui.raid.tightrope_taken": "The keystone's on its way back",
+    "ui.raid.thieving": "Grubs {grubs}/{carry}: the scavenger's fed {fed}/{goal}",
     "ui.raid.portal_hint": "Or step into the portal to face {boss} now",
     "ui.raid.survive_waves": "Survive the waves: {boss} in {time}",
     "ui.relics.label": "Relics",
