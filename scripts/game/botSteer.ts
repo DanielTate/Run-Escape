@@ -1254,15 +1254,72 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
 // Which way round a walking boss the bot's going (coxFightMove), so it doesn't flip each look
 const roundSide = new WeakMap<Sim, number>();
 
-// The Chambers of Xeric's bosses that walk up to a hero (Tekton, the shamans, the Muttadiles), as a
-// person fights them: out of a swing as it winds up, then at its weapons' reach from the nearest,
-// round it towards the room's middle rather than straight back. Every room's way in is a dead end
-// a big boss corners a hero in, and botMove's push off a boss backed it in there to die.
+// The Chambers of Xeric's bosses, which have no phases for fightMove's read, as a person fights
+// them. One that walks up to a hero (Tekton, the shamans, the Muttadiles): out of a swing as it
+// winds up, then at its weapons' reach from the nearest, round it towards the room's middle rather
+// than straight back. Every room's way in is a dead end a big boss corners a hero in, and
+// botMove's push off a boss backed it in there to die.
 function coxFightMove(sim: Sim): { x: number; y: number } | undefined {
     if (sim.map.id !== "chambers_of_xeric" || sim.raidStage !== "boss") {
         return undefined;
     }
     const player = sim.player;
+    // The Olm's lightning, through its gaps (it says to find them), and off a bolt's line (his
+    // burning one), as the phased fights' read does
+    const gap = wallGap(sim);
+    if (gap) {
+        return gap;
+    }
+    for (const projectile of sim.enemyProjectiles) {
+        if (!projectile.hit) {
+            continue;
+        }
+        const speed = Math.max(0.001, Math.hypot(projectile.vx, projectile.vy));
+        const step = stripStep(
+            sim,
+            projectile.x,
+            projectile.y,
+            projectile.vx / speed,
+            projectile.vy / speed,
+            projectile.radius,
+            inSquare(sim),
+        );
+        if (step) {
+            return step;
+        }
+    }
+    const melee = sim.weapons.filter((w) => getWeaponStyle(w.def) === "melee").length;
+    const close = melee * 2 > sim.weapons.length;
+    // The Olm in his wall: from his claws' reach for melee, and well back otherwise, where his
+    // spreads and orbs can be stepped round rather than taken at his mouth (botMove walks up to
+    // a boss that can't come to it, to 2.5 tiles, as the Theatre's Maiden wants)
+    const olm = sim.olm;
+    if (olm) {
+        const hands = olm.hands.filter((hand) => !hand.dead);
+        const head = sim.enemies.find((e) => e.uid === olm.uid && !e.dead);
+        let target: Enemy | undefined;
+        let near = Infinity;
+        for (const e of hands.length > 0 ? hands : head ? [head] : []) {
+            const d = Math.hypot(e.x - player.x, e.y - player.y);
+            if (d < near) {
+                target = e;
+                near = d;
+            }
+        }
+        if (!target) {
+            return undefined;
+        }
+        const want = target.radius + player.radius + (close ? 0.8 : 5);
+        if (Math.abs(near - want) < 0.5) {
+            return { x: 0, y: 0 };
+        }
+        const out = near > want ? -1 : 1;
+        const move = {
+            x: ((player.x - target.x) / Math.max(0.001, near)) * out,
+            y: ((player.y - target.y) / Math.max(0.001, near)) * out,
+        };
+        return slide(sim, move, SLIDE_LOOK);
+    }
     let boss: Enemy | undefined;
     let away = Infinity;
     for (const e of sim.enemies) {
@@ -1289,8 +1346,13 @@ function coxFightMove(sim: Sim): { x: number; y: number } | undefined {
     if (!boss || away < 0.001) {
         return undefined;
     }
-    const melee = sim.weapons.filter((w) => getWeaponStyle(w.def) === "melee").length;
-    const want = boss.radius + player.radius + (melee * 2 > sim.weapons.length ? 0.8 : 3);
+    const want = boss.radius + player.radius + (close ? 0.8 : 3);
+    // Far off (the Muttadiles at their meat tree, round a corner): the walk there
+    if (away > want + 3) {
+        const to = wayTo(sim, boss.x, boss.y);
+        const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+        return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+    }
     const ax = (player.x - boss.x) / away;
     const ay = (player.y - boss.y) / away;
     // Out (or in) to its reach, and round: the side towards the room's middle, kept till it's

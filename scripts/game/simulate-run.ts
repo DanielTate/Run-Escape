@@ -938,6 +938,14 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
             `  sets: ${[...started].map((s) => s + (finished.has(s) ? " (bonus)" : "")).join(", ")}`,
         );
     }
+    // How far into the Great Olm a raid got: his claws' phases, then the head alone
+    const olm = sim.olm;
+    if (olm && !result.victory) {
+        const head = sim.enemies.find((e) => e.uid === olm.uid);
+        console.log(
+            `  the Great Olm: phase ${olm.phase + 1}, ${Math.round((sim.tick - bossTick) / TICKS_PER_SECOND)}s in, head at ${Math.round(head?.hp ?? 0)}`,
+        );
+    }
     console.log(
         `${characterId} seed ${seed}: ${result.victory || lair?.state === "beaten" ? "VICTORY" : sim.state === "dead" ? "died" : "timed out"} at ` +
             `${Math.floor(result.seconds / 60)}:${String(Math.floor(result.seconds % 60)).padStart(2, "0")}, ` +
