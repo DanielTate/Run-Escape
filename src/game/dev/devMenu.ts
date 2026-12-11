@@ -122,7 +122,13 @@ export class DevMenu {
         window.clearInterval(this.refresh);
     }
 
+    // A playtest build has only the run tools: nothing that changes the save (DevHost.playtest)
     private items(): Item[] {
+        const all = this.allItems();
+        return this.dev.host.playtest ? all.filter((item) => item.section === "Run") : all;
+    }
+
+    private allItems(): Item[] {
         const dev = this.dev;
         const sim = dev.host.sim();
         const coop = dev.host.coop();
@@ -323,6 +329,9 @@ export class DevMenu {
             (event.currentTarget as HTMLElement).blur();
             if (!item.disabled) {
                 run();
+                if (item.section === "Run") {
+                    this.dev.host.touched?.();
+                }
                 this.render();
             }
         };

@@ -271,6 +271,9 @@ import { ChatMode } from "./coop/chat";
 import { GameStart, GoneReason, Loadout, RoomView, Unlocks, isGameStart } from "./coop/protocol";
 import { saveFile } from "./saveFile";
 
+// A playtest build (the playtest site's, built with VITE_PLAYTEST=1): the dev menu's run tools, with
+// no run that used one saved (GameClient.runTouched)
+const PLAYTEST = import.meta.env.VITE_PLAYTEST === "1";
 // 20ms: the OSRS client tick, also the unit of animation frame lengths
 export const TICK_MS = 1000 / TICKS_PER_SECOND;
 // Seconds into a boss's fight a fight's own button says what it's for, until it's first used: from
@@ -899,6 +902,8 @@ export class GameClient implements GameFrameHandler {
     readonly overlay: Overlay;
     // Dev server only: the dev menu's tools (F9), loaded the first time it's asked for
     private devMode?: import("../dev/DevMode").DevMode;
+    // A playtest build's run that a dev tool was used in, which isn't saved (bankRun)
+    private runTouched = false;
     readonly view: GameView;
     readonly minimap: Minimap;
     readonly sounds: GameSounds;
@@ -2749,6 +2754,7 @@ export class GameClient implements GameFrameHandler {
         if (!isMapUnlocked(this.save, mapId)) {
             return;
         }
+        this.runTouched = false;
         const map = getMap(mapId);
         const snapshot = this.store.getSnapshot();
         const plain = !gauntlet && !vault;
@@ -3436,7 +3442,8 @@ export class GameClient implements GameFrameHandler {
     // come from another player's modified game, and a NaN in a solo one's would come back from the
     // save as 0 coins.
     private bankRun(save: SaveData, result: RunResult): { name: string; coins: number }[] {
-        if (hasBadNumber(result)) {
+        // Nor a playtest run a dev tool was used in (DevHost.touched)
+        if (hasBadNumber(result) || this.runTouched) {
             return [];
         }
         const vaultKey = this.runVault;
@@ -4063,8 +4070,9 @@ export class GameClient implements GameFrameHandler {
             return;
         }
         // Dev server only: the dev menu (dev/DevMode.ts), where all the dev tools are, so they
-        // take no more keys. Inside the DEV check, so a build drops the import and the module.
-        if (import.meta.env.DEV && code === "F9") {
+        // take no more keys. Inside the DEV check, so a build drops the import and the module. A
+        // playtest build (VITE_PLAYTEST, the playtest site's) has its run tools too (DevHost.playtest)
+        if ((import.meta.env.DEV || PLAYTEST) && code === "F9") {
             import("../dev/DevMode").then(({ DevMode }) => {
                 this.devMode ??= new DevMode({
                     sim: () => this.sim,
@@ -4075,13 +4083,21 @@ export class GameClient implements GameFrameHandler {
                     leaveEvent: () => this.leaveEvent(),
                     save: () => this.save,
                     setSave: (save) => {
-                        this.useSave(save);
-                        this.persist();
+                        if (!PLAYTEST) {
+                            this.useSave(save);
+                            this.persist();
+                        }
                     },
                     gameVersion: () => this.saveStore.gameVersion,
+                    playtest: PLAYTEST,
+                    touched: () => {
+                        this.runTouched = PLAYTEST && this.sim !== undefined;
+                    },
                 });
                 this.devMode.menu.toggle();
-                (window as any).devMode = this.devMode;
+                if (!PLAYTEST) {
+                    (window as any).devMode = this.devMode;
+                }
             });
             return;
         }
