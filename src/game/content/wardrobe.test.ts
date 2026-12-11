@@ -149,16 +149,20 @@ describe("found pieces", () => {
     });
 
     it("bought before they were finds, cost what they cost back, once", () => {
-        // The Chambers of Xeric's capes and Twisted ancestral were sold before its chest
+        // The Chambers of Xeric's capes were sold before its chest; Twisted ancestral still is,
+        // till Challenge Mode's out
         const xericCape = COSMETIC_BY_ID.get(22390)!;
+        const champion = COSMETIC_BY_ID.get(22396)!;
         const top = COSMETIC_BY_ID.get(24666)!;
         expect(getPieceTrophy(xericCape.objId)?.id).toBe("xerics_capes");
-        expect(getPieceTrophy(top.objId)?.id).toBe("twisted_ancestral_colour_kit");
+        expect(getPieceTrophy(top.objId)).toBeUndefined();
         const save = createSave();
-        save.cosmetics = [hat.objId, xericCape.objId, top.objId, xericCape.objId];
+        save.cosmetics = [hat.objId, xericCape.objId, top.objId, xericCape.objId, champion.objId];
         const loaded = migrateSave(JSON.parse(JSON.stringify(save)));
-        expect(loaded.cosmetics).toEqual([hat.objId]);
-        expect(loaded.coins).toBe(save.coins + getCosmeticPrice(xericCape) + getCosmeticPrice(top));
+        expect(loaded.cosmetics).toEqual([hat.objId, top.objId]);
+        expect(loaded.coins).toBe(
+            save.coins + getCosmeticPrice(xericCape) + getCosmeticPrice(champion),
+        );
         expect(migrateSave(JSON.parse(JSON.stringify(loaded))).coins).toBe(loaded.coins);
     });
 

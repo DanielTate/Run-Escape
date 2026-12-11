@@ -613,8 +613,8 @@ export function migrateSave(raw: unknown): SaveData {
         if ((data.version ?? 0) < 12) {
             save.coins += getFoundPieceRefund(data.cosmetics, (from) => from === "combatTier");
         }
-        // and the Chambers of Xeric's capes and Twisted ancestral until its chest: once too, as
-        // they're gone from the save from here on
+        // and the Chambers of Xeric's capes until its chest: once too, as they're gone from the
+        // save from here on
         save.coins += getFoundPieceRefund(data.cosmetics, (_, id) => SOLD_FINDS.includes(id));
     }
     // A time a Date can hold, or the reminder couldn't tell its day
@@ -765,7 +765,7 @@ function getProgressMax(key: string): number {
 }
 
 // Finds the Wardrobe sold until the Chambers of Xeric's chest brought them
-const SOLD_FINDS = ["xerics_capes", "twisted_ancestral_colour_kit"];
+const SOLD_FINDS = ["xerics_capes"];
 
 // What a save's bought pieces that are these finds now cost in the Wardrobe, each counted once
 function getFoundPieceRefund(

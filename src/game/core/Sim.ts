@@ -4755,9 +4755,14 @@ export class Sim {
             // Regen is hitpoints a minute, a little of it every tick
             this.heal(this.stats.regen / (60 * TICKS_PER_SECOND));
         }
-        // Puppadile along in a raid: a share of their hitpoints back every so often (PetDef.raid)
+        // Puppadile along in a raid: a share of their hitpoints back every so often (PetDef.raid),
+        // but for the Tombs' Dehydration, as regen
         const regen = this.hero.raidPet?.raid;
-        if (regen?.kind === "regen" && this.tick % secondsToTicks(regen.every!) === 0) {
+        if (
+            regen?.kind === "regen" &&
+            this.tick % secondsToTicks(regen.every!) === 0 &&
+            !this.invoked("dehydration")
+        ) {
             this.heal(player.maxHp * regen.amount);
         }
         this.stepPoison();

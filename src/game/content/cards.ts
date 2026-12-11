@@ -8,7 +8,7 @@ import { PET_BY_ID } from "./pets";
 import { RARITY_ORDER, Rarity, rarityName } from "./rarity";
 import { formatStats } from "./stats";
 import { CARDS_ICON_OBJ } from "./titleIcons";
-import { TROPHIES, TrophyDef, trophyName } from "./trophies";
+import { TROPHIES, TROPHY_BY_ID, TrophyDef, trophyName } from "./trophies";
 import type { GearDef, PassiveDef, WeaponDef } from "./types";
 import { WEAPONS, getWeapon, weaponDescription, weaponLevelName, weaponName } from "./weapons";
 
@@ -271,10 +271,26 @@ export const ALL_CARDS: CardDef[] = [
 
 export const CARD_BY_ID: Map<string, CardDef> = new Map(ALL_CARDS.map((c) => [c.id, c]));
 
-// Whether a card's in the game: not one from a map that isn't out (isMapOut)
+// Whether a card's in the game: not one from a map that isn't out (isMapOut), or a trophy held
+// back with its raid's hard mode
 export function isCardOut(card: CardDef): boolean {
+    const trophy = card.kind === "trophy" ? TROPHY_BY_ID.get(card.id.slice(7)) : undefined;
+    if (trophy && isTrophyHeldBack(trophy)) {
+        return false;
+    }
     const map = card.mapId === undefined ? undefined : MAP_BY_ID.get(card.mapId);
     return !map || isMapOut(map);
+}
+
+// A raid's hard mode's own trophy while that's held back (MapDef.hardOff: the Chambers'
+// Challenge Mode), so nothing lists what can't be found yet
+export function isTrophyHeldBack(trophy: TrophyDef): boolean {
+    const from = trophy.from;
+    return (
+        from.kind === "raid" &&
+        (from.hard ?? false) &&
+        (MAP_BY_ID.get(from.mapId)?.hardOff ?? false)
+    );
 }
 
 // The cards a pack can give and the album lists, in the album's order

@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { coxMove } from "../../../scripts/game/coxBot";
+import { CARDS } from "../content/cards";
 import { getCharacter } from "../content/characters";
+import { getRewards } from "../content/collectionLog";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
 import { MAP_BY_ID, getMap } from "../content/maps";
 import { PETS, PET_BY_ID, getPetTrophy, isPetFound } from "../content/pets";
@@ -1391,6 +1393,16 @@ describe("the chest", () => {
             plain["openRaidChest"]();
             expect(plain.heroes[0].raidChest!.found).toEqual([]);
         }
+    });
+
+    it("lists none of Challenge Mode's while it's held back", () => {
+        const listed = getRewards(createSave(), "chambers_of_xeric").map((entry) => entry.id);
+        expect(listed).toEqual(expect.arrayContaining(normal.map((t) => t.id)));
+        for (const t of hard) {
+            expect(listed).not.toContain(t.id);
+            expect(CARDS.some((card) => card.id === `trophy:${t.id}`)).toBe(false);
+        }
+        expect(CARDS.some((card) => card.id === "trophy:olmlet")).toBe(true);
     });
 
     it("goes by the raid's own points for a purple", () => {

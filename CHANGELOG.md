@@ -11,8 +11,8 @@ the version in the corner).
   random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Its chest
   never gives a find you have: the Dark relic (every raid starts at level 8), Xeric's capes for
   the Wardrobe, an Onyx, and rarest the Olmlet, a pet that spits acid at a crowd and makes the
-  raids' bosses take 5% more from you. Xeric's capes and Twisted ancestral are found now, not sold
-  in the Wardrobe: if you bought one, its coins come back.
+  raids' bosses take 5% more from you. Xeric's capes are found now, not sold in the Wardrobe: if
+  you bought one, its coins come back.
 
 ## 0.41.0 - 2026-12-10
 
