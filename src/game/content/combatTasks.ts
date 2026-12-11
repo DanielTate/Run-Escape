@@ -982,6 +982,17 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         mapId: COX,
         goal: { kind: "kill", bossIds: ["vasa_nistirio"], without: ["heals"] },
     },
+    {
+        // Her portal broken through its shield as she flies, taking her strafes: OSRS's halberd
+        // way, Redemption keeping you up through them
+        id: "redemption_enthusiast",
+        name: "Redemption Enthusiast",
+        description: "Kill the Abyssal portal without Vespula landing.",
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "kill", bossIds: ["abyssal_portal"], without: ["landed"] },
+    },
 
     // Beneath Cursed Sands
     {
@@ -1603,6 +1614,7 @@ export type CombatReason =
     // killBeforeNext: this one rose before that one was down
     | { kind: "roseBefore"; enemyId: string; before: string }
     | { kind: "healed"; enemyId: string }
+    | { kind: "landed"; enemyId: string }
     | { kind: "outOfReach"; seconds: number }
     // allOf: one of its tasks, and why
     | { kind: "part"; taskId: string; reason: CombatReason }
@@ -1635,6 +1647,7 @@ export const COMBAT_MESSAGES: Record<string, string> = {
     "combat.reason.took_too_long": "{names} took over {time}",
     "combat.reason.rose_before": "{name} rose before {before} was down",
     "combat.reason.healed": "{name} was healed",
+    "combat.reason.landed": "{name} landed",
     "combat.reason.out_of_reach": "out of reach for {seconds} seconds",
     "combat.reason.part": "{task}: {reason}",
     "combat.reason.sleepwalker": "a sleepwalker reached her",
@@ -1702,6 +1715,8 @@ export function describeCombatReason(reason: CombatReason): string {
             });
         case "healed":
             return message("combat.reason.healed", { name: nameOf(reason.enemyId) });
+        case "landed":
+            return message("combat.reason.landed", { name: nameOf(reason.enemyId) });
         case "outOfReach":
             return message("combat.reason.out_of_reach", { seconds: reason.seconds });
         case "part":

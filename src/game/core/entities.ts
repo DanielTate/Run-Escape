@@ -282,6 +282,12 @@ export type BossState = {
     retreat?: { until?: number; nextAttack: number; spot: number; summons?: number[] };
     retreatFury?: number;
     retreats?: number;
+    // BossDef.lands: down until this tick, as what it was before it landed
+    landed?: { until: number; from: string };
+    // BossDef.provokes: when it was last hit while its pact held, and when it can next send its
+    // partner
+    provoked?: number;
+    nextProvoke?: number;
     // BossDef.colours: when it next changes
     nextColour?: number;
     // BossDef.stare: the way it's staring (radians, none until it does), and when it next turns
@@ -1614,6 +1620,8 @@ type SimEventBody =
     | { type: "coinsReturned"; enemyId: string; amount: number }
     // A healer (a Yt-HurKot, a parasite) healed an enemy, or fed back its shield or charge
     | { type: "enemyHealed"; enemyId: string; healerId: string }
+    // A boss came down out of the air (BossDef.lands: Vespula)
+    | { type: "bossLanded"; enemyId: string }
     // A random event's visitor came, went or did what they do; on screen for a
     // moment. sound: cache sound effect, -1 for none.
     | { type: "visitor"; message: string; sound: number }

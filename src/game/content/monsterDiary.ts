@@ -68,6 +68,7 @@ export const MECHANIC_NAMES: ReadonlySet<string> = new Set([
     "Totem",
     "Boulder",
     "Glowing crystal",
+    "Abyssal portal",
     "Cracked boulder",
     "Rubble",
     "Het's Seal",

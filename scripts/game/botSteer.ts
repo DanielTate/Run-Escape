@@ -849,6 +849,22 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     if (crystal) {
         return crystal;
     }
+    // Up to a shielded boss while what shields it is down, as that's the time to break it
+    // (Vespula landed: her portal's open, BossDef.pact), out of its partner's strafe first
+    const pact = boss && !boss.dead ? boss.def.boss?.pact : undefined;
+    const partner = pact && sim.enemies.find((e) => !e.dead && e.bossState?.surge && !e.boss);
+    const strafe = dodges && partner ? laneStep(sim, partner) : undefined;
+    if (strafe) {
+        return strafe;
+    }
+    if (pact && !sim.enemies.some((e) => !e.dead && pact.enemyIds.includes(e.def.id))) {
+        const away = Math.hypot(boss!.x - player.x, boss!.y - player.y);
+        if (away > boss!.radius + 1.5) {
+            const to = wayTo(sim, boss!.x, boss!.y);
+            const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+            return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+        }
+    }
     if (!boss || !state || !phase || boss.dead) {
         return undefined;
     }

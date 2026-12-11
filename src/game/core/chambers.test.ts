@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 
+import { getCharacter } from "../content/characters";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
 import { MAP_BY_ID, getMap } from "../content/maps";
 import { EnemyDef, MapDef, emptyStats } from "../content/types";
@@ -76,6 +77,7 @@ function fightMap(boss: string): MapDef {
 const OLM_MAP = fightMap(TEST_OLM.id);
 const TEKTON_MAP = fightMap(TEST_TEKTON.id);
 const VASA_MAP = fightMap(TEST_VASA.id);
+const VESPULA_MAP = fightMap("abyssal_portal");
 afterAll(() => {
     for (const id of [TEST_OLM.id, TEST_TEKTON.id, TEST_VASA.id]) {
         ENEMY_BY_ID.delete(id);
@@ -83,6 +85,7 @@ afterAll(() => {
     MAP_BY_ID.delete(OLM_MAP.id);
     MAP_BY_ID.delete(TEKTON_MAP.id);
     MAP_BY_ID.delete(VASA_MAP.id);
+    MAP_BY_ID.delete(VESPULA_MAP.id);
 });
 
 function fight(map: MapDef, hard = false): Sim {
@@ -264,5 +267,94 @@ describe("Vasa Nistirio", () => {
             }
             seconds(sim, 0.5);
         }
+    });
+});
+
+describe("Vespula", () => {
+    function portalOf(sim: Sim) {
+        seconds(sim, 0.5);
+        return boss(sim, "abyssal_portal");
+    }
+    function vespulaOf(sim: Sim) {
+        return sim.enemies.find((e) => e.def.id.startsWith("vespula") && !e.dead)!;
+    }
+    // A hit from the warrior's own weapon: melee
+    function meleeHit(sim: Sim, enemy: ReturnType<typeof boss>, damage: number): number {
+        (sim as unknown as { damageSource: string }).damageSource =
+            `weapon:${getCharacter("warrior").startingWeapon}`;
+        return sim.damageEnemy(enemy, damage, 0, enemy.x, enemy.y);
+    }
+
+    it("wakes with Vespula and her grubs; melee passes under her, and her portal's shielded", () => {
+        const sim = fight(VESPULA_MAP);
+        const portal = portalOf(sim);
+        const vespula = vespulaOf(sim);
+        expect(vespula.def.id).toBe("vespula");
+        expect(sim.enemies.filter((e) => e.def.id === "lux_grub" && !e.dead)).toHaveLength(4);
+        expect(meleeHit(sim, vespula, 100)).toBe(0);
+        const shielded = sim.damageEnemy(portal, 1000, 0, portal.x, portal.y);
+        expect(shielded).toBeLessThan(300);
+    });
+
+    it("lands below a fifth, opening her portal, then takes off with half back", () => {
+        const sim = fight(VESPULA_MAP);
+        const portal = portalOf(sim);
+        const vespula = vespulaOf(sim);
+        const landed: string[] = [];
+        // She's never brought down by a hit
+        sim.damageEnemy(vespula, 1e7, 0, vespula.x, vespula.y);
+        expect(vespula.dead).toBe(false);
+        expect(vespula.hp).toBe(1);
+        for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) {
+            sim.step();
+            for (const event of sim.takeEvents()) {
+                if (event.type === "bossLanded") {
+                    landed.push(event.enemyId);
+                }
+            }
+        }
+        expect(landed).toEqual(["vespula"]);
+        expect(vespula.def.id).toBe("vespula_grounded");
+        // Down, melee reaches her (with room under her hitpoints to show it)
+        vespula.hp = 200;
+        expect(meleeHit(sim, vespula, 100)).toBeGreaterThan(0);
+        expect(sim.damageEnemy(portal, 1000, 0, portal.x, portal.y)).toBeGreaterThan(700);
+        seconds(sim, 19);
+        expect(vespula.def.id).toBe("vespula");
+        expect(vespula.hp).toBeGreaterThan(vespula.maxHp * 0.45);
+        expect(sim.damageEnemy(portal, 1000, 0, portal.x, portal.y)).toBeLessThan(300);
+    });
+
+    it("strafes across her portal's front when it's hit while she flies", () => {
+        const sim = fight(VESPULA_MAP);
+        const portal = portalOf(sim);
+        const vespula = vespulaOf(sim);
+        vespula.bossState!.windup = undefined;
+        sim.damageEnemy(portal, 100, 0, portal.x, portal.y);
+        sim.step();
+        expect(vespula.bossState!.surge?.attack.name).toBe("Strafe");
+        expect(vespula.bossState!.surge!.lane.toY).toBeLessThan(portal.y);
+    });
+
+    it("has her grubs hatch into soldiers that heal her, and burst back into grubs", () => {
+        const sim = fight(VESPULA_MAP);
+        const portal = portalOf(sim);
+        const vespula = vespulaOf(sim);
+        sim.damageEnemy(portal, 1e3, 0, portal.x, portal.y);
+        vespula.hp = vespula.maxHp * 0.5;
+        const healed = new Set<string>();
+        for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) {
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            for (const event of sim.takeEvents()) {
+                if (event.type === "enemyHealed" && event.healerId === "vespine_soldier") {
+                    healed.add(event.enemyId);
+                }
+            }
+        }
+        expect(sim.enemies.some((e) => e.def.id === "vespine_soldier" && !e.dead)).toBe(true);
+        expect(healed.size).toBeGreaterThan(0);
+        seconds(sim, 16);
+        expect(sim.enemies.filter((e) => e.def.id === "lux_grub" && !e.dead)).toHaveLength(4);
     });
 });

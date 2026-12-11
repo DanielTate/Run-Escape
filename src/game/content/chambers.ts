@@ -151,6 +151,241 @@ const TEKTON: EnemyDef = {
     },
 };
 
+// ---- Vespula ----
+
+// Her stings and her strafe in the air (her model's high seqs), and rising off the ground
+const VESPULA_STING = 7455;
+const VESPULA_STRAFE = 7456;
+const VESPULA_RISE = 7460;
+// What she and her portal shoot (the room's own models, 32685 and 32686), and a grub bursting
+const VESPULA_SHOT = 1331;
+const PORTAL_SHOT = 1332;
+const GRUB_BURST = 1365;
+// How long she's down once she lands, as OSRS's
+const VESPULA_GROUNDED_SECONDS = 20;
+
+// The portal on the olive patch at the room's north end
+const vespulaRoom = COX_PLACES.rooms.find((room) => room.id === "vespula")!;
+const PORTAL_AT = vespulaRoom.at(3280, 5334);
+
+const VESPULA_ATTACKS: BossAttackDef[] = [
+    {
+        // OSRS's typeless ping, from the air
+        name: "Vespula's sting",
+        kind: "projectile",
+        seq: VESPULA_STING,
+        spotAnim: VESPULA_SHOT,
+        damage: 2,
+        windup: 1.2,
+        cooldown: 0,
+        range: 16,
+        weight: 1,
+        speed: 7,
+    },
+    {
+        // Hitting her portal while she's up: she flies across its front, through whoever's at it
+        // (BossDef.provokes on the portal)
+        name: "Strafe",
+        kind: "surge",
+        seq: VESPULA_STRAFE,
+        damage: 4,
+        windup: 0,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        speed: 6,
+        radius: 1.8,
+        message: "Vespula guards her portal! Get clear as she strafes across it!",
+    },
+];
+
+const VESPULA: EnemyDef = {
+    id: "vespula",
+    name: "Vespula",
+    npcId: 7530,
+    idleSeq: 7453,
+    walkSeq: 7453,
+    attackSeq: VESPULA_STING,
+    deathSeq: -1,
+    // The portal's the room's boss: she's its, with a bar of her own
+    hp: 900,
+    damage: 0,
+    speed: 1.3,
+    radius: 2.2,
+    xp: 400,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    flies: true,
+    healthBar: true,
+    minionAttacks: true,
+    // Up in the air, only magic and ranged reach her: melee passes under
+    protects: { styles: ["melee"], damage: 0 },
+    boss: {
+        attackInterval: 3,
+        // Her portal's hits are what enrage her (its provokes), not her hitpoints
+        enrage: { at: 0, message: "Vespula is enraged!" },
+        keepDistance: 5,
+        // Under her, she stomps
+        stomp: {
+            radius: 2,
+            interval: 0.6,
+            damage: 2,
+            max: 4,
+            first: 0.6,
+            message: "Don't stand under Vespula!",
+        },
+        lands: {
+            below: 0.2,
+            seconds: VESPULA_GROUNDED_SECONDS,
+            into: "vespula_grounded",
+            heal: 0.5,
+            riseSeq: VESPULA_RISE,
+            message: "Vespula lands! Her portal's open: break it before she's back up!",
+            riseMessage: "Vespula takes off again, and the portal's shielded!",
+        },
+        attacks: VESPULA_ATTACKS,
+    },
+};
+
+// On the ground (her grounded NPC): it can't fly, so anything reaches her
+const VESPULA_GROUNDED: EnemyDef = {
+    ...VESPULA,
+    id: "vespula_grounded",
+    npcId: 7532,
+    idleSeq: 7449,
+    walkSeq: 7448,
+    attackSeq: 7449,
+    flies: undefined,
+    protects: undefined,
+    stationary: true,
+};
+
+const ABYSSAL_PORTAL: EnemyDef = {
+    id: "abyssal_portal",
+    name: "Abyssal portal",
+    npcId: 7533,
+    idleSeq: -1,
+    walkSeq: -1,
+    attackSeq: -1,
+    deathSeq: -1,
+    hp: 4000,
+    damage: 0,
+    speed: 0,
+    radius: 2,
+    xp: 1200,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    stationary: true,
+    spawnMessage: "Vespula hovers over her abyssal portal!",
+    boss: {
+        attackInterval: 5,
+        enrage: { at: 0, message: "The abyssal portal flares!" },
+        // Borrowed from Kephri: shielded while Vespula flies, so it's broken while she's down
+        pact: { enemyIds: ["vespula"], taken: 0.2 },
+        provokes: { enemyId: "vespula", attack: "Strafe", every: 6 },
+        // Vespula and her four grubs, as it wakes
+        summonsAt: [
+            { hp: 1, enemyId: "vespula", count: 1, distance: 5 },
+            { hp: 1, enemyId: "lux_grub", count: 4, distance: 7 },
+        ],
+        attacks: [
+            {
+                name: "Abyssal bolt",
+                kind: "projectile",
+                spotAnim: PORTAL_SHOT,
+                damage: 2,
+                windup: 0.6,
+                cooldown: 0,
+                range: 18,
+                weight: 1,
+                speed: 6,
+            },
+        ],
+    },
+};
+
+// Stung by her in time, a grub hatches into a soldier, which heals her and her portal, and bursts
+// back into a grub
+const LUX_GRUB: EnemyDef = {
+    id: "lux_grub",
+    name: "Lux grub",
+    npcId: 7534,
+    idleSeq: 7463,
+    walkSeq: 7463,
+    attackSeq: 7463,
+    deathSeq: -1,
+    hp: 1,
+    damage: 0,
+    speed: 0,
+    radius: 1.4,
+    xp: 0,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    stationary: true,
+    // OSRS's can't be attacked
+    unhittable: true,
+    hatches: { seconds: 25, into: "vespine_soldier", count: 1, spotAnim: GRUB_BURST },
+};
+
+const VESPINE_SOLDIER: EnemyDef = {
+    id: "vespine_soldier",
+    name: "Vespine soldier",
+    npcId: 7538,
+    idleSeq: 7453,
+    walkSeq: 7453,
+    attackSeq: VESPULA_STING,
+    deathSeq: -1,
+    hp: 60,
+    damage: 0,
+    speed: 1.8,
+    radius: 1.2,
+    xp: 30,
+    sounds: { attack: 3317, hit: 3836, death: 3847 },
+    flies: true,
+    healthBar: true,
+    minionAttacks: true,
+    heals: {
+        fraction: 0.004,
+        interval: 1,
+        range: 5,
+        targets: ["vespula", "vespula_grounded", "abyssal_portal"],
+        seek: 20,
+    },
+    // Not killed in time, it bursts back into a grub
+    hatches: { seconds: 15, into: "lux_grub", count: 1, spotAnim: GRUB_BURST },
+    boss: {
+        attackInterval: 1.4,
+        enrage: { at: 0, message: "" },
+        attacks: [
+            {
+                name: "Vespine sting",
+                kind: "swing",
+                seq: VESPULA_STING,
+                damage: 3,
+                windup: 0.8,
+                cooldown: 0,
+                range: 2.5,
+                weight: 1,
+                radius: 2.2,
+            },
+            {
+                // Challenge Mode: OSRS's soldiers poison
+                name: "Poisoned sting",
+                kind: "swing",
+                seq: VESPULA_STING,
+                damage: 3,
+                windup: 0.8,
+                cooldown: 0,
+                range: 2.5,
+                weight: 3,
+                radius: 2.2,
+                hard: true,
+                effect: { kind: "poison", damage: 2, seconds: 6 },
+            },
+        ],
+    },
+};
+
 // ---- Vasa Nistirio ----
 
 // Throwing, his teleport's charge, and sat siphoning a crystal (his crystal form's idle, 7567)
@@ -702,6 +937,11 @@ const GREAT_OLM: EnemyDef = {
 export const CHAMBERS_ENEMIES: EnemyDef[] = [
     SCAVENGER_BEAST,
     TEKTON,
+    ABYSSAL_PORTAL,
+    VESPULA,
+    VESPULA_GROUNDED,
+    LUX_GRUB,
+    VESPINE_SOLDIER,
     VASA,
     VASA_CRYSTAL,
     GREAT_OLM,
@@ -763,6 +1003,13 @@ const COX_ROOMS: RaidRoomDef[] = [
         events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    room("vespula", "Vespula", HALL_SECONDS, {
+        boss: "abyssal_portal",
+        bossHp: 12000,
+        bossAt: PORTAL_AT,
+        par: 90,
+        roll: { floor: 1, kind: "combat" },
+    }),
     room("vasa", "Vasa Nistirio", HALL_SECONDS, {
         boss: "vasa_nistirio",
         bossHp: 20000,

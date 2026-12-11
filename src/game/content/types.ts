@@ -2243,6 +2243,23 @@ export type BossDef = {
     }[];
     // While any of these enemies is up, it takes this share of what hits it (K'ril's bodyguards)
     pact?: { enemyIds: string[]; taken: number };
+    // Hit while its pact holds, it sends its pact's first enemy (enemyId) across its front with
+    // that one's attack (by name, a surge), every seconds at most, the other way each time
+    // (Vespula's strafe before her portal)
+    provokes?: { enemyId: string; attack: string; every: number };
+    // Down to below of its hitpoints, it lands as into (an enemy: its grounded look, with these
+    // same boss rules) for seconds, doing nothing, then flies again as itself with heal of its
+    // hitpoints back. It never goes below 1 hitpoint (Vespula: only her portal's end is hers).
+    lands?: {
+        below: number;
+        seconds: number;
+        into: string;
+        heal: number;
+        seq?: number;
+        riseSeq?: number;
+        message: string;
+        riseMessage: string;
+    };
     // A shield that slides back and forth between the boss and the player,
     // which its blockable attacks can't get through (like TzKal-Zuk's
     // ancestral glyph in OSRS). Its line is distance tiles from the boss towards where the
@@ -2915,14 +2932,15 @@ export type CombatTaskType =
 
 // What a kill has to be without, from its boss's arrival to its kill: hits from the boss,
 // damage from these attacks by name, any damage at all, a hit while cursed, a sleepwalker
-// reaching it, or a healer (Phosani's parasites) healing it. Damage and hits while cursed let
-// through the goal's except.
+// reaching it, a healer (Phosani's parasites) healing it, or one of the map's bosses landing
+// (BossDef.lands: Vespula). Damage and hits while cursed let through the goal's except.
 export type CombatAvoid =
     | "hits"
     | "damage"
     | "hurtCursed"
     | "sleepwalkers"
     | "heals"
+    | "landed"
     | { attacks: string[] };
 
 // What a run has to keep to while it beats its map

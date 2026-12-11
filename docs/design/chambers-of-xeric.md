@@ -152,6 +152,18 @@ Ours:
   grounded (`by: "shields"`), and its shield comes back when she takes off.
 - **CM**: soldiers poison.
 
+Built as: the portal is the room's boss (so killing it clears the room), stationary on the olive
+patch, calling Vespula and four grubs up as it wakes (`summonsAt`). Its shield is K'ril's `pact`:
+a fifth of each hit while Vespula (by her flying id) is up. Hit through it, it sends her strafing
+across its front (`BossDef.provokes`, a surge from where she is to the far side). She's a minion
+with boss attacks (`minionAttacks`), praying melee whole, with a Mimic's `stomp` under her.
+`BossDef.lands`: below a fifth she turns into her grounded NPC (another enemy, so the pact drops)
+for 20 seconds, then flies again with half her hitpoints back; she never goes below 1. Grubs
+(unhittable) `hatches` into soldiers after a while, and soldiers `heals` her and the portal and
+hatch back into grubs; CM's soldiers have a `hard` poisoned sting. Redemption Enthusiast is a
+`kill` of the portal `without: ["landed"]` (the `bossLanded` event as she lands): break the
+shield taking her strafes.
+
 ### Muttadiles (floor 3)
 
 OSRS: a small Muttadile on land, a big one under the water. Kill the small one and the big one

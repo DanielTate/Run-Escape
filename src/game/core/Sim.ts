@@ -19254,6 +19254,81 @@ export class Sim {
     }
 
     // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
+    // Down to its share it lands as its grounded look for a while, then flies again with some of
+    // its hitpoints back (BossDef.lands: Vespula). True while it's down.
+    private stepLanding(enemy: Enemy, lands: NonNullable<BossDef["lands"]>): boolean {
+        const state = enemy.bossState!;
+        const landed = state.landed;
+        if (!landed) {
+            if (enemy.hp > enemy.maxHp * lands.below) {
+                return false;
+            }
+            const from = enemy.def.id;
+            state.landed = { until: this.tick + secondsToTicks(lands.seconds), from };
+            state.windup = undefined;
+            state.surge = undefined;
+            state.chain = undefined;
+            state.follow = undefined;
+            this.changeForm(enemy, lands.into, lands.seq);
+            this.emit({ type: "notice", message: lands.message });
+            this.emit({ type: "bossLanded", enemyId: from });
+            return true;
+        }
+        if (this.tick < landed.until) {
+            return true;
+        }
+        state.landed = undefined;
+        enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.maxHp * lands.heal);
+        this.changeForm(enemy, landed.from, lands.riseSeq);
+        this.emit({ type: "notice", message: lands.riseMessage });
+        return false;
+    }
+
+    // Another look of the same enemy, keeping its hitpoints and its boss's state, playing seq as
+    // it changes if there's one
+    private changeForm(enemy: Enemy, id: string, seq?: number): void {
+        const form = getEnemy(id);
+        enemy.def = form;
+        enemy.attackSeq = seq ?? form.attackSeq;
+        enemy.anim = seq === undefined ? "idle" : "attack";
+        enemy.animStart = this.tick;
+        this.appearanceVersion++;
+    }
+
+    // Hit while its pact holds: its partner sent from where it is across its front, to the far
+    // side (BossDef.provokes: Vespula strafing before her portal)
+    private stepProvoked(enemy: Enemy, provokes: NonNullable<BossDef["provokes"]>): void {
+        const state = enemy.bossState!;
+        if (
+            state.provoked === undefined ||
+            this.tick - state.provoked > TICKS_PER_SECOND ||
+            this.tick < (state.nextProvoke ?? 0)
+        ) {
+            return;
+        }
+        const partner = this.enemies.find((e) => !e.dead && e.def.id === provokes.enemyId);
+        const busy = partner?.bossState;
+        if (!partner || !busy || busy.windup || busy.surge) {
+            return;
+        }
+        // Said the first time only
+        const first = state.nextProvoke === undefined;
+        state.nextProvoke = this.tick + secondsToTicks(provokes.every);
+        const attack = partner.def.boss!.attacks.find((a) => a.name === provokes.attack)!;
+        // Its front is the way into the room, south
+        const side = partner.x < enemy.x ? 1 : -1;
+        this.startSurge(partner, attack, {
+            fromX: partner.x,
+            fromY: partner.y,
+            toX: enemy.x + side * (enemy.radius + 4),
+            toY: enemy.y - enemy.radius - 1.5,
+            halfWidth: attack.radius ?? partner.radius,
+        });
+        if (first && attack.message) {
+            this.emit({ type: "notice", message: attack.message });
+        }
+    }
+
     private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
         const state = enemy.bossState!;
         const at = state.retreat;
@@ -19516,6 +19591,13 @@ export class Sim {
             if (state.cooldowns[i] > 0) {
                 state.cooldowns[i]--;
             }
+        }
+        // Landed, it does nothing (BossDef.lands)
+        if (def.lands && this.stepLanding(enemy, def.lands)) {
+            return;
+        }
+        if (def.provokes) {
+            this.stepProvoked(enemy, def.provokes);
         }
         // In a chase (BossChaseDef), all it does is the chase's: its volley wound up and landing
         if (this.chase?.bossUid === enemy.uid) {
@@ -26642,6 +26724,10 @@ export class Sim {
               : 1;
         // Its bodyguards taking their share (BossDef.pact)
         const pact = enemy.def.boss?.pact ? this.pactShare(enemy.def.boss.pact) : 1;
+        // Hit through it, its partner comes (BossDef.provokes)
+        if (pact < 1 && enemy.def.boss?.provokes) {
+            enemy.bossState!.provoked = this.tick;
+        }
         // Up in the air, out of reach but for a share (BossPhasesDef lift)
         const lifted = this.isLifted(enemy) ? this.liftShare(enemy) : 1;
         const prayed = this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted;
@@ -26731,6 +26817,11 @@ export class Sim {
             const floor = enemy.maxHp * enemy.def.boss!.akkha!.shadows.at[akkha.shadowsDone];
             const before = enemy.hp;
             enemy.hp = Math.max(Math.min(enemy.hp, floor), enemy.hp - damage);
+            shown = Math.max(0, Math.round(before - enemy.hp));
+        } else if (enemy.def.boss?.lands) {
+            // Never down (BossDef.lands): Vespula's end is her portal's
+            const before = enemy.hp;
+            enemy.hp = Math.max(1, enemy.hp - damage);
             shown = Math.max(0, Math.round(before - enemy.hp));
         } else {
             enemy.hp -= damage;
