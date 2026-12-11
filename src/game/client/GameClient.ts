@@ -5864,8 +5864,8 @@ export class GameClient implements GameFrameHandler {
             // Whole seconds, as they're shown, so standing still changes nothing
             bossIn: Math.ceil(sim.timeLeftForBoss),
             raidRoom: sim.map.raid && {
-                number: sim.raidRoom + 1,
-                count: sim.map.raid.rooms.length,
+                number: sim.raidRoomsPlayed(sim.raidRoom + 1),
+                count: sim.raidRoomsPlayed(),
                 name: sim.map.raid.rooms[sim.raidRoom].name,
                 points: sim.raidPoints,
                 waves: sim.raidStage === "waves",

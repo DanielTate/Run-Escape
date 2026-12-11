@@ -1809,7 +1809,7 @@ export function getRunInvocations(save: SaveData, mapId: string): string[] | und
 
 // A raid's expert mode, once it's been beaten on hard
 export function isExpertUnlocked(save: SaveData, mapId: string): boolean {
-    return isRaidMap(mapId) && (save.hardVictories[mapId] ?? 0) > 0;
+    return !!getMap(mapId).raid?.expert && (save.hardVictories[mapId] ?? 0) > 0;
 }
 
 // Which of a raid's halls have a teleporter: the rooms whose boss has been killed before, in any

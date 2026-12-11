@@ -254,6 +254,7 @@ import {
     PowerUpDef,
     PowerUpEffect,
     QuartersDef,
+    RaidDef,
     RaidRoomDef,
     RandomEventDef,
     RandomEventEffect,
@@ -2217,6 +2218,8 @@ export class Sim {
     raidBossDueTick = 0;
     readonly testing?: SimTesting;
     raidStage: "waves" | "boss" | "cleared" = "waves";
+    // The rooms this raid skips, rolled as it starts (RaidDef.rolls), by index
+    readonly raidSkipped: boolean[] = [];
     // Deadly Prayers: until when each hero's open to a harder hit
     private readonly tombsOpenUntil = new Map<number, number>();
     // The Tombs' Nexus: the door each hero's at, if any (stepTombs), and the path the party's on,
@@ -2721,6 +2724,9 @@ export class Sim {
         this.raidPortals = options.raidPortals ?? [];
         if (this.map.raid) {
             this.raidBossDueTick = this.raidWaveLength(0) * TICKS_PER_SECOND;
+            if (this.map.raid.rolls && !this.hard) {
+                this.rollRaidRooms(this.map.raid);
+            }
         }
         this.hardScale = this.map.tombs
             ? getRaidLevelScale(this.raidLevel)
@@ -8988,7 +8994,38 @@ export class Sim {
                 this.openNextRaidShop();
             }
         } else if (this.tick - this.raidStageTick >= RAID_CLEARED_SECONDS * TICKS_PER_SECOND) {
-            this.beginRaidRoom(this.raidRoom + 1);
+            let next = this.raidRoom + 1;
+            while (this.raidSkipped[next]) {
+                next++;
+            }
+            this.beginRaidRoom(next);
+        }
+    }
+
+    // How many of a raid's first `count` rooms this raid plays: its rooms counted for the HUD
+    raidRoomsPlayed(count = this.map.raid?.rooms.length ?? 0): number {
+        let played = 0;
+        for (let i = 0; i < count; i++) {
+            played += this.raidSkipped[i] ? 0 : 1;
+        }
+        return played;
+    }
+
+    // Each floor keeps RaidDef.rolls of its rooms of each kind, at random, and skips the rest
+    private rollRaidRooms(raid: RaidDef): void {
+        const groups = new Map<string, number[]>();
+        raid.rooms.forEach((room, i) => {
+            if (room.roll) {
+                const key = room.roll.floor + room.roll.kind;
+                groups.set(key, [...(groups.get(key) ?? []), i]);
+            }
+        });
+        for (const rooms of groups.values()) {
+            const keep = raid.rolls![raid.rooms[rooms[0]].roll!.kind];
+            while (rooms.length > keep) {
+                const [skipped] = rooms.splice(this.rng.int(rooms.length), 1);
+                this.raidSkipped[skipped] = true;
+            }
         }
     }
 
@@ -14498,6 +14535,7 @@ export class Sim {
         const raid = this.map.raid!;
         this.raidRoom = index;
         const next = raid.rooms[index];
+        const played = (count: number) => this.raidRoomsPlayed(count);
         this.raidStage = "waves";
         this.raidStageTick = this.tick;
         this.raidRoomStartTick = this.tick;
@@ -14511,7 +14549,8 @@ export class Sim {
         }
         this.emit({
             type: "notice",
-            message: `Room ${index + 1} of ${raid.rooms.length}: ${next.name}`,
+            // Counted over the rooms this raid plays
+            message: `Room ${played(index + 1)} of ${played(raid.rooms.length)}: ${next.name}`,
         });
     }
 

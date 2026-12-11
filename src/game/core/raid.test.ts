@@ -206,6 +206,61 @@ describe("raids", () => {
         expect(chest.chance).toBe(0);
     });
 
+    it("plays one of a floor's rolled rooms off hard, and skips to it; hard mode plays them all", () => {
+        const rolled: MapDef = {
+            ...TEST_RAID,
+            id: "test_rolled_raid",
+            raid: {
+                rooms: [
+                    room(1018, "giant_rat", 30),
+                    { ...room(1054, "giant_rat", 30), roll: { floor: 1, kind: "combat" } },
+                    { ...room(1018, "giant_rat", 30), roll: { floor: 1, kind: "combat" } },
+                    room(1054, "giant_rat", 80),
+                ],
+                minWaveSeconds: 0,
+                rolls: { combat: 1, puzzle: 0 },
+            },
+        };
+        MAP_BY_ID.set(rolled.id, rolled);
+        try {
+            const kept = new Set<number>();
+            for (let seed = 1; seed <= 8; seed++) {
+                const sim = new Sim({
+                    grid: makeGrid(field(), 1000, 1000),
+                    mapId: rolled.id,
+                    characterId: "warrior",
+                    metaStats: emptyStats(),
+                    seed,
+                    spawnX: 1018.5,
+                    spawnY: 1010.5,
+                });
+                sim.heroes[0].weapons = [];
+                const skipped = [1, 2].filter((i) => sim.raidSkipped[i]);
+                expect(skipped.length).toBe(1);
+                toRoomSecond(sim, 31);
+                killBosses(sim);
+                toRoomSecond(sim, 38);
+                expect(sim.raidRoom).toBe(skipped[0] === 1 ? 2 : 1);
+                kept.add(sim.raidRoom);
+            }
+            // Both get their turn
+            expect(kept.size).toBe(2);
+            const hard = new Sim({
+                grid: makeGrid(field(), 1000, 1000),
+                mapId: rolled.id,
+                hard: true,
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                seed: 1,
+                spawnX: 1018.5,
+                spawnY: 1010.5,
+            });
+            expect(hard.raidSkipped.some(Boolean)).toBe(false);
+        } finally {
+            MAP_BY_ID.delete(rolled.id);
+        }
+    });
+
     it("rolls the Theatre's uniques from its chest, more often with more points", () => {
         const sim = raid();
         Object.assign(sim, { map: getMap("theatre_of_blood") });

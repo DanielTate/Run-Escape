@@ -423,7 +423,7 @@ export const RAID_MAPS: MapDef[] = [
         // Hard mode, and expert with it: half as many bullets again in every pattern
         hard: { hp: 1.4, damage: 1.2, bullets: 1.5 },
         ...allOf(TOB_ROOMS),
-        raid: { rooms: TOB_ROOMS },
+        raid: { rooms: TOB_ROOMS, expert: true },
         finalBossWarning: "The Theatre's curtain rises... Verzik Vitur awaits!",
         victoryText: "The Theatre of Blood is complete!",
         music: "Massacre",

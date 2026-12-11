@@ -1,0 +1,329 @@
+# The Chambers of Xeric: design
+
+The plan for the game's third raid, before it's built: what it is, how each room and boss works,
+and the order it's built in. Written 2026-12-11, on the `feat/cox-raid` branch. As each piece
+lands, its section here becomes the record of it, as in `tombs-of-amascut.md`.
+
+The research behind it is OSRS's own: the OSRS Wiki's Chambers of Xeric, Strategies, Challenge
+Mode and boss pages, and guide videos of each room watched frame by frame. The cache
+(osrs-242, 2026-11-03) has every CoX NPC, loc and room template; section 9 lists the ids.
+
+## 1. What it is
+
+A boss rush through Xeric's chambers under Mount Quidamortem, with a few puzzle rooms, ending at
+the Great Olm. Like the Theatre it's mostly bosses, so each fight gets more than OSRS's own
+mechanics: something taken from the game's other hard fights (the Tombs, the Theatre, Beneath
+Cursed Sands, Justiciar Zachariah and Ocellus) that fits the boss.
+
+Two modes, as OSRS has them:
+
+- **Normal**: a rolled layout. Each floor has its scavengers, two of its combat rooms and one
+  puzzle room, picked at random as the raid starts, so raids differ.
+- **Challenge Mode** (the raid's hard mode, `MapDef.hard`): every room, in OSRS's fixed Challenge
+  Mode order. Enemies are tougher and hit harder, more bullets fly, and each boss has an extra
+  attack or two of its own (`hard: true` attacks). A clear under the target time pays more.
+
+## 2. Principles
+
+- **Real assets, real mechanics.** Every boss, room and effect is the cache's own. Every OSRS
+  mechanic is kept, as a bullet or a mark to dodge where a survivor game needs it.
+- **Played by moving.** Weapons fire on their own, so every puzzle is solved by where you stand or
+  walk: carrying kindling to a brazier, standing by a crab to hold its colour, crossing a rope.
+- **Each boss gets one extra idea**, borrowed from another fight in the game and named in its
+  section.
+- **Readable.** Every telegraph reads on its floor. CoX's caves are dark green, blue and red, so
+  each hazard is checked against the floor it lands on (bright, glow, unlit).
+- **Solo first, co-op works.** Every mechanic works for one player and for a party; anything that
+  lands where a player stands lands on each player.
+
+## 3. How a raid runs
+
+The raid is `MapDef.raid`, the Theatre's shape: rooms one after another. Each room is one of
+three kinds (`RaidRoomDef.kind`):
+
+- **Scavengers**: a hall of waves, as the Theatre's halls are. This is where a build grows.
+  One a floor, first on the floor. Scavenger beasts and their kin, and a big one to finish.
+- **Combat**: straight into the boss's room, no hall. A short fight with the adds its room has.
+- **Puzzle**: a room with a goal (section 6). Its own enemies keep the pressure on, and some
+  have a boss at the end (the Ice demon).
+
+Between floors, a prep room: the supply chest (raid points for supplies), as between the
+Theatre's rooms. The Great Olm is the last room, then the Ancient chest.
+
+`MapDef.raid.rooms` lists every room in Challenge Mode's order. A Normal raid rolls which of
+them it plays at the start (`Sim.raidRolled`, from the run's seed) and skips the rest, so a
+room's index never changes between modes: Combat Achievements, portals and the dev menu go by it.
+
+| Floor | Challenge Mode order                                      | Normal plays                   |
+| ----- | --------------------------------------------------------- | ------------------------------ |
+| 1     | Scavengers, Tekton, Crabs, Ice demon, Lizardman shamans   | Scavengers, 2 combat, 1 puzzle |
+| 2     | Scavengers, Vanguards, Thieving, Vespula, Tightrope       | Scavengers, 2 combat, 1 puzzle |
+| 3     | Scavengers, Guardians, Vasa, Skeletal mystics, Muttadiles | Scavengers, 2 combat           |
+| Olm   | The Great Olm                                             | The Great Olm                  |
+
+Run length: a Normal raid is about 25 minutes, Challenge Mode about 40, as the Theatre is.
+
+## 4. Points and the chest
+
+Raid points as the Theatre's (`getRoomPoints`): speed and safety per room, puzzles scored on how
+clean they were. The Ancient chest at the end rolls each player's purple from their points.
+Challenge Mode under its target time adds a roll for the Metamorphic dust and the Twisted
+ancestral colour kit, as OSRS's timed completions do.
+
+Rewards are unlocks, so the chest never gives one already found (`Sim.hasTrophy`).
+
+**Open question for Steven: what the chest unlocks.** Most of OSRS's CoX uniques are in the game
+already by other routes (the Twisted bow and Elder maul from the start, Kodai and Dinh's from
+Kourend, the Dragon hunter crossbow from the Fremennik map, Dragon claws from the Bloat, Rigour
+and Augury as passives, the Ancestral set and Twisted buckler as casket gear), and saves already
+hold them, so they stay where they are. The proposal:
+
+| Purple                                   | Unlocks                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| Olmlet                                   | The Olmlet, a fighting pet                                                |
+| Metamorphic dust (CM, timed)             | Olmlet's other looks: Puppadile, Tektiny, Vanguard, Vasa Minirio, Vespina |
+| Twisted ancestral colour kit (CM, timed) | The Twisted ancestral look in the Wardrobe                                |
+| Onyx (Tekton)                            | Collection log only                                                       |
+| Xerician capes                           | Wardrobe pieces for Challenge Mode clears                                 |
+
+## 5. The bosses
+
+Each: what OSRS does, what we keep, and the one idea borrowed from another fight.
+
+### Tekton (floor 1)
+
+OSRS: a 4x4 golem with a hammer. Melee only, cleaving the tiles in front of him and to one
+side. After about a dozen swings, or when nobody's in reach, he walks back to his anvil, treading
+on anyone in his way, and repairs. Sparks fly from the anvil at each player (3x3, step two
+tiles). Then he comes back enraged, harder and faster, for a few swings.
+
+Ours:
+
+- **Cleave**: a wedge in front and to his right (`swing` with `cone`).
+- **The walk to the anvil**: a `surge` along his path that hurts anyone under him.
+- **Anvil sparks**: ground marks on each player, twice, at the anvil.
+- **Enraged**: the red look (7543), quicker swings, a wider cleave.
+- **Borrowed, from Coenus (Beneath Cursed Sands): his guard drops on a miss.** OSRS players
+  "flinch" Tekton, stepping out of his swing as it lands. Here a swing that hits nobody leaves him
+  open for a moment, and he takes double damage (`opens`, `BossGuardDef`). Playing him close
+  and dodging beats standing off.
+- **CM**: the lava channels along the walls flare in lanes while he's at the anvil (timed hazard
+  lanes, as the Crondis spears).
+
+### Vasa Nistirio (floor 3)
+
+OSRS: a crystal spider. On waking he teleports the party to him, and falling rocks deal damage
+split between everyone beside him. Then he lights one of four corner crystals and walks to it,
+invulnerable while he siphons from it to heal. Break the crystal to stop him. Boulders (3x3)
+thrown at players.
+
+Ours:
+
+- **Teleport**: the party's pulled to his side, then a ring of rocks falls round him, the hit
+  split between the players inside it (solo: stand in it and take part, or run and take all).
+- **Boulders**: `blast` at the player's spot.
+- **Siphon**: he walks to a lit crystal and can't be hurt while it stands. The crystal is an
+  enemy that ranged barely scratches, as OSRS's is.
+- **Borrowed, from the Scarab Mages (Beneath Cursed Sands): the siphon is a tether.** A beam runs
+  from the crystal to Vasa, and crossing it hurts. Getting to the crystal means going round.
+- **CM**: two crystals lit at once on his third siphon.
+
+### Vespula (floor 2)
+
+OSRS: a flying insect over four lux grubs and an abyssal portal. She stings grubs until they hatch
+into vespine soldiers that heal her and the portal. Below 20% she may land, and the portal's only
+worth hitting then; killing the portal ends the room. Hitting the portal while she flies enrages
+her: she flies back and forth in front of it.
+
+Ours:
+
+- **Flying**: only magic and ranged reach her while she's up (melee passes under).
+- **Grubs** hatch into **soldiers** that heal her and the portal, then burst.
+- **Grounded**: below 20% she lands for 20 seconds, and the portal can be hurt.
+- **Enrage**: hitting the portal while she flies sends her strafing in front of it (`surge`).
+- **Borrowed, from Kephri (Tombs): the portal's shield.** The portal is shielded until she's
+  grounded (`by: "shields"`), and its shield comes back when she takes off.
+- **CM**: soldiers poison.
+
+### Muttadiles (floor 3)
+
+OSRS: a small Muttadile on land, a big one under the water. Kill the small one and the big one
+emerges. Each eats from the meat tree below half health to heal, up to three times. Chop the
+tree, or freeze them, to stop it. The big one stomps up close and hits with all three styles.
+
+Ours:
+
+- **Two phases**: the small one, then the big one rising from the pool.
+- **The meat tree** is an enemy: kill it and nobody heals. Each Muttadile runs to it below half.
+- **The big one's stomp** under it (`swing` underRadius).
+- **Borrowed, from Zebak (Tombs): the big one fights from the water.** While submerged it
+  throws waves and bolts from the pool, so the small one's fight is never quiet.
+- **CM**: the tree regrows once.
+
+### The Vanguards (floor 2)
+
+OSRS: three Vanguards (melee, ranged, magic) fought together. Keep their health level: if one
+gets more than 40% ahead of the lowest, all three heal back to full. Every so often they burrow
+and swap places, trampling anyone in their path.
+
+Ours:
+
+- **Three bosses at once**, each with its style: melee slams, ranged rocks (3x3), magic lava
+  balls (3x3).
+- **Health balance**: a gap of more than 40% heals all three. A swirl warns as the gap nears.
+- **Burrow**: they dive and come up in new corners, trampling lines between (`surge`).
+- **Borrowed, from the Scarab Mages (two bosses fought together, one's death enraging the other):
+  the last one standing enrages.** Killing them together (within 10 seconds) is the way through,
+  as in OSRS's Together We'll Fall.
+- **CM**: they swap places twice as often.
+
+### Lizardman shamans (floor 1)
+
+OSRS: two or three shamans that jump at you (an area on landing), spit poison blobs, and spawn
+little lizards that explode.
+
+Ours: a combat room of shamans. **Jump** is a leap that lands on the player's spot (`leap`),
+**acid** a lingering ground mark, **spawns** explode. Borrowed: none needed, it's a room of
+several; the fun is many jumps at once. **CM**: four shamans.
+
+### Skeletal mystics (floor 3)
+
+OSRS: three or four mystics casting from range, punching up close. A room of them.
+
+Ours: a combat room, like the shamans: magic bolts from range, a melee punch up close.
+**Borrowed, from Ocellus: they fade.** A mystic flickers into the dark and back between casts
+(it can't be hit while faded), so a room of them is a moving target. **CM**: five.
+
+### Guardians (floor 3)
+
+OSRS: two stone guardians block a passage. Only pickaxes hurt them, and their rocks fall on you.
+
+Ours: two guardians, rocks falling 3x3 on the player's spot. **Only hurt up close**: OSRS's
+pickaxe becomes a reach rule, so melee and short-range builds shine and others must close in.
+**Borrowed, from Justiciar Zachariah: the rockfall leaves cover** that a guardian's charge
+breaks on (`leavesCover`, stunned by a lunge into cover).
+
+### The Great Olm (the end)
+
+OSRS: a head and two hands in the wall. Kill both hands, and Olm sinks, crystals fall, and he
+rises on the other side with a new power (fire, acid or crystal). Three phases, then the head
+alone. The head looks left, centre or right, and only hits players it's looking at. The hands:
+the melee hand clenches when hit hard; specials run in a fixed order (crystal burst, lightning,
+portals, and in the last phase heal).
+
+Ours:
+
+- **The head's gaze**: it looks at a third of the room and attacks there; standing where it isn't
+  looking is the dodge (as Xarpus's `stare`, turned into zones).
+- **Phases**: each kill of both hands sinks him; crystals rain (`debris` marks), and he rises on
+  the other wall with a new power. Moving between the walls is Ocellus's `places`.
+- **Powers**: fire (a wall of fire boxing a player in, burn that spreads to anyone close),
+  acid (pools left behind, a trail under the target), crystal (falling crystals on a marked
+  player, crystal bombs).
+- **Specials in order**: crystal burst (crystals under every player, pop after a beat), lightning
+  (bolts sweeping across from both walls), portals (stand on the portal ring or be thrown).
+- **The hands** are Ocellus's hands (`BossPhasesDef.hands`): the melee hand clenches,
+  untargetable for a while, if it takes too much too quickly.
+- **The last phase**: the head alone, crystals falling all the while, healing pools to deny
+  (stand in them or he heals).
+- **Borrowed, from the Wardens (Tombs): the floor.** In the last phase the edges of the floor
+  crack away row by row, as the Wardens' does, so the fight closes in on the head.
+- **CM**: a fourth phase with all three powers at once, and Olm's hits harder.
+
+## 6. The puzzle rooms
+
+### Jewelled crabs
+
+OSRS: an orb from a dispenser bounces off crabs, always turning right, and takes each crab's
+colour; crystals on the walls need an orb of their colour. Hitting a crab sets its colour.
+
+Ours: the crabs cycle colours. **Standing by a crab holds its colour** for 5 seconds. The orb's
+path and colours show ahead of it, so the puzzle is reading where it goes and holding the right
+crabs as it gets there. The crystals open the exit when all are lit. A wasted orb (a wrong colour)
+is a mistake, for Playing with Lasers. Waves come throughout. Built on the Het room's beam.
+
+### The Ice demon
+
+OSRS: the demon sits frozen in a snowstorm. Cut kindling from the saplings, light the four
+braziers; icefiends put them out. Once the storm's gone, the demon fights: 3x3 snowballs and ice
+bursts.
+
+Ours: **Ghorrock's cold** (`ColdRule`): the storm chills anyone away from a lit brazier.
+Standing by a sapling cuts kindling, carried to a brazier to feed it. Icefiends walk to lit
+braziers to put them out (kill them). All four lit long enough melts the demon out, and he fights.
+
+### The Tightrope
+
+OSRS: deathly rangers and mages on platforms over a chasm. Cross the rope, bring the keystone
+crystal back, and the barrier opens.
+
+Ours: a narrow rope across a gap (`MapDef.floor`, holes off the rope: falling costs health and
+puts you back at the start). The rangers and mages fire in rows across the rope (Zachariah's
+crossbow rows, `ArenaFeatures.bolts`). Kill them or time the crossing. Pick up the keystone at
+the far side, carry it back.
+
+### Thieving
+
+OSRS: chests full of grubs (some poisoned, one full of bats); feed the grubs to the corrupted
+scavenger until it's full.
+
+Ours: standing on a chest opens it: grubs, a poison cloud, or a swarm of bats. Carry grubs to the
+scavenger's trough. **Poisoned chests have a tell** (a green drip) for the observant. Enough
+grubs and it falls asleep, and the way opens. It goes hungry and starts over a little if left.
+
+## 7. Challenge Mode
+
+- `MapDef.hard`: enemies' hitpoints and damage up, bullets up.
+- Every room, in order.
+- Each boss's `hard: true` attacks (sections 5 and 6).
+- A target time; under it, the chest's extra roll.
+- Its own Combat Achievements.
+
+## 8. Combat Achievements
+
+Solo only, as every CA. Taken from OSRS's where the mechanic exists here, with attack names
+unique on the map.
+
+| Task                           | Tier   | Goal                                                  |
+| ------------------------------ | ------ | ----------------------------------------------------- |
+| Chambers of Xeric Veteran      | elite  | Complete the raid 25 times                            |
+| Blind Spot                     | master | Kill Tekton without taking damage                     |
+| Anvil No More                  | master | Kill Tekton before his second return to the anvil     |
+| Stop Drop and Roll             | master | Kill Vasa before his second teleport                  |
+| Redemption Enthusiast          | elite  | Kill the portal without Vespula landing               |
+| Mutta-diet                     | elite  | Kill the Muttadiles with no heal from the meat tree   |
+| Perfectly Balanced             | elite  | Kill the Vanguards without them resetting             |
+| Together We'll Fall            | elite  | Kill all three Vanguards within 10 seconds            |
+| Shayzien Specialist            | elite  | Kill the shamans without being hit by one             |
+| Dancing with Statues           | elite  | Kill the Guardians without a falling rock hitting you |
+| Cryo No More                   | elite  | Kill the Ice demon without taking damage              |
+| Playing with Lasers            | master | Clear the crabs without wasting an orb                |
+| No Time for Death              | master | Clear the Tightrope without killing a ranger or mage  |
+| Perfect Olm                    | master | Kill the Great Olm without being hit by his specials  |
+| Undying Raider                 | master | Complete the raid without dying                       |
+| Chambers of Xeric Speed-Chaser | master | Complete the raid in under the target                 |
+| Dust Seeker                    | elite  | Complete Challenge Mode in the target time            |
+| Immortal Raider                | master | Complete Challenge Mode without dying                 |
+| Chambers of Xeric: CM Master   | master | Complete Challenge Mode 10 times                      |
+
+Kill-count tasks by room index and mechanic tasks by boss id, so Normal's rolled layout leaves
+them doable on every run that has the room (a task whose room wasn't rolled waits for one that
+has it; never spoilt by the roll).
+
+## 9. The cache
+
+Every CoX NPC is in ids 7519-7620 (pets 8196-8205), its locs in 29705-30139, and its rooms are
+the raid's instance template in map squares 50-52 x 80-89, each a 32x32 quadrant on level 0, 1
+or 2. The Olm's head and hands are both NPCs (7553-7555) and locs in the wall (29880-29888, with
+their rise animations). The full list is filled in room by room as each is built.
+
+## 10. Build order
+
+Each piece is committed on `feat/cox-raid` and checked in the browser before the next. No pull
+request until the whole raid's done.
+
+1. The map: every room cut from the cache's templates, laid out in floors (section 3).
+2. The raid's shell: rooms of three kinds, Normal's roll, Challenge Mode, the prep chest.
+3. Tekton, then a puzzle (the Ice demon), then the Great Olm: the raid playable start to end.
+4. The other bosses and puzzles, one at a time, each with its Combat Achievements.
+5. The chest, its rewards, the bot and its sims, the docs.

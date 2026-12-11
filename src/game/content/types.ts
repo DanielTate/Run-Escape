@@ -4758,7 +4758,14 @@ export type RaidDef = {
     rooms: RaidRoomDef[];
     // Seconds of waves a room has at the least (60 when unset)
     minWaveSeconds?: number;
+    // Off hard mode, how many of each floor's rooms with a `roll` a raid keeps, picked at random as
+    // it starts (the Chambers of Xeric's layouts); the rest are skipped. Hard mode plays them all.
+    rolls?: Record<RaidRollKind, number>;
+    // Has an expert mode, opened by a win on hard (the Theatre's)
+    expert?: boolean;
 };
+
+export type RaidRollKind = "combat" | "puzzle";
 
 // What a raid's supply chest sells between rooms, for raid points (like the Theatre of Blood's
 // supplies): hitpoints back, or a boost for a while
@@ -4800,6 +4807,8 @@ export type RaidRoomDef = {
     // darker), and the world washed with this colour ("#rrggbb", multiplied over it in the
     // shader, so white is no change)
     hall?: { brightness?: number; wash?: string };
+    // A room a raid off hard mode may skip (RaidDef.rolls): its floor, and what kind it's rolled as
+    roll?: { floor: number; kind: RaidRollKind };
 };
 
 // A fun map runs endless from the start: there's no final boss, and a new
