@@ -417,6 +417,13 @@ describe("the Vanguards", () => {
         expect(new Set(three.map((e) => e.bossState!.burrowSpot)).size).toBe(3);
     });
 
+    it("burrow twice as often in Challenge Mode", () => {
+        const sim = fight(map, true);
+        seconds(sim, 0.5);
+        const lead = vanguards(sim)[0].bossState!;
+        expect(lead.nextBurrow! - sim.tick).toBeLessThanOrEqual(18 * TICKS_PER_SECOND);
+    });
+
     it("warn as their health drifts apart, and heal back to full past 40%", () => {
         const sim = fight(map);
         seconds(sim, 0.5);
