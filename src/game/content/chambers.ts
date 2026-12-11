@@ -16,11 +16,12 @@ const SCAVENGER_BEAST: EnemyDef = {
     walkSeq: 254,
     attackSeq: 255,
     deathSeq: 7497,
-    hp: 34,
-    damage: 5,
+    // The raid's first fodder, as the Theatre's blood spawn are: weak, and many
+    hp: 8,
+    damage: 2,
     speed: 2.1,
     radius: 0.45,
-    xp: 20,
+    xp: 8,
     sounds: { attack: 4787, hit: 4492, death: 4479 },
 };
 
@@ -32,7 +33,8 @@ const TEKTON_CRUSH = 7483;
 const TEKTON_FURY = 7492;
 // At his anvil, hammering
 const TEKTON_ANVIL = 7473;
-// How long a swing that hits nobody leaves him open (BossDef.guard): OSRS's flinch, kept
+// His hits are the Theatre's first boss's (the Maiden's): the first raid boss, met at about level
+// 20. How long a swing that hits nobody leaves him open (BossDef.guard): OSRS's flinch, kept
 const TEKTON_OPENS = 1.4;
 
 // Where he goes back to: the tile in front of the anvil on his room's north rim
@@ -45,8 +47,8 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Hammer",
         kind: "swing",
         seq: TEKTON_SLASH,
-        damage: 7,
-        windup: 1,
+        damage: 4,
+        windup: 1.2,
         cooldown: 0,
         range: 4,
         weight: 6,
@@ -59,7 +61,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Crush",
         kind: "swing",
         seq: TEKTON_CRUSH,
-        damage: 11,
+        damage: 6,
         windup: 1.5,
         cooldown: 5,
         range: 4,
@@ -72,7 +74,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Furious hammer",
         kind: "swing",
         seq: TEKTON_FURY,
-        damage: 11,
+        damage: 6,
         windup: 0.75,
         cooldown: 0,
         range: 4.5,
@@ -87,7 +89,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         // Back to his anvil, over whoever's in his way (BossDef.retreat)
         name: "Lumbering back",
         kind: "surge",
-        damage: 6,
+        damage: 3,
         windup: 0,
         cooldown: 0,
         range: -1,
@@ -99,7 +101,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         // Sparks off the anvil, at each player: two tiles away and they miss
         name: "Anvil sparks",
         kind: "ground",
-        damage: 6,
+        damage: 3,
         windup: 1.4,
         cooldown: 0,
         range: -1,
@@ -564,7 +566,8 @@ const COX_ROOMS: RaidRoomDef[] = [
                 { id: "deathly_ranger", weight: 1 },
             ],
         ]),
-        events: roomEvents("lizardman_brute", "scavenger_beast", 24),
+        // Its elites are big scavengers: the raid's first hall, as the Theatre's first has Nylocas
+        events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
     room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
     {

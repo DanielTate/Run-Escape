@@ -465,7 +465,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
             } else if (raidStage === "boss") {
                 const seconds = Math.round((sim.tick - bossTick) / TICKS_PER_SECOND);
                 console.log(
-                    `  room ${sim.raidRoom + 1}: ${sim.map.raid!.rooms[sim.raidRoom].boss} down in ${seconds}s, ` +
+                    `  room ${sim.raidRoom + 1}: ${sim.map.raid!.rooms[sim.raidRoom].boss ? `${sim.map.raid!.rooms[sim.raidRoom].boss} down in ${seconds}s` : "waves cleared"}, ` +
                         `${sim.raidPoints} raid points`,
                 );
             }
