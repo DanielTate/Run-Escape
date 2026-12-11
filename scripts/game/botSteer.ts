@@ -913,6 +913,10 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
             return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
         }
     }
+    const walker = dodges ? coxFightMove(sim) : undefined;
+    if (walker) {
+        return walker;
+    }
     if (!boss || !state || !phase || boss.dead) {
         return undefined;
     }
@@ -1245,6 +1249,66 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
         return nearest < 2 ? { x: 0, y: 0 } : towards(target.x, target.y);
     }
     return undefined;
+}
+
+// Which way round a walking boss the bot's going (coxFightMove), so it doesn't flip each look
+const roundSide = new WeakMap<Sim, number>();
+
+// The Chambers of Xeric's bosses that walk up to a hero (Tekton, the shamans, the Muttadiles), as a
+// person fights them: out of a swing as it winds up, then at its weapons' reach from the nearest,
+// round it towards the room's middle rather than straight back. Every room's way in is a dead end
+// a big boss corners a hero in, and botMove's push off a boss backed it in there to die.
+function coxFightMove(sim: Sim): { x: number; y: number } | undefined {
+    if (sim.map.id !== "chambers_of_xeric" || sim.raidStage !== "boss") {
+        return undefined;
+    }
+    const player = sim.player;
+    let boss: Enemy | undefined;
+    let away = Infinity;
+    for (const e of sim.enemies) {
+        if (!e.boss || e.dead || e.def.stationary || e.def.flies || e.bossState?.phase) {
+            continue;
+        }
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        const windup = e.bossState?.windup;
+        if (
+            windup?.attack.kind === "swing" &&
+            windup.attack.world === undefined &&
+            d < (windup.attack.radius ?? 2) + player.radius + 0.5
+        ) {
+            const out = swingDodge(sim, e);
+            if (out) {
+                return out;
+            }
+        }
+        if (d < away) {
+            boss = e;
+            away = d;
+        }
+    }
+    if (!boss || away < 0.001) {
+        return undefined;
+    }
+    const melee = sim.weapons.filter((w) => getWeaponStyle(w.def) === "melee").length;
+    const want = boss.radius + player.radius + (melee * 2 > sim.weapons.length ? 0.8 : 3);
+    const ax = (player.x - boss.x) / away;
+    const ay = (player.y - boss.y) / away;
+    // Out (or in) to its reach, and round: the side towards the room's middle, kept till it's
+    // clearly the wrong one
+    const radial = Math.max(-1, Math.min(1, (want - away) / 1.5));
+    const middle = sim.map.raid!.rooms[sim.raidRoom].bossAt;
+    const mx = middle.x - player.x;
+    const my = middle.y - player.y;
+    const toMiddle = Math.max(0.001, Math.hypot(mx, my));
+    let side = roundSide.get(sim) ?? 1;
+    if ((-ay * side * mx + ax * side * my) / toMiddle < -0.3) {
+        side = -side;
+        roundSide.set(sim, side);
+    }
+    const x = ax * radial - ay * side * 0.8 + (mx / toMiddle) * 0.4;
+    const y = ay * radial + ax * side * 0.8 + (my / toMiddle) * 0.4;
+    const length = Math.max(0.001, Math.hypot(x, y));
+    return slide(sim, { x: x / length, y: y / length }, SLIDE_LOOK);
 }
 
 // A hero with buttons of their own (CharacterDef.abilities: Justiciar Zachariah's) against a boss
