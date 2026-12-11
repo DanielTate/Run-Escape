@@ -851,7 +851,7 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     }
     // Up to a shielded boss while what shields it is down, as that's the time to break it
     // (Vespula landed: her portal's open, BossDef.pact), out of its partner's strafe first
-    const pact = boss && !boss.dead ? boss.def.boss?.pact : undefined;
+    const pact = boss && !boss.dead && boss.def.boss?.provokes ? boss.def.boss.pact : undefined;
     const partner = pact && sim.enemies.find((e) => !e.dead && e.bossState?.surge && !e.boss);
     const strafe = dodges && partner ? laneStep(sim, partner) : undefined;
     if (strafe) {
