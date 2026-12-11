@@ -268,8 +268,10 @@ function runSeconds(): number {
     if (map.tombs) {
         return 90 * 60;
     }
+    // A raid: its waves, and three minutes a room for its fight (the Chambers of Xeric's rooms
+    // have no waves at all)
     const rooms = map.raid?.rooms;
-    return (rooms ? rooms[rooms.length - 1].at : RUN_LENGTH) + 120;
+    return rooms ? rooms[rooms.length - 1].at + rooms.length * 180 : RUN_LENGTH + 120;
 }
 
 // Where a run starts: at a map's lair, as a retry does (getRetryLair), or its spawn; at LAIR's
