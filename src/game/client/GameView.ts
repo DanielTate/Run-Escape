@@ -3187,7 +3187,10 @@ export class GameView {
             return;
         }
         if (def.locLook) {
-            const model = this.assets.get("loc:" + def.locLook.locId);
+            const { locId, spotAnim } = def.locLook;
+            const model = this.assets.get(
+                locId !== undefined ? "loc:" + locId : "spot:" + spotAnim,
+            );
             if (model && !enemy.dead) {
                 const anim = model.anims[0];
                 actors.draw(

@@ -181,9 +181,10 @@ export type EnemyDef = {
     // Drawn by its fight, not as its NPC (the Great Olm's head and claws, which are locs in the wall:
     // the NPC's only what's hit)
     unseen?: boolean;
-    // Drawn as this loc's model instead of its NPC's, scaled (Vasa's Glowing crystal: the NPC's
-    // model is an invisible hitbox, and OSRS shows the crystal as scenery)
-    locLook?: { locId: number; scale?: number };
+    // Drawn as this loc's model instead of its NPC's, or this spot animation's, scaled (Vasa's
+    // Glowing crystal: the NPC's model is an invisible hitbox, and OSRS shows the crystal as
+    // scenery; Vespula's portal, whose model draws nothing here)
+    locLook?: { locId?: number; spotAnim?: number; scale?: number };
     shield?: {
         seconds: number;
         spotAnim?: number;

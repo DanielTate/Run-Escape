@@ -436,6 +436,9 @@ const ABYSSAL_PORTAL: EnemyDef = {
     id: "abyssal_portal",
     name: "Abyssal portal",
     npcId: 7533,
+    // Its NPC's model is see-through faces, which the game's actors don't draw: a rift's swirl
+    // (Ocellus's, 4272) stands in, four tiles across as the portal is
+    locLook: { spotAnim: 4272, scale: 4 },
     idleSeq: -1,
     walkSeq: -1,
     attackSeq: -1,

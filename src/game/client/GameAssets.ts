@@ -445,7 +445,7 @@ export function getSpotAnimIds(): number[] {
         }
     }
     for (const enemy of ENEMIES) {
-        add(enemy.spawnSpotAnim);
+        add(enemy.spawnSpotAnim, enemy.locLook?.spotAnim);
         add(...(enemy.disguise?.warning?.spotAnims ?? []));
         add(enemy.shot?.castSpotAnim, enemy.shot?.spotAnim, enemy.shot?.impactSpotAnim);
         for (const attack of enemy.boss?.attacks ?? []) {
@@ -1182,7 +1182,9 @@ export class GameAssets {
             requests.push({ kind: "loc", key: getRealmLocKey(locId), locId, animated: true });
         }
         // Enemies drawn as a loc (EnemyDef.locLook)
-        for (const locId of new Set(ENEMIES.flatMap((e) => (e.locLook ? [e.locLook.locId] : [])))) {
+        for (const locId of new Set(
+            ENEMIES.flatMap((e) => (e.locLook?.locId !== undefined ? [e.locLook.locId] : [])),
+        )) {
             requests.push({ kind: "loc", key: "loc:" + locId, locId, animated: true });
         }
         // The Great Olm's head and claws in their frames, and the frames empty (GameView.drawOlm)
