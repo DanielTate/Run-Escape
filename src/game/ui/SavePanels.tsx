@@ -4,6 +4,7 @@ import { GameClient } from "../client/GameClient";
 import { SaveBlock } from "../client/GameStore";
 import { SaveData } from "../core/save";
 import { dateLocale, t } from "../i18n";
+import { PLAYTEST } from "../playtest";
 import "./NoticePanel.css";
 import { GAME_VERSION } from "./changelog";
 import {
@@ -81,9 +82,11 @@ function describeBlock(
                 ),
                 actions: (
                     <>
-                        <button className="ui-button" onClick={() => client.exportSave()}>
-                            {t("save.export")}
-                        </button>
+                        {!PLAYTEST && (
+                            <button className="ui-button" onClick={() => client.exportSave()}>
+                                {t("save.export")}
+                            </button>
+                        )}
                         {reload}
                     </>
                 ),
@@ -163,7 +166,8 @@ export function ExportReminder({
     client: GameClient;
 }): JSX.Element | null {
     const [dismissed, setDismissed] = useState(loadExportReminderDismissed);
-    if (!shouldRemindToExport(save, Date.now(), dismissed)) {
+    // A playtest's save can't be exported (playtest.ts)
+    if (PLAYTEST || !shouldRemindToExport(save, Date.now(), dismissed)) {
         return null;
     }
     const last = save.lastExported;

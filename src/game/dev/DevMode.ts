@@ -42,10 +42,6 @@ export type DevHost = {
     save(): SaveData;
     setSave(save: SaveData): void;
     gameVersion(): string;
-    // A playtest build (VITE_PLAYTEST): only the run tools, and using one marks the run as not
-    // to be saved, so nothing a tool did gets into a save that's exported
-    playtest?: boolean;
-    touched?(): void;
 };
 
 export const SPEEDS = [1, 2, 4, 8];

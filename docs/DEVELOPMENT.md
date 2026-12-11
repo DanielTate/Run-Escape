@@ -216,10 +216,10 @@ publishes it. It only runs by hand. To set it up:
 
 **A playtest site** (a fork's, to try something big before it's merged): set the fork's
 repository variable `PLAYTEST` to `1`, let its branch deploy (step 2), and run the workflow on it.
-F9 then opens the dev menu's run tools in that build (speed, god mode, auto play and picker, the
-raid room), and nothing else: none of what changes a save. A run any of them was used in isn't
-saved (`GameClient.runTouched`), so a save exported from it holds nothing a tool did. Players
-bring their own saves in (Settings, import).
+F9 then opens the whole dev menu in that build, and nothing of a save leaves the site: no export
+(`GameClient.exportSave` does nothing, and its buttons and reminder are gone) and no cloud save
+(`CLOUD_SAVE_URL` is unset). So testers can unlock everything or skip about with the tools, and
+none of it reaches a real save. They bring their own saves in by import (`src/game/playtest.ts`).
 
 What's different from a server of your own:
 

@@ -154,6 +154,7 @@ import {
     isMapUnlocked,
 } from "../core/save";
 import { dateLocale, fmtNum, getLang, list, t, tl, tp, tr, useLang } from "../i18n";
+import { PLAYTEST } from "../playtest";
 import { MAX_CAMERA_DISTANCE, MIN_CAMERA_DISTANCE } from "../render/CameraRig";
 import { MapGeneratorButton } from "../scaperune/MapGeneratorScreen";
 import { AbilityButton, KitButtons } from "./AbilityButton";
@@ -899,15 +900,20 @@ function SaveSetting({ ui, client }: ScreenProps): JSX.Element {
                 </>
             }
         >
-            <button
-                className="ui-button ui-button-small"
-                onClick={(e) => {
-                    client.exportSave();
-                    releaseFocus(e);
-                }}
-            >
-                {t("settings.save.export")}
-            </button>
+            {PLAYTEST ? (
+                // Nothing of a playtest's save leaves the site (playtest.ts)
+                <span className="ui-setting-note">{t("settings.save.export_off")}</span>
+            ) : (
+                <button
+                    className="ui-button ui-button-small"
+                    onClick={(e) => {
+                        client.exportSave();
+                        releaseFocus(e);
+                    }}
+                >
+                    {t("settings.save.export")}
+                </button>
+            )}
             <button
                 className="ui-button ui-button-small"
                 disabled={ui.saveBlock !== undefined}
