@@ -608,3 +608,9 @@ with the diagonals safe (since a ring round the anvil, for how it reads). Then: 
 in the first hall, 2 warriors at the shamans, the floor 3 hall, the Guardians, the Olm twice, once
 at his head alone after 6 minutes of him). No room stops a style, so by Steven's rule it's left
 there for playtests: Challenge Mode is meant to be the hard one.
+
+A third round (the lava as a ring) came to the same: 1 win in 12, four raids to the Olm. Wizard seeds 3
+and 4 still died in the first hall at 2:20, level 7, every round, where on Normal they clear it at
+levels 14 to 19 at full health: slower kills give less experience and a bigger crowd, and a wizard's
+start can't take it. So `crowd` is 1, Normal's: with it both clear the hall at level 17 and die at
+the shamans and the mystics, where Challenge Mode is meant to be hard.

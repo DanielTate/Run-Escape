@@ -2570,8 +2570,9 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     arena: getRecipeArena(CHAMBERS_OF_XERIC),
     spawn: COX_ROOMS[0].start,
     difficulty: { hp: 3.75, damage: 2.7 },
-    // Challenge Mode: every room, in its fixed order, its bosses tougher and its crowds a little
-    hard: { hp: 1.5, damage: 1.3, bullets: 1.5, crowd: 1.15 },
+    // Challenge Mode: every room, in its fixed order, its bosses tougher and its crowds Normal's
+    // (tougher, they ended half the wizard's raids in the first hall)
+    hard: { hp: 1.5, damage: 1.3, bullets: 1.5, crowd: 1 },
     ...allOf(COX_ROOMS),
     // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
     raid: {
