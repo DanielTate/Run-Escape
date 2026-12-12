@@ -2202,7 +2202,14 @@ function PetRow({
                                   share: Math.round(power.share * 100),
                                   push: power.push,
                               })
-                            : t("ui.pet.power_leap", { every: power.every, reach: power.reach })}
+                            : power.kind === "crystals"
+                              ? t("ui.pet.power_crystals", {
+                                    crowd: power.crowd,
+                                    reach: power.reach,
+                                    count: power.count,
+                                    every: power.every,
+                                })
+                              : t("ui.pet.power_leap", { every: power.every, reach: power.reach })}
                 </span>
             )}
             {raid && (

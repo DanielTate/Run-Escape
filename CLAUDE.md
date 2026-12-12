@@ -95,7 +95,7 @@ go stale. Add anything that cost you time to work out.
 | The Awakened Whisperer: Blackstone, siphon, screech    | `content/whisperer.ts`, `docs/design/awakened-whisperer.md`            |
 | Awakened Duke Sucellus: his room, Kindle, the cold     | `content/duke.ts`, `scaperune/maps/dukesRoom.ts`, `awakened-duke.md`   |
 | The Awakened Leviathan: Shadow, the wreck, the torrent | `content/leviathan.ts`, `docs/design/awakened-leviathan.md`            |
-| Fighting pets (Butch, the Wisp, Baron, Lil'viathan)    | `PetDef.power` in `content/pets.ts`, `Sim.stepPets`                    |
+| Fighting pets (Butch, the Wisp, Baron, the Olmlet...)  | `PetDef.power` in `content/pets.ts`, `Sim.stepPets`                    |
 | An act's ending: told once, its card, the save         | `ActDef.ending`, `takeActEnding` in `save.ts`, `ActEndingModal`        |
 | The Forgotten Four gauntlet: climb, camp, records      | `content/gauntlet.ts`, `core/gauntlet.ts`, `ui/Gauntlet.tsx`           |
 | Awakened invasions: who invades, their pockets         | `content/invasions.ts`, `invaders.ts`, `core/rules/invasion.ts`        |

@@ -1193,6 +1193,7 @@ function fightingPet(id: string | undefined): {
     petSoulLands: number;
     petCloud?: PetCloud;
     petBubble?: boolean;
+    petCrystals?: PetCrystal[];
 } {
     const pet = id === undefined ? undefined : PET_BY_ID.get(id);
     if (!pet?.power) {
@@ -1210,6 +1211,8 @@ function fightingPet(id: string | undefined): {
 
 // Baron's gas cloud (PetDef.power gas): its middle, and the tick it's gone
 type PetCloud = { x: number; y: number; until: number };
+// One of the Olmlet's crystals on its way down (PetDef.power crystals), and the tick it lands
+type PetCrystal = { x: number; y: number; lands: number };
 
 export type Hero = {
     // Where it is in Sim.heroes
@@ -1224,6 +1227,8 @@ export type Hero = {
     petCloud?: PetCloud;
     // Lil'viathan's bubble round them, while it's up (PetDef.power bubble)
     petBubble?: boolean;
+    // The Olmlet's crystals, while they fall (PetDef.power crystals)
+    petCrystals?: PetCrystal[];
     // Their pet, in a raid, if it has a passive there (PetDef.raid: the Olmlet's forms)
     raidPet?: PetDef;
     // A raid's points, for its supply chest, and damage taken before this room, which it's
@@ -23210,6 +23215,11 @@ export class Sim {
                 this.stepGasPet(hero, power);
                 continue;
             }
+            if (power?.kind === "crystals") {
+                this.use(hero);
+                this.stepCrystalPet(hero, power);
+                continue;
+            }
             // Lil'viathan: a bubble round its hero every so often, while there isn't one
             if (power?.kind === "bubble") {
                 if (!hero.petBubble && this.tick >= hero.petReadyTick && this.isUp(hero)) {
@@ -23327,6 +23337,70 @@ export class Sim {
         hero.petCloud = { x: player.x, y: player.y, until: tick + secondsToTicks(power.seconds) };
         this.puffPetGas(player.x, player.y, power.size);
         this.emit({ type: "petGas", owner: hero.index, x: player.x, y: player.y });
+    }
+
+    // The Olmlet (PetDef.power crystals), for the current hero: its crystals land, and once a
+    // crowd's round them, more come down on the thickest of it
+    private stepCrystalPet(hero: Hero, power: Extract<PetPowerDef, { kind: "crystals" }>): void {
+        const tick = this.tick;
+        const falling = hero.petCrystals;
+        if (falling && tick >= falling[0].lands) {
+            hero.petCrystals = undefined;
+            const hit: [Enemy, PetCrystal][] = [];
+            for (const crystal of falling) {
+                this.queryTouching(crystal.x, crystal.y, power.radius + 1, (enemy) => {
+                    if (
+                        !enemy.dead &&
+                        fm.hypot(enemy.x - crystal.x, enemy.y - crystal.y) <=
+                            power.radius + enemy.radius
+                    ) {
+                        hit.push([enemy, crystal]);
+                    }
+                });
+            }
+            this.damageSource = `pet:${hero.pet!.id}`;
+            const damage = power.damage * this.powerUpDamageScale();
+            for (const [enemy, crystal] of hit) {
+                this.damageEnemy(enemy, damage, 0, crystal.x, crystal.y);
+            }
+        }
+        if (hero.petCrystals || tick < hero.petReadyTick || !this.isUp(hero)) {
+            return;
+        }
+        const player = this.player;
+        const near = this.nearestEnemies(player.x, player.y, power.reach, 12);
+        if (near.length < power.crowd) {
+            return;
+        }
+        // The thickest of it: the one with the most of the rest round it
+        let target = near[0];
+        let most = 0;
+        for (const enemy of near) {
+            const round = near.filter(
+                (other) => fm.hypot(other.x - enemy.x, other.y - enemy.y) <= power.spread * 2,
+            ).length;
+            if (round > most) {
+                most = round;
+                target = enemy;
+            }
+        }
+        hero.petReadyTick = tick + secondsToTicks(power.every);
+        const lands = tick + secondsToTicks(power.fallSeconds);
+        hero.petCrystals = [];
+        for (let i = 0; i < power.count; i++) {
+            // One on it, the rest round it
+            const angle = (i * 2 * Math.PI) / Math.max(1, power.count - 1);
+            const out = i === 0 ? 0 : power.spread;
+            const x = target.x + fm.cos(angle) * out;
+            const y = target.y + fm.sin(angle) * out;
+            hero.petCrystals.push({ x, y, lands });
+            const effect = this.addEffect(power.spotAnim, x, y, 0, lands - tick);
+            // As big as the Olm's own (his falls' scale): at its own size it's a speck
+            if (effect) {
+                effect.fall = power.fall;
+                effect.fitRadius = 0.6;
+            }
+        }
     }
 
     // Lil'viathan's bubble (PetDef.power bubble) round the current hero pops, taking up to its

@@ -1139,6 +1139,8 @@ export type Effect = {
     yaw?: number;
     // Gone once its animation's played, however long it's kept (an impact's dust)
     once?: boolean;
+    // Falls from this many tiles up, landing as it ends (the Olmlet's crystals)
+    fall?: number;
 };
 
 // A multicannon set up by a power-up

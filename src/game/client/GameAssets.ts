@@ -39,7 +39,7 @@ import { ALL_MAPS, MAPS, getMapCinematics } from "../content/maps";
 import { applyCapeColours } from "../content/maxCape";
 import { SAME_NPC_LOOK } from "../content/npcLooks";
 import { PASSIVES, getPassive } from "../content/passives";
-import { PET_BY_ID, PetDef, getPetModelKey } from "../content/pets";
+import { PETS, PET_BY_ID, PetDef, getPetModelKey } from "../content/pets";
 import {
     CANNON_BUILD_SECONDS,
     POWER_UPS,
@@ -400,6 +400,10 @@ export function getSpotAnimIds(): number[] {
         add(map.fight?.ability?.anchor?.chainSpotAnim);
         // Its gates' mouths (ArenaFeatures.gates)
         add(...(map.features?.gates ?? []).flatMap((gate) => [gate.spotAnim, gate.passSpotAnim]));
+    }
+    // The Olmlet's crystals (PetDef.power crystals)
+    for (const pet of PETS) {
+        add(pet.power?.kind === "crystals" ? pet.power.spotAnim : undefined);
     }
     // The Tombs' button
     for (const map of ALL_MAPS) {

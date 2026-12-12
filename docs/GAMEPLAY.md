@@ -593,8 +593,8 @@ version and how to run it.
   **Lil'viathan**, from the Awakened Leviathan, blows a bubble round you every 20 seconds that takes
   the next enemy's hit, up to a quarter of your hitpoints, and pops, knocking back what's within
   2.5 tiles. Not in boss fights, where your kit is the whole run. **The Olmlet**, the Chambers
-  of Xeric chest's rarest purple, spits acid round you when 6 or more enemies are within 3 tiles
-  (Baron's gas, 30% slower), and in a raid (the Theatre, the Tombs, the Chambers) its bosses take
+  of Xeric chest's rarest purple, brings three of the Olm's crystals down on the thickest of
+  a crowd when 5 or more enemies are within 6 tiles of you, every 8 seconds, and in a raid (the Theatre, the Tombs, the Chambers) its bosses take
   5% more damage from you. Challenge Mode's Metamorphic dust brings his other forms, each with a
   passive in a raid instead of his: Puppadile 1% of your hitpoints back every 5 seconds, Tektiny
   8% off the bosses' hits, Vanguard 15% more raid points, Vasa Minirio 0.5% of the damage you do

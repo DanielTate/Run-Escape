@@ -1174,7 +1174,12 @@ export class GameView {
                 effect.hero !== undefined
                     ? getPlayerPose(sim, effect.hero, alpha, this.localPlayerPose)
                     : effect;
-            const height = this.ground(sim, pose.x, pose.y) - effect.height;
+            const fall = effect.fall ?? 0;
+            const t = Math.min(
+                1,
+                (tick + alpha - effect.startTick) / Math.max(1, effect.endTick - effect.startTick),
+            );
+            const height = this.ground(sim, pose.x, pose.y) - effect.height - fall * (1 - t * t);
             const fit = effect.fitRadius;
             actors.draw(
                 model,

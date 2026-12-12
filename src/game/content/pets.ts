@@ -58,7 +58,24 @@ export type PetPowerDef =
     // bubble: every `every` seconds it blows a bubble round its hero that takes the next enemy's
     // hit, up to share of their most hitpoints, and pops, knocking back what's within push tiles
     // (knockback as a weapon's)
-    | { kind: "bubble"; every: number; share: number; push: number; knockback: number };
+    | { kind: "bubble"; every: number; share: number; push: number; knockback: number }
+    // crystals: once crowd enemies are within reach tiles of its hero, count crystals (spotAnim)
+    // fall from fall tiles up over fallSeconds onto the thickest of them, one on it and the rest
+    // spread tiles round it, each hitting what's within radius for damage (scaled as power-ups'
+    // damage is); then every seconds before the next
+    | {
+          kind: "crystals";
+          every: number;
+          crowd: number;
+          reach: number;
+          count: number;
+          spread: number;
+          radius: number;
+          damage: number;
+          spotAnim: number;
+          fall: number;
+          fallSeconds: number;
+      };
 
 export const PETS: PetDef[] = [
     { id: "little_nightmare", npcId: 9399, idleSeq: 8593, walkSeq: 8634 },
@@ -117,23 +134,27 @@ export const PETS: PetDef[] = [
         power: { kind: "bubble", every: 20, share: 0.25, push: 2.5, knockback: 3 },
     },
     { id: "chompy_chick", npcId: 4002, idleSeq: 6764, walkSeq: 6765 },
-    // The Chambers of Xeric's: a little Olm, who spits his acid round you when a crowd's near.
-    // He and his other forms each have a passive in a raid, so the form's a choice
+    // The Chambers of Xeric's: a little Olm, who brings the Olm's crystals down on a crowd (his
+    // own, not Baron's gas). He and his other forms each have a passive in a raid, so the form's
+    // a choice
     {
         id: "olmlet",
         npcId: 7520,
         idleSeq: 7396,
         walkSeq: 7395,
         power: {
-            kind: "gas",
-            every: 12,
-            crowd: 6,
-            reach: 3,
-            size: 3,
-            seconds: 4,
-            slow: 0.3,
-            poison: 3,
-            poisonSeconds: 4,
+            kind: "crystals",
+            every: 8,
+            crowd: 5,
+            reach: 6,
+            count: 3,
+            spread: 1.5,
+            radius: 1.5,
+            damage: 15,
+            // The Olm's falling crystal
+            spotAnim: 1340,
+            fall: 8,
+            fallSeconds: 0.6,
         },
         raid: { kind: "bossDamage", amount: 0.05 },
     },

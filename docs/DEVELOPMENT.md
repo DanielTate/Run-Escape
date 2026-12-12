@@ -2480,6 +2480,11 @@ it.
   The next enemy's hit on them (`damagePlayer`, after Step between) takes up to `share` of their
   most hitpoints off it and pops it (`popBubble`), knocking back what's within `push` tiles as a
   weapon's knockback does, and the wait starts again. It emits `petBubble`.
+  The Olmlet's is `crystals` (`Sim.stepCrystalPet`): once `crowd` enemies are within `reach` of
+  its hero, `count` of the Olm's crystals (`spotAnim`) fall from `fall` tiles up over
+  `fallSeconds` (`Effect.fall`, drawn by `GameView`) onto the enemy with the most of the rest
+  round it, one on it and the rest `spread` tiles round it (`Hero.petCrystals`), each hitting what's
+  within `radius` as they land (`pet:olmlet`); then it waits `every` seconds. It emits nothing.
 - **Raid passives** (`PetDef.raid`, the Olmlet's and his forms'): a kind and an amount, for its
   hero in a raid alone (`map.raid` or `map.tombs`). `createHero` keeps the pet as `Hero.raidPet`
   only there, so nothing else reads it and a run off a raid plays as before. Each kind is read
