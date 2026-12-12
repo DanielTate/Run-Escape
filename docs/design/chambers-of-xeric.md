@@ -634,3 +634,7 @@ Mode is 2x hitpoints and 1.5x damage (from 1.5 and 1.3). With every adventurer, 
 Mode won 1 in 76, with the shamans the first stop (24 raids) and the rest spread over floors 2 and
 3 and the Olm. No room stops a style. The same playtest found the Tightrope's guards could all be
 killed and the rope walked, so they're out of reach now (the Tightrope, above).
+
+Then the shamans: "very fast to kill, just lots of movement", so each has 12000 (from 7500). Seeds
+1-4, warrior, wizard and ranger: on Normal none died there (35 to 114 seconds) and 3 raids in 12
+won; on Challenge Mode they ended 4 in 12, as before the change (24 in 76).

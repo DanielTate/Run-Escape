@@ -2449,7 +2449,8 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("shamans", "The Lizardman shamans", HALL_SECONDS, {
         boss: COX_SHAMAN.id,
-        bossHp: 7500,
+        // Each: at 7500 the first playtest's geared hero had all three down in seconds
+        bossHp: 12000,
         bossAt: SHAMAN_SPOTS[0],
         others: [
             { boss: COX_SHAMAN_2.id, at: SHAMAN_SPOTS[1] },
