@@ -122,7 +122,7 @@ import {
     getPolymorphLook,
     getPowerUp,
 } from "../content/powerups";
-import { isPrayerIgnored } from "../content/raidBosses";
+import { getProtects, isPrayerIgnored } from "../content/raidBosses";
 import {
     EXPERT_RAID_COINS,
     HARD_RAID_COINS,
@@ -14936,7 +14936,7 @@ export class Sim {
                     true,
                 );
             }
-            const protects = boss.def.protects;
+            const protects = getProtects(boss.def, this.hard);
             if (protects) {
                 const styles = protects.styles.map((style) =>
                     style === "ranged" ? "missiles" : style,
@@ -15934,7 +15934,7 @@ export class Sim {
 
     // The share of a weapon's hit an enemy takes, praying against its style (EnemyDef.protects)
     private prayedAgainst(enemy: Enemy): number {
-        const protects = enemy.def.protects;
+        const protects = getProtects(enemy.def, this.hard);
         // On expert, a Nylocas takes its own style in full (EnemyDef.onlyStyle). A boss's colour
         // (BossDef.colours) goes on to the rule below as on normal: its own style through its
         // prayer's ownStyle, and expert never lets another style this far (wrongStyle)

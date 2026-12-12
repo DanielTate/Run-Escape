@@ -222,6 +222,20 @@ describe("Tekton", () => {
         }
     });
 
+    it("shrugs off magic on Challenge Mode only, as OSRS's Tekton does", () => {
+        const hit = (hard: boolean, style: "magic" | "melee") => {
+            const sim = fight(TEKTON_MAP, hard);
+            seconds(sim, 1);
+            const tek = boss(sim, TEST_TEKTON.id);
+
+            Object.defineProperty(sim, "sourceStyle", { get: () => style, configurable: true });
+            return sim.damageEnemy(tek, 100, 0, tek.x, tek.y);
+        };
+        expect(hit(true, "melee")).toBeGreaterThan(50);
+        expect(hit(true, "magic")).toBeCloseTo(hit(true, "melee") * 0.3, 0);
+        expect(hit(false, "magic")).toBeCloseTo(hit(false, "melee"), 0);
+    });
+
     it("goes back to his anvil every so many attacks, heals there, and comes back enraged", () => {
         const sim = fight(TEKTON_MAP);
         seconds(sim, 1);

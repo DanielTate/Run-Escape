@@ -12,6 +12,7 @@ import {
     BossAttackDef,
     BossDef,
     ColdRuleDef,
+    CombatStyle,
     CrabColour,
     CrabsPuzzleDef,
     EnemyDef,
@@ -2417,10 +2418,30 @@ const CHAMBERS_OWN: EnemyDef[] = [
     ...OLM_CLAWS,
 ];
 
+// Challenge Mode's resistances, as OSRS's bosses' defences go: another style's hit does
+// CM_RESISTED of its damage, so one style alone crawls and a second's worth finding (the Guardians
+// go by reach on both modes, Vespula and her portal by style). Not the Vanguards: with their
+// balance, one style held back two of them and they healed till the raid timed out.
+const CM_RESISTED = 0.3;
+const CM_RESISTS: Record<string, CombatStyle[]> = {
+    tekton: ["magic"],
+    ice_demon: ["melee", "ranged"],
+    vasa_nistirio: ["melee"],
+    cox_skeletal_mystic: ["ranged"],
+    cox_skeletal_mystic_2: ["ranged"],
+    cox_skeletal_mystic_3: ["ranged"],
+    cox_muttadile_big: ["magic"],
+    great_olm: ["melee"],
+};
+
 export const CHAMBERS_ENEMIES: EnemyDef[] = CHAMBERS_OWN.map((enemy) =>
     enemy.boss
         ? {
               ...enemy,
+              hardProtects: CM_RESISTS[enemy.id] && {
+                  styles: CM_RESISTS[enemy.id],
+                  damage: CM_RESISTED,
+              },
               boss: {
                   ...enemy.boss,
                   armorCap: ARMOR_CAP,
@@ -2655,7 +2676,8 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
         "**The rooms change every raid.** Each floor picks two of its boss rooms, and the first " +
         "two floors add a puzzle.\n\n" +
         "**Challenge Mode** opens after your first clear. It plays every room in a set order, " +
-        "its bosses are tougher with extra attacks, and its chest has rewards Normal doesn't.\n\n" +
+        "its bosses are tougher with extra attacks, and each shrugs off a style or two, so one " +
+        "style alone won't get far. Its chest has rewards Normal doesn't.\n\n" +
         "**Raid points** come from fast, clean rooms. They buy supplies after each room, and the " +
         "more you earn, the better your chance of a purple at the end.",
     // Olmlet

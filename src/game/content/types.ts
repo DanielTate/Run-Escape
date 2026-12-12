@@ -158,6 +158,9 @@ export type EnemyDef = {
     // Prays against these styles: weapons' hits of them do this share of their
     // damage (the Theatre of Blood's bosses, in a raid that's melee's)
     protects?: { styles: CombatStyle[]; damage: number };
+    // Hard mode's prayer in its place (the Chambers' Challenge Mode, where each boss resists what
+    // it does in OSRS, so one style alone crawls): getProtects
+    hardProtects?: { styles: CombatStyle[]; damage: number };
     // On a raid's expert mode, only this style's weapons hurt it (the Nylocas:
     // grey melee, green ranged, blue magic). Everything else still does.
     onlyStyle?: CombatStyle;

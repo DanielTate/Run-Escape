@@ -464,6 +464,12 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 - `MapDef.hard`: enemies' hitpoints and damage up, bullets up.
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
+- Each boss's OSRS weakness, as `EnemyDef.hardProtects` (`CM_RESISTS` in `chambers.ts`): another
+  style does 30%. Tekton magic, the Ice demon melee and ranged, Vasa melee, the mystics ranged,
+  the big Muttadile magic, the Olm's head melee. The Guardians already go by reach, Vespula and her
+  portal by style on both modes. The Vanguards resisted two styles each at first, but their balance
+  healed them whenever one style held two back, and the bot's ranger timed out there twice in three. Added after a top player cleared it in 21 minutes as a pure ranger
+  and said it never asked for the right gear, as the Theatre's expert and the Tombs do.
 - The chest's extra roll for its own uniques, and more coins (`HARD_RAID_COINS`). OSRS's target
   time is Dust Seeker's alone; the chest doesn't go by it.
 - Its own Combat Achievements.
@@ -645,8 +651,7 @@ won; on Challenge Mode they ended 4 in 12, as before the change (24 in 76).
 The puzzles next: the Tightrope was crossed first try, so its volleys come every 3.2 seconds (2.8
 on Challenge Mode), from 4.5 and 3.6, against a 2-second crossing; the bot now waits at the
 guards' stretch's edge rather than back at the rope's end, or it can't fit one in. Thieving on
-Challenge Mode wants 45 grubs from 5 poisoned chests (`ThievingPuzzleDef.hard`), Normal's 30 from
-3. Seeds 1-4, warrior, wizard and ranger: every Tightrope crossed in 16 to 24 seconds on either
+Challenge Mode wants 45 grubs from 5 poisoned chests (`ThievingPuzzleDef.hard`), Normal's 30 from 3. Seeds 1-4, warrior, wizard and ranger: every Tightrope crossed in 16 to 24 seconds on either
 mode, untouched; Thieving took about 50 seconds on Normal and 80 to 94 on Challenge Mode, with no
 raid lost in either room.
 

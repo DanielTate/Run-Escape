@@ -2648,7 +2648,7 @@ export class BossFightView {
                 continue;
             }
             // A colour of Nylocas Vasilias shows the two styles it holds back, not its prayer
-            const styles = getBossPrayerStyles(enemy.def);
+            const styles = getBossPrayerStyles(enemy.def, sim.hard);
             const frame = styles.length > 0 ? getPrayerHeadicon(styles) : undefined;
             const sprite =
                 frame === undefined

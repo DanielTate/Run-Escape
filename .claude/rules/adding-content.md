@@ -462,7 +462,8 @@ A boss can eat from something (`BossDef.retreat` with `below` and `to`: the Mutt
 meat tree, below half, three times, only while it stands, each stay an `enemyHealed`), come up as
 another once its partner's dead (`enrage.partner.into`: the big Muttadile out of her pool), or call
 a summon up at a spot of its own (`summonsAt` `at`). `EnemyDef.upClose` keeps a boss to blows from
-close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, and a lunge with
+close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, `hardProtects` is
+a prayer for hard mode alone (Challenge Mode's resistances, `CM_RESISTS`), and a lunge with
 `line.rocks` is stunned by a rock `leavesCover` left in its way, as by a pillar.
 
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in

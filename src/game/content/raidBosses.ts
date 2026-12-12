@@ -48,12 +48,17 @@ export function getRaidBossShare(
 
 const STYLES: CombatStyle[] = ["melee", "ranged", "magic"];
 
+// What an enemy prays against: on hard mode its hardProtects if it has them (Challenge Mode's)
+export function getProtects(def: EnemyDef, hard: boolean): EnemyDef["protects"] {
+    return (hard && def.hardProtects) || def.protects;
+}
+
 // The styles a boss's overhead prayer shows it holds back: a boss with colours (Nylocas Vasilias)
 // takes its colour's style best and the other two least, whatever its prayer says, so it's those
 // two; any other, what it prays against (EnemyDef.protects)
-export function getBossPrayerStyles(def: EnemyDef): CombatStyle[] {
+export function getBossPrayerStyles(def: EnemyDef, hard = false): CombatStyle[] {
     if (def.onlyStyle && def.boss?.colours) {
         return STYLES.filter((style) => style !== def.onlyStyle);
     }
-    return def.protects?.styles ?? [];
+    return getProtects(def, hard)?.styles ?? [];
 }
