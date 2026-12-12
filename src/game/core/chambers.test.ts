@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { coxMove } from "../../../scripts/game/coxBot";
+import { CHAMBERS_ENEMIES } from "../content/chambers";
 import { getCharacter } from "../content/characters";
 import { getRewards } from "../content/collectionLog";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
@@ -198,6 +199,19 @@ describe("the Great Olm", () => {
 });
 
 describe("Tekton", () => {
+    it("keeps at least half of each hit through armour, as every raid boss here does", () => {
+        const sim = fight(TEKTON_MAP);
+        sim.player.maxHp = sim.player.hp = 1000;
+        sim.stats.armor = 1000;
+        sim.player.invulnerable = 0;
+        expect(sim["damagePlayer"](10, "cox_skeletal_mystic", false)).toBe(5);
+        for (const enemy of CHAMBERS_ENEMIES) {
+            if (enemy.boss) {
+                expect(enemy.boss.armorCap, enemy.id).toBe(0.5);
+            }
+        }
+    });
+
     it("goes back to his anvil every so many attacks, heals there, and comes back enraged", () => {
         const sim = fight(TEKTON_MAP);
         seconds(sim, 1);

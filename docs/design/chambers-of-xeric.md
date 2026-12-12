@@ -646,3 +646,13 @@ Challenge Mode wants 45 grubs from 5 poisoned chests (`ThievingPuzzleDef.hard`),
 3. Seeds 1-4, warrior, wizard and ranger: every Tightrope crossed in 16 to 24 seconds on either
 mode, untouched; Thieving took about 50 seconds on Normal and 80 to 94 on Challenge Mode, with no
 raid lost in either room.
+
+The floor 3 round: the Guardians to 18000 each, the Muttadiles to 18000 and 36000 (the big one
+"doesn't do anything at all"), the meat tree to 600 and Vasa's crystals to 450 (from 300 each,
+so he and they get to heal; a ranger does 40% to a crystal, and at 600 one took 17 minutes over
+Vasa). And the bosses' hits through armour, as the Theatre's: armour takes off at most half of
+one (`BossDef.armorCap`), as the playtest's armour (14) made the mystics' every hit a 1. Their
+hits had been set with armour taking nearly all of them, so capped at full the bot won no raid in
+12 where it had won 3; each boss attack now does 0.6 of what it says (`CAPPED_HITS`), and Normal
+won 4 in 12 again (seeds 1-4, warrior, wizard and ranger), deaths spread over the raid. Challenge
+Mode won none, as before the cap.

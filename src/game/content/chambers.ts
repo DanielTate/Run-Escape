@@ -1407,7 +1407,9 @@ const VASA_CRYSTAL: EnemyDef = {
     walkSeq: -1,
     attackSeq: -1,
     deathSeq: -1,
-    hp: 300,
+    // At 300 a geared hero broke each before his siphon got going (the first playtest). Times the
+    // map's 3.75, and a ranger does 40% to it: at 1200 one never broke any, at 600 it took 17 minutes
+    hp: 450,
     damage: 0,
     speed: 0,
     radius: 1.8,
@@ -1711,7 +1713,8 @@ const MEAT_TREE: EnemyDef = {
     walkSeq: -1,
     attackSeq: -1,
     deathSeq: -1,
-    hp: 300,
+    // As Vasa's crystals: at 300 it was down before either ate
+    hp: 600,
     damage: 0,
     speed: 0,
     radius: 1,
@@ -2339,7 +2342,14 @@ const GREAT_OLM: EnemyDef = {
     },
 };
 
-export const CHAMBERS_ENEMIES: EnemyDef[] = [
+// Armour takes off at most this share of a boss's hit, as in the Theatre (BossDef.armorCap): the
+// first playtest's armour made the mystics' every hit a 1. The bosses' hits were set with armour
+// taking nearly all of them, so with the cap each is this much of what its attack says (capped
+// at full, the bot won no raid in 12 where it had won 3)
+const ARMOR_CAP = 0.5;
+const CAPPED_HITS = 0.6;
+
+const CHAMBERS_OWN: EnemyDef[] = [
     SCAVENGER_BEAST,
     TEKTON,
     ...CRABS,
@@ -2378,6 +2388,22 @@ export const CHAMBERS_ENEMIES: EnemyDef[] = [
     GREAT_OLM,
     ...OLM_CLAWS,
 ];
+
+export const CHAMBERS_ENEMIES: EnemyDef[] = CHAMBERS_OWN.map((enemy) =>
+    enemy.boss
+        ? {
+              ...enemy,
+              boss: {
+                  ...enemy.boss,
+                  armorCap: ARMOR_CAP,
+                  attacks: enemy.boss.attacks.map((a) => ({
+                      ...a,
+                      damage: a.damage * CAPPED_HITS,
+                  })),
+              },
+          }
+        : enemy,
+);
 
 // ---- Its rooms ----
 
@@ -2419,7 +2445,8 @@ function hall(floor: number, at: number, rest: Partial<RaidRoomDef>): RaidRoomDe
 // Its bosses' hitpoints and hits are set from the bot's sims (section 11 of the design doc):
 // each floor's hall leaves a hero about ten levels on from the last, so the later floors have
 // more to them, and the Great Olm is the fight most raids end at. Floors 2 and 3 and the Olm went
-// up half again after the first playtest: a geared player melted them in seconds.
+// up half again after the first playtest: a geared player melted them in seconds. The Guardians
+// and the Muttadiles a second time after the next (the big one "doesn't do anything at all").
 const COX_ROOMS: RaidRoomDef[] = [
     hall(0, HALL_SECONDS, {
         waves: roomWaves(0, [
@@ -2542,7 +2569,7 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("guardians", "The Guardians", HALL_SECONDS * 3, {
         boss: COX_GUARDIAN.id,
-        bossHp: 13500,
+        bossHp: 18000,
         bossAt: GUARDIAN_SPOTS[0],
         others: [{ boss: COX_GUARDIAN_2.id, at: GUARDIAN_SPOTS[1] }],
         par: 90,
@@ -2568,10 +2595,10 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("muttadiles", "The Muttadiles", HALL_SECONDS * 3, {
         boss: MUTTADILE.id,
-        bossHp: 13500,
+        bossHp: 18000,
         bossAt: MUTTADILE_AT,
         // The big one under the pool, risen once the small one's dead
-        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 21000 }],
+        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 36000 }],
         par: 120,
         roll: { floor: 2, kind: "combat" },
     }),
