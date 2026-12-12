@@ -341,7 +341,8 @@ Ours:
   crack away row by row, as the Wardens' does, so the fight closes in on the head.
 - **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
   `OlmDef.hardHandPhases` (4): a power each over the first three, never one he's had, then all
-  three; the hits come from `MapDef.hard`.
+  three; the hits come from `MapDef.hard`. With his fire, Twin flame walls too (`hard`): two
+  closing rings 1.6 seconds apart, quicker in, after the playtest found the rings' movement fun.
 - **What's seen** (after the first playtest, where three attacks hit unseen): his shards, magic
   orbs and lightning fly as his own spot animations (1340, 1339, 1356), and every crystal that
   falls drops into its shadow as it comes (`BossAttackDef.falls` with a `spotAnim`: his shard,
