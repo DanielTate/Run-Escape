@@ -1319,6 +1319,25 @@ function coxFightMove(sim: Sim): { x: number; y: number } | undefined {
             return step;
         }
     }
+    // Off a line of Tekton's lava from his anvil as it comes (Challenge Mode's)
+    for (const hazard of sim.hazards) {
+        const strip = hazard.strip;
+        if (!strip || hazard.landTick < sim.tick) {
+            continue;
+        }
+        const step = stripStep(
+            sim,
+            hazard.x,
+            hazard.y,
+            strip.dirX,
+            strip.dirY,
+            hazard.radius,
+            inSquare(sim),
+        );
+        if (step) {
+            return step;
+        }
+    }
     const melee = sim.weapons.filter((w) => getWeaponStyle(w.def) === "melee").length;
     const close = melee * 2 > sim.weapons.length;
     // The Olm in his wall: from his claws' reach for melee, and well back otherwise, where his

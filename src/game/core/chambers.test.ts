@@ -1370,6 +1370,24 @@ describe("the Muttadiles", () => {
 });
 
 describe("the raid's modes", () => {
+    it("makes Challenge Mode's bosses tougher than its crowds", () => {
+        const map = { ...fightMap(TEST_TEKTON.id), id: "test_cm_crowd" };
+        map.hard = { hp: 1.5, damage: 1.3, crowd: 1.15 };
+        MAP_BY_ID.set(map.id, map);
+        const spawn = (hard: boolean) => {
+            const sim = fight(map, hard);
+            const at = { x: sim.player.x + 3, y: sim.player.y };
+            const crowd = sim.spawnEnemy(getEnemy("scavenger_beast"), "normal", at)!;
+            const tek = sim.spawnEnemy(getEnemy("tekton"), "boss", at, 1000)!;
+            return { hp: crowd.maxHp, hit: crowd.damage, boss: tek.maxHp };
+        };
+        const [normal, hard] = [spawn(false), spawn(true)];
+        MAP_BY_ID.delete(map.id);
+        expect(hard.hp / normal.hp).toBeCloseTo(1.15, 1);
+        expect(hard.boss / normal.boss).toBeCloseTo(1.5, 1);
+        expect(hard.hit).toBeLessThanOrEqual(Math.ceil(normal.hit * 1.15));
+    });
+
     it("opens Challenge Mode once Normal's been beaten", () => {
         const save = createSave();
         expect(isHardUnlocked(save, "chambers_of_xeric")).toBe(false);

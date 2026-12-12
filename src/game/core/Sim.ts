@@ -2462,6 +2462,8 @@ export class Sim {
     private readonly hardScale: { hp: number; damage: number; bossHp: number };
     // A boss pattern's bullets a volley on hard mode, times its own (MapDef.hard bullets)
     private readonly bulletScale: number;
+    // What hard mode's crowd hits for, against its bosses (MapDef.hard crowd; 1 without one)
+    private readonly crowdHitScale: number;
     // What each bone's worth for the party: its scale's experience, made up
     // for when the crowd's cap leaves no room for all of the party's extra
     private partyXp = 1;
@@ -2883,8 +2885,14 @@ export class Sim {
         this.hardScale = this.map.tombs
             ? getRaidLevelScale(this.raidLevel)
             : this.hardFoes
-              ? { ...getHardScale(this.map), bossHp: getHardScale(this.map).hp }
+              ? {
+                    ...getHardScale(this.map),
+                    hp: this.map.hard?.crowd ?? getHardScale(this.map).hp,
+                    bossHp: getHardScale(this.map).hp,
+                }
               : { hp: 1, damage: 1, bossHp: 1 };
+        const crowd = this.map.tombs || !this.hardFoes ? undefined : this.map.hard?.crowd;
+        this.crowdHitScale = crowd === undefined ? 1 : crowd / this.hardScale.damage;
         this.bulletScale =
             (this.map.tombs
                 ? getRaidLevelScale(this.raidLevel).bullets
@@ -5322,7 +5330,8 @@ export class Sim {
             (awakened ? AWAKENED.hp : 1);
         // What its hits are multiplied by: its touch, a boss's attacks, its
         // explosion (and in co-op, harder for each player)
-        let hitScale = bossDamage * (boss ? 1 : damageScale) * this.partyScale.damage;
+        let hitScale =
+            bossDamage * (boss ? 1 : damageScale * this.crowdHitScale) * this.partyScale.damage;
         let scale = def.scale ?? 1;
         let tint = 0xffffff;
         let xp =

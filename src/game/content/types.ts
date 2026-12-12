@@ -3387,8 +3387,9 @@ export type MapDef = {
     // More on the early maps, which a player with everything bought walks
     // through, and less on the late ones, which are hard enough already.
     // bullets: what its bosses' patterns' bullets a volley are multiplied by, with their gaps kept
-    // as wide (a raid's, and so its expert mode's too)
-    hard?: { hp: number; damage: number; bullets?: number };
+    // as wide (a raid's, and so its expert mode's too). crowd: what everything but its bosses
+    // takes in place of hp and damage (the Chambers' Challenge Mode is its bosses')
+    hard?: { hp: number; damage: number; bullets?: number; crowd?: number };
     waves: WaveDef[];
     events: RunEventDef[];
     // The countdown before the final boss, and the victory title

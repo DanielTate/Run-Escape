@@ -133,8 +133,8 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         },
     },
     {
-        // Challenge Mode: lava runs out from the anvil in lines, straight then crossways, while
-        // he's at it (BossDef.retreat hardAttack): stand between them
+        // Challenge Mode: lava runs out from the anvil in four lines while he's at it
+        // (BossDef.retreat hardAttack): off a diagonal from it is safe, near him too
         name: "Lava channels",
         kind: "ground",
         damage: 4,
@@ -144,11 +144,8 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         weight: 0,
         hard: true,
         ground: {
-            spots: [
-                { shape: "spokes", count: 4, offset: 0, length: 14 },
-                { shape: "spokes", count: 4, offset: 45, length: 14, then: 0.8 },
-            ],
-            radius: 1,
+            spots: [{ shape: "spokes", count: 4, offset: 0, length: 14 }],
+            radius: 0.75,
             spotAnim: FLAME,
         },
     },
@@ -2565,8 +2562,8 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     arena: getRecipeArena(CHAMBERS_OF_XERIC),
     spawn: COX_ROOMS[0].start,
     difficulty: { hp: 3.75, damage: 2.7 },
-    // Challenge Mode: every room, in its fixed order
-    hard: { hp: 1.5, damage: 1.3, bullets: 1.5 },
+    // Challenge Mode: every room, in its fixed order, its bosses tougher and its crowds a little
+    hard: { hp: 1.5, damage: 1.3, bullets: 1.5, crowd: 1.15 },
     ...allOf(COX_ROOMS),
     // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
     raid: {

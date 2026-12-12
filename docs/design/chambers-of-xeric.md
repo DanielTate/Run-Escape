@@ -136,7 +136,7 @@ Ours:
   and dodging beats standing off.
 - **CM**: the lava channels along the walls flare in lanes while he's at the anvil (timed hazard
   lanes, as the Crondis spears). Built as `retreat.hardAttack`: every other attack at the anvil is
-  Lava channels, `spokes` from the anvil (four straight, then four crossways 0.8 seconds later).
+  Lava channels, four `spokes` from the anvil, the diagonals between them safe even beside him.
 
 ### Vasa Nistirio (floor 3)
 
