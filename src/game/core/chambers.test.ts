@@ -196,6 +196,16 @@ describe("the Great Olm", () => {
         seconds(sim, 9);
         expect(sim.olm!.special).toBe(special);
     });
+
+    it("never clenches its left claw once its right's down, with nothing else to hit", () => {
+        const sim = fight(OLM_MAP);
+        seconds(sim, 1);
+        const [left, right] = sim.olm!.hands;
+        sim.damageEnemy(right, right.maxHp * 2, 0, right.x, right.y);
+        seconds(sim, 0.2);
+        sim.damageEnemy(left, left.maxHp * 0.1, 0, left.x, left.y);
+        expect(left.shieldEnd).toBeLessThanOrEqual(sim.tick);
+    });
 });
 
 describe("Tekton", () => {

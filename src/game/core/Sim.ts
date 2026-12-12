@@ -20769,12 +20769,21 @@ export class Sim {
         });
     }
 
-    // Its left claw clenches if it's hit too hard too fast (OlmDef.clench)
+    // Its left claw clenches if it's hit too hard too fast (OlmDef.clench), while its right's there
+    // to turn to: with the right down, a clench was only a wait (the first playtest's Olm)
     private clenchOlm(hand: Enemy, damage: number): void {
         const olm = this.olm;
         const head = olm && this.enemies.find((e) => e.uid === olm.uid);
         const clench = head?.def.boss?.olm?.clench;
-        if (!olm || !clench || olm.hands[0] !== hand || hand.shieldEnd > this.tick) {
+        const right = olm?.hands[1];
+        if (
+            !olm ||
+            !clench ||
+            olm.hands[0] !== hand ||
+            hand.shieldEnd > this.tick ||
+            !right ||
+            right.dead
+        ) {
             return;
         }
         const from = this.tick - secondsToTicks(clench.window);

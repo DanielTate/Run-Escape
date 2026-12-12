@@ -332,7 +332,9 @@ Ours:
 - **Specials in order**: crystal burst (crystals under every player, pop after a beat), lightning
   (bolts sweeping across from both walls), portals (stand on the portal ring or be thrown).
 - **The hands** are Ocellus's hands (`BossPhasesDef.hands`): the melee hand clenches,
-  untargetable for a while, if it takes too much too quickly.
+  untargetable for a while, if it takes too much too quickly. Only while the other claw's up:
+  with it down a clench was only a wait (the first playtest: "most of the Olm was waiting for the
+  one hand to open").
 - **The last phase**: the head alone, crystals falling all the while, healing pools to deny
   (stand in them or he heals).
 - **Borrowed, from the Wardens (Tombs): the floor.** In the last phase the edges of the floor
