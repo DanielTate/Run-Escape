@@ -171,7 +171,7 @@ import {
 } from "../core/save";
 import { ArenaGrid } from "../core/world/ArenaGrid";
 import { Lang, fmtNum, getLang, list, t, tl, tp } from "../i18n";
-import { PLAYTEST } from "../playtest";
+import { DEV_TOOLS, PLAYTEST } from "../playtest";
 import {
     CameraRig,
     MAX_CAMERA_DISTANCE,
@@ -4065,15 +4065,12 @@ export class GameClient implements GameFrameHandler {
         }
     }
 
-    private onKeyPress(code: string): void {
-        if (code === "F3") {
-            this.store.set({ debug: !this.store.getSnapshot().debug });
-            return;
-        }
-        // Dev server only: the dev menu (dev/DevMode.ts), where all the dev tools are, so they
-        // take no more keys. Inside the DEV check, so a build drops the import and the module. A
-        // playtest build has it too (playtest.ts): nothing of its save can leave the site
-        if ((import.meta.env.DEV || PLAYTEST) && code === "F9") {
+    // Dev server only: the dev menu (dev/DevMode.ts), where all the dev tools are, so they take no
+    // more keys: F9, or its button on a touch screen. Inside the DEV_TOOLS check, so a build drops
+    // the import and the module. A playtest build has it too (playtest.ts): nothing of its save
+    // can leave the site
+    toggleDevMenu(): void {
+        if (DEV_TOOLS) {
             import("../dev/DevMode").then(({ DevMode }) => {
                 this.devMode ??= new DevMode({
                     sim: () => this.sim,
@@ -4092,6 +4089,16 @@ export class GameClient implements GameFrameHandler {
                 this.devMode.menu.toggle();
                 (window as any).devMode = this.devMode;
             });
+        }
+    }
+
+    private onKeyPress(code: string): void {
+        if (code === "F3") {
+            this.store.set({ debug: !this.store.getSnapshot().debug });
+            return;
+        }
+        if (DEV_TOOLS && code === "F9") {
+            this.toggleDevMenu();
             return;
         }
         if (code === "KeyM") {
@@ -4217,8 +4224,8 @@ export class GameClient implements GameFrameHandler {
             (sim.state === "playing" || sim.runOver)
         ) {
             const wasOver = sim.runOver;
-            // Dev server only: the dev menu's speed, 1 in a build
-            const speed = import.meta.env.DEV ? (this.devMode?.speed ?? 1) : 1;
+            // The dev menu's speed, 1 in a build
+            const speed = DEV_TOOLS ? (this.devMode?.speed ?? 1) : 1;
             this.accumulator = Math.min(
                 this.accumulator + deltaTimeMs * speed,
                 TICK_MS * MAX_TICKS_PER_FRAME * speed,
@@ -4231,9 +4238,9 @@ export class GameClient implements GameFrameHandler {
             ) {
                 steps++;
                 this.accumulator -= TICK_MS;
-                // Dev server only: the dev menu's Auto play moves the hero instead
+                // The dev menu's Auto play moves the hero instead
                 const move =
-                    (import.meta.env.DEV ? this.devMode?.playMove(sim) : undefined) ??
+                    (DEV_TOOLS ? this.devMode?.playMove(sim) : undefined) ??
                     this.input.getMoveVector(this.move);
                 // Stood still while the cinematic plays
                 const held = this.cinematic !== undefined;
@@ -6081,7 +6088,7 @@ export class GameClient implements GameFrameHandler {
         if (this.store.getSnapshot().debug) {
             this.drawDebug(sim);
         }
-        if (import.meta.env.DEV && this.devMode && sim) {
+        if (DEV_TOOLS && this.devMode && sim) {
             this.devMode.track(sim);
             this.devMode.draw(overlay, sim);
         }

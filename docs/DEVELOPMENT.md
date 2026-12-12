@@ -216,7 +216,8 @@ publishes it. It only runs by hand. To set it up:
 
 **A playtest site** (a fork's, to try something big before it's merged): set the fork's
 repository variable `PLAYTEST` to `1`, let its branch deploy (step 2), and run the workflow on it.
-F9 then opens the whole dev menu in that build, and nothing of a save leaves the site: no export
+F9 then opens the whole dev menu in that build (or the Dev tools button on the title, and on a
+touch screen's HUD in a run, for testers on phones), and nothing of a save leaves the site: no export
 (`GameClient.exportSave` does nothing, and its buttons and reminder are gone) and no cloud save
 (`CLOUD_SAVE_URL` is unset). So testers can unlock everything or skip about with the tools, and
 none of it reaches a real save. They bring their own saves in by import (`src/game/playtest.ts`).
@@ -3257,12 +3258,14 @@ run lines, the numbers and their noise). The report also writes each map's hotsp
 
 ### The dev menu
 
-F9 on the dev server opens the dev menu, a panel down the left with the dev tools to switch on and
+F9 on the dev server opens the dev menu (so does the title's Dev tools button, and the HUD's in a
+run on a touch screen: `GameClient.toggleDevMenu`), a panel down the left with the dev tools to switch on and
 off: the stuck monsters view, the run's speed (solo only), god mode, auto play, the auto picker
 and, in a raid, a jump
 to any room's waves. **Add a new tool as an item in `src/game/dev/devMenu.ts`, not as another
 key.** It's all in `src/game/dev/` (`DevMode.ts` is the hub), which `GameClient` imports only
-inside `import.meta.env.DEV` checks. A build replaces that with `false` and drops the import, so
+inside `DEV_TOOLS` checks (`src/game/playtest.ts`: the dev server's `import.meta.env.DEV`, or a
+playtest build's). A build replaces that with `false` and drops the import, so
 none of it is in the website, the apps or their source maps, and no URL flag can turn it on.
 `scripts/dev/check-dev-leaks.ts` checks a build for it; run it after `bun run build` whenever you
 touch the menu. Keep it that way: no dev tool behind a URL flag alone, and nothing from

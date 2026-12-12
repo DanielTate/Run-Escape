@@ -35,9 +35,11 @@ const CSS = `
 .dev-menu{position:fixed;top:230px;left:12px;z-index:10000;width:300px;color:#e8e8ea;
   font:12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:rgba(22,23,27,.94);
   border:1px solid rgba(255,255,255,.12);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);
-  user-select:none;overflow:hidden}
+  user-select:none;overflow:hidden;display:flex;flex-direction:column;
+  max-width:calc(100vw - 16px);max-height:calc(100dvh - 238px)}
+@media (max-height:700px){.dev-menu{top:8px;max-height:calc(100dvh - 16px)}}
 .dev-menu *{box-sizing:border-box}
-.dev-menu-head{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:move;
+.dev-menu-head{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:move;touch-action:none;
   background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.08)}
 .dev-menu-title{font-weight:600;flex:1;letter-spacing:.02em}
 .dev-menu-dot{width:7px;height:7px;border-radius:50%;background:#f5b942}
@@ -45,7 +47,7 @@ const CSS = `
   border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06)}
 .dev-menu-close{all:unset;cursor:pointer;color:#999;font-size:16px;line-height:1;padding:0 2px}
 .dev-menu-close:hover{color:#fff}
-.dev-menu-body{padding:4px 10px 10px}
+.dev-menu-body{padding:4px 10px 10px;overflow-y:auto;min-height:0}
 .dev-menu-section{margin-top:8px;font-size:10px;font-weight:600;letter-spacing:.08em;
   text-transform:uppercase;color:#8b8d94}
 .dev-menu-row{display:flex;align-items:center;gap:8px;padding:6px 0}
@@ -271,7 +273,11 @@ export class DevMenu {
         if (active?.tagName === "SELECT" && panel.contains(active)) {
             return;
         }
-        panel.replaceChildren(this.header(), this.body(), this.footer());
+        // Scrolled where it was (a phone's screen shows only some of it)
+        const scrolled = panel.querySelector(".dev-menu-body")?.scrollTop ?? 0;
+        const body = this.body();
+        panel.replaceChildren(this.header(), body, this.footer());
+        body.scrollTop = scrolled;
     }
 
     private header(): HTMLElement {
