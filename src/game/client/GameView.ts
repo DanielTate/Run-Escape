@@ -1904,7 +1904,8 @@ export class GameView {
     }
 
     // The Chambers' crabs room: its lit crystals (the cache's white crystal, a shade bigger than
-    // the dark one under it), a glow under each crab held, the orb, and its way ahead (Sim.crabsPath)
+    // the dark one under it), a glow under each crab held, over each unlit crystal the colour it
+    // wants, the orb, and its way ahead (Sim.crabsPath)
     // as a string of little orbs in the colour it'll be there. The coloured Energy focuses are
     // only a faint sparkle from above, so every orb's the white one's gem, tinted its colour.
     private drawCrabs(actors: ActorRenderer, sim: Sim): void {
@@ -1940,6 +1941,13 @@ export class GameView {
                 unlit: 1,
                 ...(colour !== "white" && { tint: CRAB_TINTS[colour], flash: -0.8 }),
             });
+        // Over each crystal not lit yet, the colour of orb it wants: unlit, they're all dark alike
+        puzzle.crabs.forEach((crab, i) => {
+            const crystal = def.crystals[i];
+            if (!crab.lit) {
+                orb(crystal.x, crystal.y, crystal.wants, -2, 1.2);
+            }
+        });
         const path = sim.crabsPath;
         // Every other tile: a string, not a bar
         for (let i = 1; i < (path?.tiles.length ?? 0); i += 2) {

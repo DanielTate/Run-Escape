@@ -106,6 +106,22 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         opens: TEKTON_OPENS,
     },
     {
+        // Kited out of his reach (the first playtest walked him round the room untouched), he
+        // charges down a strip at you, following a step taken too soon, and is open if he misses
+        name: "Hammer charge",
+        kind: "swing",
+        seq: TEKTON_CRUSH,
+        damage: 5,
+        windup: 1.3,
+        cooldown: 5,
+        range: 11,
+        minRange: 4.5,
+        weight: 4,
+        line: { width: 2.4, length: 10, dash: 8, track: 0.5 },
+        opens: TEKTON_OPENS,
+        message: "Tekton charges if you run from him! Wait till he's locked on, then step aside.",
+    },
+    {
         // Back to his anvil, over whoever's in his way (BossDef.retreat)
         name: "Lumbering back",
         kind: "surge",

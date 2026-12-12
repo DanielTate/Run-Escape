@@ -15206,10 +15206,14 @@ export class Sim {
             done: false,
             up: false,
         };
-        this.emit({
-            type: "notice",
-            message: "Stand by a crab to hold its colour, and bounce the orbs into the crystals!",
-        });
+        // The rules a step at a time: the first playtest couldn't tell how it worked from one line
+        for (const message of [
+            "Orbs roll out of the carving on the west wall, and turn right off every crab and wall.",
+            "A white orb takes the colour of the first crab it hits. Stand by a crab to keep it that colour.",
+            "Bounce an orb of the colour a crystal wants into it to light it. The little orbs show the way it'll go.",
+        ]) {
+            this.emit({ type: "notice", message, instruction: true });
+        }
     }
 
     // The crabs' colours, held by whoever stands by one; the orb on its way; the crowd coming in

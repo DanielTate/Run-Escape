@@ -1523,6 +1523,7 @@
   "enemy.tekton.spawn": "Tekton looks up from his anvil!",
   "boss.tekton.enrage.message": "Tekton is enraged!",
   "boss.tekton.retreat.message": "Tekton returns to his anvil to repair his hammer!",
+  "enemy.tekton.attack.message.1htbjqc": "Tekton charges if you run from him! Wait till he's locked on, then step aside.",
   "enemy.jewelled_crab_white.name": "Jewelled Crab",
   "enemy.jewelled_crab_red.name": "Jewelled Crab",
   "enemy.jewelled_crab_green.name": "Jewelled Crab",

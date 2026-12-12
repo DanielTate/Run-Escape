@@ -139,6 +139,9 @@ Ours:
   Lava burst, a `ring` of ten shadowed marks 4.5 tiles round the anvil: safe hugging him or well
   back. Lines from the anvil (`spokes`) were tried first and dropped: they ran through the walls,
   and their strips barely showed on the room's red floor.
+- **Hammer charge** (after the first playtest, where he was kited round the room untouched): out
+  of his swings' reach (`minRange` 4.5, up to 11 tiles) he charges down a strip at you (`line`,
+  dash 8, following you for half its windup), open if he misses.
 
 ### Vasa Nistirio (floor 3)
 
@@ -369,7 +372,9 @@ blue, 1.5 seconds each, never hurt nor hurting, and can be walked through; stand
 colour (only the nearest, if two are in reach), and 5 seconds after (3 on Challenge Mode). Its
 crystal lit (drawn as the cache's White crystal, 29762), the crab scuttles off and the next orb goes
 on past it. The orb's way ahead is drawn as a string of little orbs in the colour it'll be there
-(`Sim.crabsPath`), and the HUD says the colour the crystal it's headed for wants. Scavengers and
+(`Sim.crabsPath`), the HUD says the colour the crystal it's headed for wants, and an orb of the
+colour each unlit crystal wants floats over it. The room's rules come as three instructions, one
+at a time (the first playtest couldn't tell how it worked from the one line it had). Scavengers and
 lizardmen come in meanwhile. Playing with Lasers is no orb wasted once the first crystal's lit
 (`raidPuzzleMistake`, the `cleanPuzzle` goal). The bot holds the crab the orb's to turn off, from
 its side away from the others, once it shows the colour its crystal wants, waits just out of reach
