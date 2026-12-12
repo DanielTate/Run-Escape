@@ -2554,9 +2554,15 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     id: "chambers_of_xeric",
     name: "Chambers of Xeric",
     description:
-        "**A raid under Mount Quidamortem.** Fight through each floor's scavengers, then its " +
-        "rooms: bosses, and puzzles to solve under fire. The Great Olm waits at the bottom.\n\n" +
-        "**Each raid rolls** which of a floor's rooms it has, so no two play alike.",
+        "**A raid three floors under Mount Quidamortem.** Each floor starts with a hall of " +
+        "scavengers, then a few rooms: bosses like Tekton and Vasa Nistirio, or puzzles like the " +
+        "Jewelled crabs and the Tightrope. The Great Olm is at the bottom.\n\n" +
+        "**The rooms change every raid.** Each floor picks two of its boss rooms, and the first " +
+        "two floors add a puzzle.\n\n" +
+        "**Challenge Mode** opens after your first clear. It plays every room in a set order, " +
+        "its bosses are tougher with extra attacks, and its chest has rewards Normal doesn't.\n\n" +
+        "**Raid points** come from fast, clean rooms. They buy supplies after each room, and the " +
+        "more you earn, the better your chance of a purple at the end.",
     // Olmlet
     iconObjId: 20851,
     arena: getRecipeArena(CHAMBERS_OF_XERIC),
