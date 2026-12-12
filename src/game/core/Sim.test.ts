@@ -4415,6 +4415,22 @@ describe("maps", () => {
         }
     });
 
+    // BossFightView.bulletLook draws nothing for one without, and its shots hit unseen
+    test("every boss's bullets have something to be drawn as", () => {
+        for (const def of ENEMIES) {
+            for (const attack of def.boss?.attacks ?? []) {
+                if (attack.pattern) {
+                    const look =
+                        attack.pattern.look ??
+                        attack.lookId ??
+                        attack.shards?.spotAnim ??
+                        attack.spotAnim;
+                    expect(look, `${def.id}'s ${attack.name}`).toBeDefined();
+                }
+            }
+        }
+    });
+
     test("Damis rises in his second form, and is killed in it", () => {
         const sim = createSim("warrior", 1, "desert");
         const boss = sim.spawnEnemy(getEnemy("damis"), "boss", { x: 1040.5, y: 1036.5 })!;

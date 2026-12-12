@@ -1940,6 +1940,11 @@ const OLM_RISE = 7335;
 const CRYSTAL_FALL = 1340;
 const ACID = 1354;
 const OLM_BRIGHT = 0.6;
+// What his shots are drawn as: his ranged crystal (as the falling crystals), his magic orb and his
+// lightning. A pattern with no look flies unseen (BossFightView.bulletLook).
+const OLM_SHARD = CRYSTAL_FALL;
+const OLM_ORB = 1339;
+const OLM_LIGHTNING = 1356;
 
 const OLM_ATTACKS: BossAttackDef[] = [
     // What he does in every phase: what he spits at whoever he's looking at
@@ -1947,6 +1952,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Crystal shards",
         kind: "pattern",
         seq: OLM_ATTACK,
+        spotAnim: OLM_SHARD,
         damage: 5,
         windup: 1,
         cooldown: 0,
@@ -1968,6 +1974,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Magic orbs",
         kind: "pattern",
         seq: OLM_ATTACK,
+        spotAnim: OLM_ORB,
         damage: 5,
         windup: 1.2,
         cooldown: 0,
@@ -2113,6 +2120,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
     {
         name: "Lightning",
         kind: "pattern",
+        spotAnim: OLM_LIGHTNING,
         damage: 5,
         windup: 1.2,
         cooldown: 0,
