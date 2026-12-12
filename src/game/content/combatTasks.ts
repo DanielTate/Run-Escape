@@ -59,8 +59,8 @@ export const COMBAT_SPEED_SECONDS = {
     awakenedLeviathan: 150,
     ocellus: 330,
     // A whole Chambers of Xeric raid, Normal's and Challenge Mode's
-    chambers: 1200,
-    chambersChallenge: 2100,
+    chambers: 1020,
+    chambersChallenge: 1800,
 };
 
 const ACT_II = ["stranglewood", "lassar_undercity", "ghorrock", "scar"];
