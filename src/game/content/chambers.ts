@@ -1945,6 +1945,9 @@ const OLM_BRIGHT = 0.6;
 const OLM_SHARD = CRYSTAL_FALL;
 const OLM_ORB = 1339;
 const OLM_LIGHTNING = 1356;
+// A crystal dropping into each shadow as it comes (a shadowed mark draws no spot animation of its
+// own, so they landed unseen)
+const OLM_CRYSTAL_FALLS = { spotAnim: CRYSTAL_FALL, height: 8, scale: 2.5 };
 
 const OLM_ATTACKS: BossAttackDef[] = [
     // What he does in every phase: what he spits at whoever he's looking at
@@ -2085,6 +2088,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         range: 60,
         weight: 3,
         chain: { times: 4, windup: 0.7 },
+        falls: OLM_CRYSTAL_FALLS,
         message: "Crystals fall on you! Keep moving!",
         ground: { spots: [{ shape: "player" }], radius: 1, spotAnim: CRYSTAL_FALL, shadow: true },
     },
@@ -2093,6 +2097,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         kind: "ground",
         power: "crystal",
         seq: OLM_ATTACK,
+        falls: { spotAnim: 1357, height: 8, scale: 3 },
         damage: 8,
         windup: 2.4,
         cooldown: 7,
@@ -2164,6 +2169,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
     {
         name: "Crystal rain",
         kind: "ground",
+        falls: OLM_CRYSTAL_FALLS,
         damage: 7,
         windup: 1.2,
         cooldown: 0,
@@ -2181,6 +2187,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
     {
         name: "Crystals from the ceiling",
         kind: "ground",
+        falls: OLM_CRYSTAL_FALLS,
         power: "head",
         damage: 7,
         windup: 1.2,

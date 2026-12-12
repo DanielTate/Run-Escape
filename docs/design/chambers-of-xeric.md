@@ -337,6 +337,10 @@ Ours:
 - **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
   `OlmDef.hardHandPhases` (4): a power each over the first three, never one he's had, then all
   three; the hits come from `MapDef.hard`.
+- **What's seen** (after the first playtest, where three attacks hit unseen): his shards, magic
+  orbs and lightning fly as his own spot animations (1340, 1339, 1356), and every crystal that
+  falls drops into its shadow as it comes (`BossAttackDef.falls` with a `spotAnim`: his shard,
+  and the bombs' crystal, 1357), since a shadowed mark's own look is faint.
 
 ## 6. The puzzle rooms
 

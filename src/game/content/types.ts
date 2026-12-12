@@ -1264,8 +1264,12 @@ export type BossAttackDef = {
         look?: string;
     };
     // Blasts: what lands, drawn falling into each circle from height tiles up over the windup,
-    // as this enemy's model playing its walk (Ba-Ba's boulder, spinning), scale times its size
-    falls?: { look: string; height: number; scale: number };
+    // as this enemy's model playing its walk (Ba-Ba's boulder, spinning), or this spot animation
+    // (the Olm's crystals), scale times its size
+    falls?: { height: number; scale: number } & (
+        | { look: string }
+        | { spotAnim: number; look?: never }
+    );
     // Blasts: marked by a shadow on the floor rather than a red circle, with this spot animation
     // played at each spot over the windup (the debris coming down ahead of Ba-Ba's boulder)
     shadow?: { debrisSpotAnim?: number };

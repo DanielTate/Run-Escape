@@ -454,6 +454,7 @@ export function getSpotAnimIds(): number[] {
                 attack.spotAnim,
                 attack.impactSpotAnim,
                 attack.shards?.spotAnim,
+                attack.falls?.look === undefined ? attack.falls?.spotAnim : undefined,
             );
             add(attack.ground?.spotAnim, attack.ground?.middleSpotAnim, attack.windupSpotAnim);
             // An exhumed's orb as it heals its boss, and its end as it's smothered
