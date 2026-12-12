@@ -596,3 +596,13 @@ levels on after the first hall and 1.5 after the others (wizard, 9 raids: 3 won,
 so it's in line. Vasa Minirio's siphon is not: with it along the wizard won 10 raids in 12 and the
 ranger all 12 (6 each without), as 1% of what a raid's bosses take is about 1900 hitpoints back over
 a raid, 780 of them at the Olm, against a hero's 50 to 60. So it's halved, to 0.5%.
+
+**Challenge Mode** (2026-12-11, `HARD=1 META=max ARMOURY=max DODGE=1`, seeds 1-4 a style, every
+room in order). At the bosses' 1.5 hitpoints and 1.3 damage for everything, 7 raids in 12 died in
+the first scavenger hall, at levels 1 to 8, and none won; Tekton's first lava (eight lines, two
+sets) left no ground by the anvil to stand on and took the warriors' 50 hitpoints in 30 seconds.
+So the crowds take `hard.crowd` (1.15) and the bosses keep theirs, and the lava's four lines with
+the diagonals safe. Then: the ranger won 1 raid in 4, the others died across the raid (2 wizards
+in the first hall, 2 warriors at the shamans, the floor 3 hall, the Guardians, the Olm twice, once
+at his head alone after 6 minutes of him). No room stops a style, so by Steven's rule it's left
+there for playtests: Challenge Mode is meant to be the hard one.
