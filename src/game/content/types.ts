@@ -5039,8 +5039,8 @@ export type ThievingPuzzleDef = {
 // The Chambers of Xeric's Tightrope, a room with no boss. Its guards (deathly rangers and mages,
 // standing still where they are, out in the chasm) fire across the rope together every `every`
 // seconds (hardEvery on hard), each down the rope's tiles within lane tiles of its own column,
-// warned warn seconds before: a hit's the guard's own damage, named its attack, and a guard
-// that's killed rises again where it stood respawn seconds later. The keystone (drawn as keystone.locId) is taken standing within its
+// warned warn seconds before: a hit's the guard's own damage, named its attack. The guards can't
+// be hit (EnemyDef.unhittable), so the crossing's timing is the puzzle. The keystone (drawn as keystone.locId) is taken standing within its
 // reach and carried back to the barrier (drawn as barrier.locId, turned yaw): there the room's
 // done, and the guards still up are gone. A carrier who goes down drops it back where it was.
 export type TightropePuzzleDef = {
@@ -5051,7 +5051,6 @@ export type TightropePuzzleDef = {
     every: number;
     hardEvery: number;
     warn: number;
-    respawn: number;
     keystone: { x: number; y: number; locId: number; reach: number };
     barrier: { x: number; y: number; locId: number; yaw: number; reach: number };
 };

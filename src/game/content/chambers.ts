@@ -1200,10 +1200,9 @@ const ROPE_WEST = ropeRoom.at(3282, 5367);
 const ROPE_EAST = ropeRoom.at(3290, 5367);
 const ENTRANCE = ropeRoom.at(3279, 5345);
 
-// Never moving, out on the chasm's islands, and only firing across the rope (TightropePuzzleDef):
-// a lot of hitpoints, so it's a while to kill them all from the platforms, and a quick crossing
-// between volleys leaves them be (at 600, a strong ranger's weapons killed all four on its way
-// over and back)
+// Never moving, out on the chasm's islands, and only firing across the rope (TightropePuzzleDef).
+// Out of reach: killable, a geared hero's area weapons killed all four at once and the rope was a
+// walk (the first playtest), so the crossing's timing is the whole puzzle
 const deathly = (id: string, name: string, npcId: number, idle: number, walk: number) =>
     ({
         id,
@@ -1219,6 +1218,7 @@ const deathly = (id: string, name: string, npcId: number, idle: number, walk: nu
         radius: 0.35,
         xp: 60,
         stationary: true,
+        unhittable: true,
         knockbackResist: 1,
         sounds: { attack: 2564, hit: 513, death: 512 },
     }) satisfies EnemyDef;
@@ -1250,8 +1250,6 @@ const TIGHTROPE_PUZZLE: TightropePuzzleDef = {
     every: 4.5,
     hardEvery: 3.6,
     warn: 1.5,
-    // A killed guard buys a gap in the volleys, not the room: killing all four made it a walk
-    respawn: 8,
     keystone: { ...ropeRoom.at(3292, 5370), locId: COX_KEYSTONE, reach: 1.3 },
     // Shimmering barrier, across the gap's two tiles
     barrier: { x: ENTRANCE.x + 0.5, y: ENTRANCE.y, locId: 29749, yaw: 512, reach: 2.5 },

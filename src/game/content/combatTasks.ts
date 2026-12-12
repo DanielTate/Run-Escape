@@ -1060,7 +1060,7 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         // up, which isn't a kill
         id: "no_time_for_death",
         name: "No Time for Death",
-        description: "Clear the Tightrope without killing a deathly ranger or mage.",
+        description: "Clear the Tightrope without a deathly ranger or mage hitting you.",
         tier: "master",
         type: "mechanical",
         mapId: COX,

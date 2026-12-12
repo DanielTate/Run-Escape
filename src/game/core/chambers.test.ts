@@ -864,12 +864,16 @@ describe("the Tightrope", () => {
                 if (e.type === "playerHit" && e.attack) {
                     hits.push(e.attack);
                 }
+                // A volley taken is the puzzle's mistake (No Time for Death)
+                if (e.type === "raidPuzzleMistake") {
+                    hits.push("mistake");
+                }
             }
         }
         return hits;
     }
 
-    it("fires down each guard's stretch of the rope, and a guard killed rises again a while after", () => {
+    it("fires down each guard's stretch of the rope, and its guards can't be hit", () => {
         const sim = fight(TIGHTROPE_MAP);
         seconds(sim, 0.2);
         const room = roomOf(sim);
@@ -884,22 +888,13 @@ describe("the Tightrope", () => {
             sim.player.invulnerable = 0;
             sim.player.hp = sim.player.maxHp;
         };
-        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([ranger.attack]);
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual(["mistake", ranger.attack]);
         expect(untilVolley(sim, stand(1021.5, 1028.5))).toEqual([]);
-        // Killed: a mistake, and its stretch is safe
+        // Out of reach: killing all four from the platform made the rope a walk
         const enemy = sim.enemies.find((e) => e.uid === room.guards[0].uid)!;
-        sim.damageEnemy(enemy, 1e9, 0, enemy.x, enemy.y);
-        let mistakes = 0;
-        for (let i = 0; i < 3; i++) {
-            sim.step();
-            mistakes += sim.takeEvents().filter((e) => e.type === "raidPuzzleMistake").length;
-        }
-        expect(mistakes).toBe(1);
-        expect(untilVolley(sim, stand(1020.5, 1030.5))).toEqual([]);
-        // Back where it stood once its time's up, and firing down its stretch again
-        seconds(sim, TEST_PUZZLE.respawn);
-        expect(sim.enemies.some((e) => e.uid === room.guards[0].uid && !e.dead)).toBe(true);
-        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([ranger.attack]);
+        expect(sim.damageEnemy(enemy, 1e9, 0, enemy.x, enemy.y)).toBe(0);
+        expect(enemy.dead).toBe(false);
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual(["mistake", ranger.attack]);
     });
 
     it("is cleared with the keystone brought to the barrier, its guards gone unkilled", () => {

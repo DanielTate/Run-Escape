@@ -403,8 +403,8 @@ crystal back, and the barrier opens.
 
 Ours: a narrow rope across a gap (`MapDef.floor`, holes off the rope: falling costs health and
 puts you back at the start). The rangers and mages fire in rows across the rope (Zachariah's
-crossbow rows, `ArenaFeatures.bolts`). Kill them or time the crossing. Pick up the keystone at
-the far side, carry it back.
+crossbow rows, `ArenaFeatures.bolts`). Time the crossing. Pick up the keystone at the far side,
+carry it back.
 
 Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `TightropePuzzleDef`), cleared once
 the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282
@@ -412,15 +412,15 @@ to 3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped fo
 the chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751)
 is left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
 Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
-mages (raid copies of 7559 and 7560, never moving, with their own hitpoints rather than the run's
-clock's, enough that a crossing's weapons fire leaves them standing) stand on the chasm's two
+mages (raid copies of 7559 and 7560, never moving, and out of reach: `unhittable`) stand on the chasm's two
 islands, either side of the rope, and fire together every 4.5 seconds (3.6 on Challenge Mode), each
 down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tiles glowing for the
-1.5 seconds before. A dead guard's stretch is safe until it rises again where it stood, 8
-seconds later (`respawn`): the first playtest killed all four and walked the rope, so a kill now
-buys a gap in the volleys, not the room. A carrier who goes down drops the keystone
-back on its pedestal. The keystone at the barrier takes the guards still up, which isn't a kill: No
-Time for Death is no guard killed (a death is a `raidPuzzleMistake`, the `cleanPuzzle` goal). The
+1.5 seconds before. They could be killed at first, and the first playtest's area weapons killed
+all four at once and walked the rope (a respawn after 8 seconds didn't help: over and back takes
+about 6), so they can't be hit and the timing is the puzzle, as OSRS's own isn't (its guards die,
+and OSRS's No Time for Death is to kill none). A carrier who goes down drops the keystone back on its
+pedestal. The keystone at the barrier takes the guards with it. No Time for Death is no volley
+taken (each one that hits is a `raidPuzzleMistake`, the `cleanPuzzle` goal). The
 bot waits by the rope till there's time to get past the guards' stretch before the next volley, and
 on the rope steers along it, nudged back to its middle (a tile-by-tile walk, its steps a moment
 late, swung either side of the rope's end and never got on).
@@ -462,26 +462,26 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 Solo only, as every CA. Taken from OSRS's where the mechanic exists here, with attack names
 unique on the map.
 
-| Task                           | Tier   | Goal                                                  |
-| ------------------------------ | ------ | ----------------------------------------------------- |
-| Chambers of Xeric Veteran      | elite  | Complete the raid 25 times                            |
-| Blind Spot                     | master | Kill Tekton without him hitting you                   |
-| Stop Drop and Roll             | master | Kill Vasa before his second teleport                  |
-| Redemption Enthusiast          | elite  | Kill the portal without Vespula landing               |
-| Mutta-diet                     | elite  | Kill the Muttadiles with no heal from the meat tree   |
-| Perfectly Balanced             | elite  | Kill the Vanguards without them resetting             |
-| Together We'll Fall            | elite  | Kill all three Vanguards within 10 seconds            |
-| Shayzien Specialist            | elite  | Kill the shamans without being hit by one             |
-| Dancing with Statues           | elite  | Kill the Guardians without a falling rock hitting you |
-| Cryo No More                   | elite  | Kill the Ice demon without taking damage              |
-| Playing with Lasers            | master | Clear the crabs without wasting an orb                |
-| No Time for Death              | master | Clear the Tightrope without killing a ranger or mage  |
-| Perfect Olm                    | master | Kill the Great Olm without being hit by his specials  |
-| Undying Raider                 | master | Complete the raid without dying                       |
-| Chambers of Xeric Speed-Chaser | master | Complete the raid in under the target                 |
-| Dust Seeker                    | elite  | Complete Challenge Mode in the target time            |
-| Immortal Raider                | master | Complete Challenge Mode without dying                 |
-| Chambers of Xeric: CM Master   | master | Kill the Great Olm 10 times on Challenge Mode         |
+| Task                           | Tier   | Goal                                                     |
+| ------------------------------ | ------ | -------------------------------------------------------- |
+| Chambers of Xeric Veteran      | elite  | Complete the raid 25 times                               |
+| Blind Spot                     | master | Kill Tekton without him hitting you                      |
+| Stop Drop and Roll             | master | Kill Vasa before his second teleport                     |
+| Redemption Enthusiast          | elite  | Kill the portal without Vespula landing                  |
+| Mutta-diet                     | elite  | Kill the Muttadiles with no heal from the meat tree      |
+| Perfectly Balanced             | elite  | Kill the Vanguards without them resetting                |
+| Together We'll Fall            | elite  | Kill all three Vanguards within 10 seconds               |
+| Shayzien Specialist            | elite  | Kill the shamans without being hit by one                |
+| Dancing with Statues           | elite  | Kill the Guardians without a falling rock hitting you    |
+| Cryo No More                   | elite  | Kill the Ice demon without taking damage                 |
+| Playing with Lasers            | master | Clear the crabs without wasting an orb                   |
+| No Time for Death              | master | Clear the Tightrope without a ranger or mage hitting you |
+| Perfect Olm                    | master | Kill the Great Olm without being hit by his specials     |
+| Undying Raider                 | master | Complete the raid without dying                          |
+| Chambers of Xeric Speed-Chaser | master | Complete the raid in under the target                    |
+| Dust Seeker                    | elite  | Complete Challenge Mode in the target time               |
+| Immortal Raider                | master | Complete Challenge Mode without dying                    |
+| Chambers of Xeric: CM Master   | master | Kill the Great Olm 10 times on Challenge Mode            |
 
 Kill-count tasks by room index and mechanic tasks by boss id, so Normal's rolled layout leaves
 them doable on every run that has the room (a task whose room wasn't rolled waits for one that
@@ -624,4 +624,4 @@ Mode is 2x hitpoints and 1.5x damage (from 1.5 and 1.3). With every adventurer, 
 (`META=max ARMOURY=max DODGE=1`): Normal won 31 raids in 80, most of the rest at the Olm; Challenge
 Mode won 1 in 76, with the shamans the first stop (24 raids) and the rest spread over floors 2 and
 3 and the Olm. No room stops a style. The same playtest found the Tightrope's guards could all be
-killed and the rope walked, so a killed guard now rises again 8 seconds later.
+killed and the rope walked, so they're out of reach now (the Tightrope, above).
