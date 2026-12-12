@@ -935,21 +935,25 @@ describe("the Tightrope", () => {
         expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual(["mistake", ranger.attack]);
     });
 
-    it("is cleared with the keystone brought to the barrier, its guards gone unkilled", () => {
+    it("is cleared with its keystones brought to the barrier one at a time, its guards gone unkilled", () => {
         const sim = fight(TIGHTROPE_MAP);
         seconds(sim, 0.2);
         const room = roomOf(sim);
-        sim.player.x = TEST_PUZZLE.keystone.x;
-        sim.player.y = TEST_PUZZLE.keystone.y;
-        seconds(sim, 0.2);
-        expect(room.carrier).toBe(0);
-        expect(sim.tightropeInfo).toEqual({ carrying: true, taken: true });
-        sim.player.x = TEST_PUZZLE.barrier.x + 1;
-        sim.player.y = TEST_PUZZLE.barrier.y;
         const events: string[] = [];
-        for (let i = 0; i < 6; i++) {
-            sim.step();
-            events.push(...sim.takeEvents().map((e) => e.type));
+        for (let trip = 0; trip < TEST_PUZZLE.trips; trip++) {
+            expect(room.done).toBe(false);
+            sim.player.x = TEST_PUZZLE.keystone.x;
+            sim.player.y = TEST_PUZZLE.keystone.y;
+            seconds(sim, 0.2);
+            expect(room.carrier).toBe(0);
+            expect(sim.tightropeInfo).toEqual({ carrying: true, taken: true });
+            sim.player.x = TEST_PUZZLE.barrier.x + 1;
+            sim.player.y = TEST_PUZZLE.barrier.y;
+            for (let i = 0; i < 6; i++) {
+                sim.step();
+                events.push(...sim.takeEvents().map((e) => e.type));
+            }
+            expect(room.brought).toBe(trip + 1);
         }
         expect(room.done).toBe(true);
         expect(events).not.toContain("raidPuzzleMistake");

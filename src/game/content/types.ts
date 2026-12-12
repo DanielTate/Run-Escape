@@ -780,6 +780,7 @@ export type OlmDef = {
     sink: { seconds: number; attack: string; every: number; message: string };
     specials: string[];
     specialEvery: number;
+    hardSpecialEvery?: number;
     clench: { share: number; window: number; seconds: number; message: string };
     // Its frames in the wall as the game draws them (GameView.drawOlm, OLM_WALL), a side each: their
     // middles in world tiles, turned yaw
@@ -5060,6 +5061,9 @@ export type TightropePuzzleDef = {
     every: number;
     hardEvery: number;
     warn: number;
+    // Keystones the barrier takes, one a crossing there and back (hardTrips on hard)
+    trips: number;
+    hardTrips: number;
     keystone: { x: number; y: number; locId: number; reach: number };
     barrier: { x: number; y: number; locId: number; yaw: number; reach: number };
 };

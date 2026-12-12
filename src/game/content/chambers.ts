@@ -1272,6 +1272,9 @@ const TIGHTROPE_PUZZLE: TightropePuzzleDef = {
     every: 3.2,
     hardEvery: 2.8,
     warn: 1.5,
+    // One there and back was a walk (the playtest's), so more
+    trips: 2,
+    hardTrips: 3,
     keystone: { ...ropeRoom.at(3292, 5370), locId: COX_KEYSTONE, reach: 1.3 },
     // Shimmering barrier, across the gap's two tiles
     barrier: { x: ENTRANCE.x + 0.5, y: ENTRANCE.y, locId: 29749, yaw: 512, reach: 2.5 },
@@ -1929,17 +1932,35 @@ const MUTTADILE_BIG: EnemyDef = {
                 impact: { shake: 0.4 },
             },
             {
+                // Three globs, spread about where you stand: one alone was a sidestep (the
+                // playtest's "stands there and takes punishment")
                 name: "Glob",
-                kind: "projectile",
+                kind: "blast",
                 seq: MUTTADILE_SPIT,
                 spotAnim: 1291,
                 damage: 5,
-                windup: 0.8,
+                windup: 1.3,
                 cooldown: 0,
                 range: 14,
                 minRange: 3.5,
                 weight: 3,
-                speed: 8,
+                radius: 1.5,
+                count: 3,
+                spread: 3,
+            },
+            {
+                // From afar she lunges down a strip at you, as Tekton charges
+                name: "Lunge",
+                kind: "swing",
+                seq: MUTTADILE_BITE,
+                damage: 7,
+                windup: 1.2,
+                cooldown: 5,
+                range: 12,
+                minRange: 4.5,
+                weight: 3,
+                line: { width: 2.6, length: 10, dash: 9, track: 0.5 },
+                message: "The Muttadile lunges if you keep away! Step aside once she's locked on.",
             },
             {
                 name: "Barge",
@@ -2066,8 +2087,9 @@ const OLM_ATTACKS: BossAttackDef[] = [
             shape: "closing",
             count: 18,
             volleys: 2,
-            interval: 1.6,
-            speed: 2.9,
+            // Quicker after the playtest's "could speed up fire rings"
+            interval: 1.2,
+            speed: 3.4,
             range: 6,
             radius: 0.5,
             distance: 5,
@@ -2358,6 +2380,8 @@ const GREAT_OLM: EnemyDef = {
             },
             specials: ["Crystal burst", "Lightning", "Teleport portals"],
             specialEvery: 9,
+            // Challenge Mode's come quicker (the playtest's: "could be faster, or numerous")
+            hardSpecialEvery: 6,
             clench: {
                 share: 0.06,
                 window: 5,

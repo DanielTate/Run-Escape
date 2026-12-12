@@ -1605,6 +1605,8 @@ export type TightropeRoom = {
     guards: { uid: number }[];
     nextVolleyTick: number;
     carrier: number;
+    // Keystones brought to the barrier so far (TightropePuzzleDef.trips)
+    brought: number;
     done: boolean;
     up: boolean;
 };
@@ -15456,17 +15458,22 @@ export class Sim {
             guards,
             nextVolleyTick: this.tick + secondsToTicks(this.tightropeEvery(def)),
             carrier: -1,
+            brought: 0,
             done: false,
             up: false,
         };
         this.emit({
             type: "notice",
-            message: "Cross the rope between volleys, and bring the keystone back to the barrier!",
+            message: `Cross the rope between volleys, and bring ${this.tightropeTrips(def)} keystones back to the barrier, one at a time!`,
         });
     }
 
     private tightropeEvery(def: TightropePuzzleDef): number {
         return this.hard ? def.hardEvery : def.every;
+    }
+
+    private tightropeTrips(def: TightropePuzzleDef): number {
+        return this.hard ? def.hardTrips : def.trips;
     }
 
     // The guards' volleys down the rope, and the keystone taken, dropped or brought to the barrier
@@ -15504,8 +15511,18 @@ export class Sim {
                 puzzle.carrier === hero.index &&
                 fm.hypot(def.barrier.x - x, def.barrier.y - y) <= def.barrier.reach
             ) {
-                this.endTightrope(puzzle);
-                return;
+                puzzle.brought++;
+                puzzle.carrier = -1;
+                const left = this.tightropeTrips(def) - puzzle.brought;
+                if (left <= 0) {
+                    this.endTightrope(puzzle);
+                    return;
+                }
+                // Another on its pedestal across the rope
+                this.emit({
+                    type: "notice",
+                    message: `The barrier weakens! Another keystone appears across the rope (${left} more).`,
+                });
             }
         }
     }
@@ -20679,7 +20696,7 @@ export class Sim {
                 had: [],
                 hands: [],
                 special: 0,
-                nextSpecial: this.tick + secondsToTicks(def.specialEvery),
+                nextSpecial: this.tick + secondsToTicks(this.olmSpecialEvery(def)),
                 clench: [],
             };
             this.riseOlm(enemy, def);
@@ -20727,13 +20744,17 @@ export class Sim {
             !state.windup &&
             this.tick >= state.channelEnd
         ) {
-            olm.nextSpecial = this.tick + secondsToTicks(def.specialEvery);
+            olm.nextSpecial = this.tick + secondsToTicks(this.olmSpecialEvery(def));
             const name = def.specials[olm.special % def.specials.length];
             olm.special++;
             this.startBossAttack(enemy, this.olmAttack(enemy, name));
             return true;
         }
         return false;
+    }
+
+    private olmSpecialEvery(def: OlmDef): number {
+        return this.hard ? (def.hardSpecialEvery ?? def.specialEvery) : def.specialEvery;
     }
 
     private olmHandPhases(def: OlmDef): number {
@@ -20766,7 +20787,7 @@ export class Sim {
             hand.aggro = true;
         }
         olm.clench = [];
-        olm.nextSpecial = this.tick + secondsToTicks(def.specialEvery);
+        olm.nextSpecial = this.tick + secondsToTicks(this.olmSpecialEvery(def));
         const names = olm.powers.join(", ");
         this.emit({
             type: "notice",

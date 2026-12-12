@@ -225,7 +225,10 @@ over a `surge`), each stay an `enemyHealed` from the tree; killed meanwhile, the
 CM: `EnemyDef.regrows`, the tree back 20 seconds after it's cut down, once. The big one's
 Shockwave is a swing all round her up close. Mutta-diet is a `kill` of both, `all`, `without:
 ["heals"]` with the tree as `healers`. Their bite, spit, eat, stomp and death seqs (7420, 7421,
-7422, 7424, 7426) are picked by reach and height, not seen.
+7422, 7424, 7426) are picked by reach and height, not seen. Two playtests found the big one
+stood and took it ("does nothing", "stands there and takes punishment"): her Glob is three spit
+blasts spread round where you stand, not one shot to sidestep, and from 4.5 tiles off she lunges
+down a strip at you (Lunge, as Tekton's Hammer charge).
 
 ### The Vanguards (floor 2)
 
@@ -342,7 +345,9 @@ Ours:
 - **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
   `OlmDef.hardHandPhases` (4): a power each over the first three, never one he's had, then all
   three; the hits come from `MapDef.hard`. With his fire, Twin flame walls too (`hard`): two
-  closing rings 1.6 seconds apart, quicker in, after the playtest found the rings' movement fun.
+  closing rings 1.2 seconds apart, quicker in, after the playtest found the rings' movement fun
+  (from 1.6, after the next asked for them faster still). His specials come every 6 seconds rather
+  than 9 (`OlmDef.hardSpecialEvery`).
 - **What's seen** (after the first playtest, where three attacks hit unseen): his shards, magic
   orbs and lightning fly as his own spot animations (1340, 1339, 1356), and every crystal that
   falls drops into its shadow as it comes (`BossAttackDef.falls` with a `spotAnim`: his shard,
@@ -431,7 +436,10 @@ down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tile
 all four at once and walked the rope (a respawn after 8 seconds didn't help: over and back takes
 about 6), so they can't be hit and the timing is the puzzle, as OSRS's own isn't (its guards die,
 and OSRS's No Time for Death is to kill none). A carrier who goes down drops the keystone back on its
-pedestal. The keystone at the barrier takes the guards with it. No Time for Death is no volley
+pedestal. The barrier takes two keystones (three on Challenge Mode: `trips`, `hardTrips`), one a
+crossing there and back, another on the pedestal as each is brought (`TightropeRoom.brought`),
+after a playtest crossed once and back untouched. The last keystone at the barrier takes the
+guards with it. No Time for Death is no volley
 taken (each one that hits is a `raidPuzzleMistake`, the `cleanPuzzle` goal). The
 bot waits by the rope till there's time to get past the guards' stretch before the next volley, and
 on the rope steers along it, nudged back to its middle (a tile-by-tile walk, its steps a moment
