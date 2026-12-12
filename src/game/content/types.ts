@@ -5013,7 +5013,8 @@ export type RaidPuzzleDef =
 // trough they're fed to the corrupted scavenger (scavenger.enemyId at scavenger.at, never hurt),
 // one every feed seconds; goal grubs (perHero more for each hero past the first) and it's full
 // and asleep (scavenger.asleepId): the room's done. Left unfed hungry.after seconds it loses a grub
-// every hungry.every seconds. The crowd comes in meanwhile, as the Ice demon's.
+// every hungry.every seconds. The crowd comes in meanwhile, as the Ice demon's. On hard, hard's
+// goal and poisoned chests instead.
 export type ThievingPuzzleDef = {
     kind: "thieving";
     chests: { x: number; y: number }[];
@@ -5036,6 +5037,7 @@ export type ThievingPuzzleDef = {
     feed: number;
     goal: number;
     perHero: number;
+    hard: { goal: number; poisonChests: number };
     hungry: { after: number; every: number };
     crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
 };

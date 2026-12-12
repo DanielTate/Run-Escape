@@ -15566,10 +15566,11 @@ export class Sim {
             shutTick: -1,
         }));
         const order = def.chests.map((_, i) => i);
-        for (let i = 0; i <= def.poison.chests; i++) {
+        const poisoned = this.hard ? def.hard.poisonChests : def.poison.chests;
+        for (let i = 0; i <= poisoned; i++) {
             const pick = i + this.rng.int(order.length - i);
             [order[i], order[pick]] = [order[pick], order[i]];
-            chests[order[i]].holds = i < def.poison.chests ? "poison" : "bats";
+            chests[order[i]].holds = i < poisoned ? "poison" : "bats";
         }
         this.useSpawnHero();
         const scavenger = this.spawnEnemy(
@@ -15588,7 +15589,7 @@ export class Sim {
             grubs: this.heroes.map(() => 0),
             feeding: this.heroes.map(() => 0),
             fed: 0,
-            goal: def.goal + def.perHero * (this.heroes.length - 1),
+            goal: (this.hard ? def.hard.goal : def.goal) + def.perHero * (this.heroes.length - 1),
             clouds: [],
             scavengerUid: scavenger?.uid ?? -1,
             fedTick: tick,

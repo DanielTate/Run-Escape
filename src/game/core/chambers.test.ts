@@ -1009,6 +1009,16 @@ describe("the Thieving room", () => {
         }
     }
 
+    it("wants more grubs on Challenge Mode, from more poisoned chests", () => {
+        const sim = fight(THIEVING_MAP, true);
+        seconds(sim, 0.2);
+        const room = roomOf(sim);
+        expect(room.goal).toBe(TEST_PUZZLE.hard.goal);
+        expect(room.chests.filter((c) => c.holds === "poison")).toHaveLength(
+            TEST_PUZZLE.hard.poisonChests,
+        );
+    });
+
     it("has a chest stood on give its grubs, fed at the trough, and is done once full", () => {
         const sim = fight(THIEVING_MAP);
         seconds(sim, 0.2);

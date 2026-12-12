@@ -957,6 +957,9 @@ const THIEVING_PUZZLE: ThievingPuzzleDef = {
     feed: 0.25,
     goal: 30,
     perHero: 15,
+    // Challenge Mode: half again the grubs, from more chests' worth of poison (the first playtest
+    // found Normal's a walk)
+    hard: { goal: 45, poisonChests: 5 },
     hungry: { after: 25, every: 3 },
     crowd: {
         enemies: [
@@ -1263,8 +1266,10 @@ const TIGHTROPE_PUZZLE: TightropePuzzleDef = {
         guard(COX_DEATHLY_RANGER, 3287, 5364),
     ],
     lane: 1,
-    every: 4.5,
-    hardEvery: 3.6,
+    // Volleys close enough that a crossing has no time to spare: the guards' stretch is 6 tiles,
+    // 2 seconds at a hero's pace (at 4.5, the first playtest crossed first try)
+    every: 3.2,
+    hardEvery: 2.8,
     warn: 1.5,
     keystone: { ...ropeRoom.at(3292, 5370), locId: COX_KEYSTONE, reach: 1.3 },
     // Shimmering barrier, across the gap's two tiles

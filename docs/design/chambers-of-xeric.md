@@ -422,7 +422,7 @@ the chasm's floor under them unblocked): the only way across, with no falling. T
 is left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
 Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
 mages (raid copies of 7559 and 7560, never moving, and out of reach: `unhittable`) stand on the chasm's two
-islands, either side of the rope, and fire together every 4.5 seconds (3.6 on Challenge Mode), each
+islands, either side of the rope, and fire together every 3.2 seconds (2.8 on Challenge Mode), each
 down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tiles glowing for the
 1.5 seconds before. They could be killed at first, and the first playtest's area weapons killed
 all four at once and walked the rope (a respawn after 8 seconds didn't help: over and back takes
@@ -638,3 +638,11 @@ killed and the rope walked, so they're out of reach now (the Tightrope, above).
 Then the shamans: "very fast to kill, just lots of movement", so each has 12000 (from 7500). Seeds
 1-4, warrior, wizard and ranger: on Normal none died there (35 to 114 seconds) and 3 raids in 12
 won; on Challenge Mode they ended 4 in 12, as before the change (24 in 76).
+
+The puzzles next: the Tightrope was crossed first try, so its volleys come every 3.2 seconds (2.8
+on Challenge Mode), from 4.5 and 3.6, against a 2-second crossing; the bot now waits at the
+guards' stretch's edge rather than back at the rope's end, or it can't fit one in. Thieving on
+Challenge Mode wants 45 grubs from 5 poisoned chests (`ThievingPuzzleDef.hard`), Normal's 30 from
+3. Seeds 1-4, warrior, wizard and ranger: every Tightrope crossed in 16 to 24 seconds on either
+mode, untouched; Thieving took about 50 seconds on Normal and 80 to 94 on Challenge Mode, with no
+raid lost in either room.

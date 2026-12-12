@@ -127,7 +127,10 @@ function tightropeMove(sim: Sim, puzzle: TightropeRoom): Point | undefined {
         player.x < def.rope.x1 + 1 &&
         (east ? player.x < def.rope.x1 : player.x > def.rope.x0);
     const lineUp = Math.max(-1, Math.min(1, def.rope.y - player.y));
-    if (x0 < x1 && byRope && (player.x < x0 - 0.4 || player.x > x1 + 0.4)) {
+    // Waiting at the stretch's edge, not back at the rope's end: from there a crossing barely fits
+    // between volleys
+    const toStretch = east ? x0 - player.x : player.x - x1;
+    if (x0 < x1 && byRope && toStretch > 0.4 && toStretch < 1) {
         const across = east ? x1 - player.x : player.x - x0;
         const needs = ((across + ROPE_SPARE) / ROPE_PACE) * TICKS_PER_SECOND;
         if (across > 0 && puzzle.nextVolleyTick - sim.tick < needs) {
