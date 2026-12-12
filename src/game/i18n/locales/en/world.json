@@ -1595,6 +1595,7 @@
   "boss.cox_muttadile_submerged.enrage.partner.message": "The big Muttadile rises from the pool!",
   "enemy.cox_muttadile_big.name": "Muttadile",
   "boss.cox_muttadile_big.retreat.message": "The Muttadile runs to the meat tree to eat! Cut it down!",
+  "enemy.cox_muttadile_big.attack.message.14z8wcv": "The Muttadile lunges if you keep away! Step aside once she's locked on.",
   "enemy.cox_meat_tree.name": "Meat tree",
   "enemy.great_olm.name": "Great Olm",
   "enemy.great_olm.spawn": "The Great Olm rises!",

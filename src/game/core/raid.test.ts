@@ -3,7 +3,12 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ENEMIES, getEnemy } from "../content/enemies";
 import { getMapEnemies } from "../content/mapEnemies";
 import { MAP_BY_ID, RAID_MAPS, getMap } from "../content/maps";
-import { NYLOCAS_HALL_CROWD, NYLOCAS_RING, getRoomPoints } from "../content/raids";
+import {
+    HARD_UNIQUE_CHANCE,
+    NYLOCAS_HALL_CROWD,
+    NYLOCAS_RING,
+    getRoomPoints,
+} from "../content/raids";
 import { EXPERT_HAGIOS_KEEP, RAID_NYLOCAS_SPEED, RING_REST } from "../content/theatre";
 import {
     TROPHIES,
@@ -458,7 +463,7 @@ describe("raids", () => {
                     (e) => e.type === "notice" && e.message.includes("nothing you haven't found"),
                 ),
         ).toBe(true);
-        // Every purple found but a hard one left: no chance to show, the hard roll still made
+        // Every purple found but a hard one left: the hard roll's chance is the one shown
         sim.trophies.clear();
         sim.trophies.add(normal[0].id);
         let hardGiven = 0;
@@ -466,15 +471,16 @@ describe("raids", () => {
             sim.trophies.delete(hard[0].id);
             sim.takeEvents();
             sim["openRaidChest"]();
-            expect(sim.heroes[0].raidChest!.chance).toBe(0);
-            expect(sim.heroes[0].raidChest!.purpleLeft).toBe(false);
+            expect(sim.heroes[0].raidChest!.chance).toBe(HARD_UNIQUE_CHANCE);
+            expect(sim.heroes[0].raidChest!.purpleLeft).toBe(true);
+            expect(sim.heroes[0].raidChest!.allFound).toBe(false);
             const found = sim.heroes[0].raidChest!.found;
             hardGiven += found.length;
             if (found.length === 0) {
                 expect(sim.takeEvents()).toContainEqual(
                     expect.objectContaining({
                         type: "notice",
-                        message: "The chest holds no unique this time.",
+                        message: `The chest holds no unique this time (${HARD_UNIQUE_CHANCE * 100}% chance).`,
                     }),
                 );
             }
@@ -490,6 +496,7 @@ describe("raids", () => {
         const notices = all.takeEvents().flatMap((e) => (e.type === "notice" ? [e.message] : []));
         expect([...all.trophies]).toEqual([]);
         expect(all.getResult().raidChest!.chance).toBe(0);
+        expect(all.getResult().raidChest!.allFound).toBe(true);
         expect(notices.some((m) => m.includes("nothing you haven't found"))).toBe(true);
     });
 

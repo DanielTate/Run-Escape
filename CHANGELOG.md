@@ -18,6 +18,8 @@ the version in the corner).
   each, so one style alone won't get far. Its chest has the Metamorphic dust (the
   Olmlet's other forms, each with a raid passive of its own), the Twisted ancestral look and the
   Enhanced dark relic.
+- A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
+  nothing left in it you haven't found.
 
 ## 0.41.0 - 2026-12-10
 

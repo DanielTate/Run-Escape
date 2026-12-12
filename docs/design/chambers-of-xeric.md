@@ -94,7 +94,11 @@ The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Si
 so in co-op the best any of them has. Level 8 is about a level more by the first boss, level 12
 about two (the bot's wizard on the Theatre: Maiden at level 20 without, 20 with the relic, 22 with
 the enhanced one, 3 seeds each, noisy). Challenge Mode's are `hard` on their source: only its
-chest rolls them (`HARD_UNIQUE_CHANCE`, beside Normal's roll).
+chest rolls them (`HARD_UNIQUE_CHANCE`, beside Normal's roll). The chance the chest shows is of
+any unique, both rolls together, so a player with only Challenge Mode's left still sees theirs;
+with nothing left at all it says so (`RaidChest.allFound`). Points go by each room's boss time
+against its `par` and how little the player was hurt (`getRoomPoints`), so a slower raid has
+fewer.
 
 Each Olmlet form has a passive in a raid alone (`PetDef.raid`), for the hero it follows, so the
 form is a choice:
@@ -328,7 +332,9 @@ Ours:
 - **The head's gaze**: it looks at a third of the room and attacks there; standing where it isn't
   looking is the dodge (as Xarpus's `stare`, turned into zones).
 - **Phases**: each kill of both hands sinks him; crystals rain (`debris` marks), and he rises on
-  the other wall with a new power. Moving between the walls is Ocellus's `places`.
+  the other wall with a new power. Moving between the walls is Ocellus's `places`. What he has out
+  as he sinks (flames, lightning, marks) carries on: wiping it, as other bosses' phases do, left
+  nothing to dodge (the playtest: "takes out the danger").
 - **Powers**: fire (a wall of fire boxing a player in, burn that spreads to anyone close),
   acid (pools left behind, a trail under the target), crystal (falling crystals on a marked
   player, crystal bombs).
@@ -345,8 +351,9 @@ Ours:
 - **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
   `OlmDef.hardHandPhases` (4): a power each over the first three, never one he's had, then all
   three; the hits come from `MapDef.hard`. With his fire, Twin flame walls too (`hard`): two
-  closing rings 1.2 seconds apart, quicker in, after the playtest found the rings' movement fun
-  (from 1.6, after the next asked for them faster still). His specials come every 6 seconds rather
+  closing rings one after the other, quicker in (3.4 tiles a second, after the playtests asked for
+  faster fire), each held only 0.6 seconds so it's in before the next, 2.6 seconds apart: rings
+  that hold come one at a time (`BulletPatternDef.hold`, checked for every boss in `raid.test.ts`). His specials come every 6 seconds rather
   than 9 (`OlmDef.hardSpecialEvery`).
 - **What's seen** (after the first playtest, where three attacks hit unseen): his shards, magic
   orbs and lightning fly as his own spot animations (1340, 1339, 1356), and every crystal that

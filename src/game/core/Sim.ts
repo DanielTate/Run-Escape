@@ -1086,6 +1086,8 @@ export type RaidChest = {
     purpleLeft: boolean;
     found: string[];
     level?: number;
+    // Nothing in it they hadn't found already, so nothing it could have given
+    allFound?: boolean;
 };
 
 // The Tombs of Amascut's summary on the result screen, as OSRS's raid board has it: the raid
@@ -16213,6 +16215,8 @@ export class Sim {
                 pool.length > 0 ? Math.min(max, Math.max(min, hero.raidPointsEarned / points)) : 0;
             const purple = pool.length > 0 && this.rng.chance(chance) ? pick(pool) : undefined;
             const hardPool = this.hard ? missingOf(hero, true) : [];
+            // The chance shown is of any unique: the purple's, and hard mode's roll of its own
+            const hardChance = hardPool.length > 0 ? HARD_UNIQUE_CHANCE : 0;
             const hardOne =
                 hardPool.length > 0 && this.rng.chance(HARD_UNIQUE_CHANCE)
                     ? pick(hardPool)
@@ -16224,9 +16228,10 @@ export class Sim {
             );
             hero.raidChest = {
                 points: hero.raidPointsEarned,
-                chance,
-                purpleLeft: pool.length > 0,
+                chance: 1 - (1 - chance) * (1 - hardChance),
+                purpleLeft: pool.length > 0 || hardPool.length > 0,
                 found: found.map((t) => t.id),
+                allFound: pool.length === 0 && hardPool.length === 0 && found.length === 0,
             };
             this.emit(
                 {
@@ -16305,6 +16310,7 @@ export class Sim {
                 purpleLeft: purples.length > 0,
                 found: found.map((t) => t.id),
                 level,
+                allFound: missing.length === 0,
             };
             this.emit(
                 {
@@ -20728,7 +20734,8 @@ export class Sim {
                       ? def.powers
                       : [left[this.rng.int(left.length)] ?? def.powers[0]];
             olm.sinkUntil = this.tick + secondsToTicks(def.sink.seconds);
-            this.clearBossAttacks();
+            // What's already out (its flames, its lightning) carries on as it sinks: the
+            // playtest's "takes out the danger"
             enemy.bossState!.windup = undefined;
             this.emit({ type: "notice", message: def.sink.message });
             return true;

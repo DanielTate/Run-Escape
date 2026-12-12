@@ -481,6 +481,7 @@
     "ui.quest.reward": "Reward",
     "ui.quest.toggle_tooltip": "Show or hide the quests (Q)",
     "ui.quest.unlock": "Unlock",
+    "ui.raid.chest.all_found": "Nothing in it you haven't found already.",
     "ui.raid.chest.no_unique": "No unique this time.",
     "ui.raid.chest.points": "{points} raid points: a {chance}% chance of a unique",
     "ui.raid.chest.points_level": "{points} points at raid level {level}: a {chance}% chance of a unique",

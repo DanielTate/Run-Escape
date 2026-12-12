@@ -112,7 +112,9 @@ export function RaidChestView({ chest }: { chest: RaidChest }): JSX.Element {
                     ))}
                 </div>
             ) : (
-                <div className="ui-subtle">{t("ui.raid.chest.no_unique")}</div>
+                <div className="ui-subtle">
+                    {t(chest.allFound ? "ui.raid.chest.all_found" : "ui.raid.chest.no_unique")}
+                </div>
             )}
         </div>
     );

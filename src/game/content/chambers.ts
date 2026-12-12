@@ -2087,14 +2087,15 @@ const OLM_ATTACKS: BossAttackDef[] = [
             shape: "closing",
             count: 18,
             volleys: 2,
-            // Quicker after the playtest's "could speed up fire rings"
-            interval: 1.2,
+            // Quick to close after the playtest's "could speed up fire rings", and held only
+            // briefly, so each is in before the next (BulletPatternDef.hold: one at a time)
+            interval: 2.6,
             speed: 3.4,
             range: 6,
             radius: 0.5,
             distance: 5,
             gap: 2,
-            hold: 1.2,
+            hold: 0.6,
             bright: OLM_BRIGHT,
         },
     },

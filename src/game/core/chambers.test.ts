@@ -168,6 +168,24 @@ describe("the Great Olm", () => {
         expect(sim.damageEnemy(head, 100, 0, head.x, head.y)).toBeGreaterThan(0);
     });
 
+    it("keeps what's already out as it sinks, rather than wiping it", () => {
+        const sim = fight(OLM_MAP);
+        const out = () => sim["hazards"].length + sim["emitters"].length;
+        for (let i = 0; i < 60 && out() === 0; i++) {
+            seconds(sim, 0.5);
+        }
+        expect(out()).toBeGreaterThan(0);
+        for (const hand of sim.olm!.hands) {
+            hand.shieldEnd = 0;
+            sim.damageEnemy(hand, 1e7, 0, hand.x, hand.y);
+        }
+        const before = [...sim["hazards"], ...sim["emitters"]];
+        sim.step();
+        expect(sim.olm!.sinkUntil).toBeDefined();
+        const after = new Set<unknown>([...sim["hazards"], ...sim["emitters"]]);
+        expect(before.some((thing) => after.has(thing))).toBe(true);
+    });
+
     it("has a fourth phase in Challenge Mode: a power each over three, then all of them", () => {
         const sim = fight(OLM_MAP, true);
         seconds(sim, 1);
