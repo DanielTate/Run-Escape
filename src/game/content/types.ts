@@ -756,7 +756,8 @@ export type GroundPatternDef = {
 
 // The Great Olm (the Chambers of Xeric): a head in one wall that can't be hurt while either of
 // its claws stands, `left` and `right` (enemy ids), risen at the first of `sides` (world tiles of
-// each) and swapped to the other each time both fall, `handPhases` times; then the head alone.
+// each) and swapped to the other each time both fall, `handPhases` times (`hardHandPhases` on hard
+// mode, Challenge Mode's fourth); then the head alone.
 // Each of those phases has one of `powers` (its attacks with BossAttackDef.power), the last of
 // them all. While it sinks and swaps (`sink`), it does only `sink.attack`, every `sink.every`
 // seconds. Every `specialEvery` seconds it does the next of `specials`, in order, unless its left
@@ -771,6 +772,7 @@ export type OlmDef = {
         right: { x: number; y: number };
     }[];
     handPhases: number;
+    hardHandPhases?: number;
     powers: string[];
     sink: { seconds: number; attack: string; every: number; message: string };
     specials: string[];
@@ -2411,6 +2413,8 @@ export type BossDef = {
         seq: number;
         heal: number;
         attack: string;
+        // On hard mode, every other one of its attacks there is this instead (Tekton's lava)
+        hardAttack?: string;
         interval: number;
         fury?: number;
         message: string;
@@ -3016,7 +3020,7 @@ export type CombatRules = {
     noSupplies?: boolean;
     // No sleepwalker reaching its boss
     noSleepwalkers?: boolean;
-    // The Tombs of Amascut: no death (each one a room started over)
+    // No death: a revive's one, and in the Tombs of Amascut each room started over
     noDeaths?: boolean;
     // Under the cold (ColdRuleDef): never frozen solid
     noFreezing?: boolean;
@@ -3040,7 +3044,8 @@ export type CombatGoal =
       }
     // Over every solo run: count of these killed in all; each: one of each of them (count is then
     // their number)
-    | { kind: "killCount"; enemyIds: string[]; count: number; each?: boolean }
+    // (hard: only kills on hard mode count)
+    | { kind: "killCount"; enemyIds: string[]; count: number; each?: boolean; hard?: boolean }
     | { kind: "endlessRound"; round: number; hard?: boolean }
     // In one run: a phased boss reaching this phase (counted from 1)
     | { kind: "reachPhase"; bossId: string; phase: number }
@@ -3446,9 +3451,6 @@ export type MapDef = {
     // A raid: the run's a series of rooms rather than one timeline (see RaidDef). waves and
     // events are then every room's, for what bakes and checks a map's enemies.
     raid?: RaidDef;
-    // Hard mode isn't offered on it yet, though its numbers and its bosses' hard attacks are there
-    // for sims (HARD=1): the Chambers of Xeric's Challenge Mode, played on normal first
-    hardOff?: boolean;
     // The Tombs of Amascut (docs/design/tombs-of-amascut.md): a Nexus
     // to start in, with a door to each path, and the invocations' raid level (invocations.ts) in
     // place of hard mode

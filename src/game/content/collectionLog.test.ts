@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createSave } from "../core/save";
 import { tp } from "../i18n";
 import { isMapOut } from "./acts";
-import { isTrophyHeldBack } from "./cards";
 import {
     COMBAT_ENTRY,
     LOG_TABS,
@@ -38,14 +37,14 @@ describe("the Collection log's rewards", () => {
         expect(REWARD_MAPS).toContain("thanksgiving");
     });
 
-    it("lists every trophy once, under its own map, but a map's that isn't out yet or one held back", () => {
+    it("lists every trophy once, under its own map, but a map's that isn't out yet", () => {
         const save = createSave();
         const listed = [...REWARD_MAPS, COMBAT_ENTRY].flatMap((mapId) =>
             getRewards(save, mapId).map((r) => r.id),
         );
         for (const trophy of TROPHIES) {
             const map = MAP_BY_ID.get(getTrophyMap(trophy));
-            const out = (!map || isMapOut(map)) && !isTrophyHeldBack(trophy);
+            const out = !map || isMapOut(map);
             expect(listed.filter((id) => id === trophy.id)).toHaveLength(out ? 1 : 0);
         }
         // An act still to come has no tab (ActDef.released): the Stranglewood's

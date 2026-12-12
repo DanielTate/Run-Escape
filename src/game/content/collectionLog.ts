@@ -2,7 +2,7 @@ import { getBestVersion, getOwnedVersions } from "../core/cards";
 import { SaveData } from "../core/save";
 import { fmtNum, list, t, tp, tr } from "../i18n";
 import { isMapOut } from "./acts";
-import { CARDS, CARD_KINDS, CardDef, PACK_BY_ID, isTrophyHeldBack, packCards } from "./cards";
+import { CARDS, CARD_KINDS, CardDef, PACK_BY_ID, packCards } from "./cards";
 import { getCombatPoints } from "./combatTasks";
 import { EVOLUTIONS, EvolutionDef } from "./evolutions";
 import { INVADERS } from "./invaders";
@@ -88,9 +88,7 @@ export function getRewards(save: SaveData, mapId: string): RewardEntry[] {
         how: t("log.bring_in", { task: describeUnlockTask(weapon.unlock!) }),
         found: save.unlockedItems.includes(weapon.id),
     }));
-    const trophies = TROPHIES.filter(
-        (trophy) => getTrophyMap(trophy) === mapId && !isTrophyHeldBack(trophy),
-    ).map((trophy) => ({
+    const trophies = TROPHIES.filter((trophy) => getTrophyMap(trophy) === mapId).map((trophy) => ({
         id: trophy.id,
         name: trophyName(trophy),
         objId: trophy.objId,

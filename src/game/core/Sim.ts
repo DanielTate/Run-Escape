@@ -2400,13 +2400,14 @@ export class Sim {
     // Akkha's fight, while he's up
     tombsAkkha?: AkkhaFight;
     // The Great Olm's fight (BossDef.olm): the side it's risen on, its phase (handPhases is the
-    // head alone), its phase's powers, its claws, while it sinks to the other side, its specials,
-    // and its left claw's recent hits (OlmDef.clench)
+    // head alone), its phase's powers and every one it's had, its claws, while it sinks to the
+    // other side, its specials, and its left claw's recent hits (OlmDef.clench)
     olm?: {
         uid: number;
         side: number;
         phase: number;
         powers: string[];
+        had: string[];
         hands: Enemy[];
         sinkUntil?: number;
         nextSink?: number;
@@ -20646,7 +20647,9 @@ export class Sim {
         }
         if (this.tick >= at.nextAttack) {
             at.nextAttack = this.tick + secondsToTicks(retreat.interval);
-            this.startBossAttack(enemy, attacks.find((a) => a.name === retreat.attack)!);
+            at.hardLast = retreat.hardAttack !== undefined && this.hardBosses && !at.hardLast;
+            const name = at.hardLast ? retreat.hardAttack : retreat.attack;
+            this.startBossAttack(enemy, attacks.find((a) => a.name === name)!);
             // Its own seq again once that's out
             enemy.attackSeq = retreat.seq;
         }
@@ -20662,6 +20665,7 @@ export class Sim {
                 side: 0,
                 phase: 0,
                 powers: [def.powers[this.rng.int(def.powers.length)]],
+                had: [],
                 hands: [],
                 special: 0,
                 nextSpecial: this.tick + secondsToTicks(def.specialEvery),
@@ -20682,16 +20686,17 @@ export class Sim {
             this.riseOlm(enemy, def);
             return true;
         }
-        const head = olm.phase >= def.handPhases;
+        const phases = this.olmHandPhases(def);
+        const head = olm.phase >= phases;
         if (!head && olm.hands.every((hand) => hand.dead)) {
             olm.phase++;
-            const used = new Set(olm.powers);
-            const left = def.powers.filter((power) => !used.has(power));
+            olm.had.push(...olm.powers);
+            const left = def.powers.filter((power) => !olm.had.includes(power));
             // The last of its claws' phases has every power, and the head alone its own too
             olm.powers =
-                olm.phase >= def.handPhases
+                olm.phase >= phases
                     ? [...def.powers, "head"]
-                    : olm.phase === def.handPhases - 1
+                    : olm.phase === phases - 1
                       ? def.powers
                       : [left[this.rng.int(left.length)] ?? def.powers[0]];
             olm.sinkUntil = this.tick + secondsToTicks(def.sink.seconds);
@@ -20720,6 +20725,10 @@ export class Sim {
         return false;
     }
 
+    private olmHandPhases(def: OlmDef): number {
+        return this.hard ? (def.hardHandPhases ?? def.handPhases) : def.handPhases;
+    }
+
     private olmAttack(enemy: Enemy, name: string): BossAttackDef {
         return enemy.def.boss!.attacks.find((attack) => attack.name === name)!;
     }
@@ -20734,7 +20743,7 @@ export class Sim {
         enemy.vx = enemy.vy = 0;
         enemy.anim = "walk";
         enemy.animStart = this.tick;
-        const head = olm.phase >= def.handPhases;
+        const head = olm.phase >= this.olmHandPhases(def);
         enemy.shieldEnd = head ? 0 : Infinity;
         olm.hands = head
             ? []

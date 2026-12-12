@@ -51,6 +51,8 @@ const TEKTON_CRUSH = 7483;
 const TEKTON_FURY = 7492;
 // At his anvil, hammering
 const TEKTON_ANVIL = 7473;
+// Olm's flame wall's flame (1351), and Tekton's lava on Challenge Mode
+const FLAME = 1351;
 // His hits are the Theatre's first boss's (the Maiden's): the first raid boss, met at about level
 // 20. How long a swing that hits nobody leaves him open (BossDef.guard): OSRS's flinch, kept
 const TEKTON_OPENS = 1.4;
@@ -130,6 +132,26 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
             spotAnim: 1369,
         },
     },
+    {
+        // Challenge Mode: lava runs out from the anvil in lines, straight then crossways, while
+        // he's at it (BossDef.retreat hardAttack): stand between them
+        name: "Lava channels",
+        kind: "ground",
+        damage: 4,
+        windup: 1.6,
+        cooldown: 0,
+        range: -1,
+        weight: 0,
+        hard: true,
+        ground: {
+            spots: [
+                { shape: "spokes", count: 4, offset: 0, length: 14 },
+                { shape: "spokes", count: 4, offset: 45, length: 14, then: 0.8 },
+            ],
+            radius: 1,
+            spotAnim: FLAME,
+        },
+    },
 ];
 
 const TEKTON: EnemyDef = {
@@ -161,6 +183,7 @@ const TEKTON: EnemyDef = {
             seq: TEKTON_ANVIL,
             heal: 0.012,
             attack: "Anvil sparks",
+            hardAttack: "Lava channels",
             interval: 2,
             fury: 5,
             message: "Tekton returns to his anvil to repair his hammer!",
@@ -1914,10 +1937,9 @@ const MUTTADILE_BIG: EnemyDef = {
 // His head's attack, and his rise and his sink into the wall (skeleton 1661); his claws' idles
 const OLM_ATTACK = 7339;
 const OLM_RISE = 7335;
-// Crystals falling (1340), acid (1354, as the Kourend's spit), the flame wall's flame (1351)
+// Crystals falling (1340), acid (1354, as the Kourend's spit), the flame wall's flame (FLAME)
 const CRYSTAL_FALL = 1340;
 const ACID = 1354;
-const FLAME = 1351;
 const OLM_BRIGHT = 0.6;
 
 const OLM_ATTACKS: BossAttackDef[] = [
@@ -2258,6 +2280,8 @@ const GREAT_OLM: EnemyDef = {
             sides: olmSides,
             frames: COX_PLACES.olm.frames,
             handPhases: 3,
+            // Challenge Mode: a power each over three, then all three at once
+            hardHandPhases: 4,
             powers: ["fire", "acid", "crystal"],
             sink: {
                 seconds: 7,
@@ -2541,9 +2565,8 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     arena: getRecipeArena(CHAMBERS_OF_XERIC),
     spawn: COX_ROOMS[0].start,
     difficulty: { hp: 3.75, damage: 2.7 },
-    // Challenge Mode, held back while Normal's played first (hardOff)
+    // Challenge Mode: every room, in its fixed order
     hard: { hp: 1.5, damage: 1.3, bullets: 1.5 },
-    hardOff: true,
     ...allOf(COX_ROOMS),
     // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
     raid: {

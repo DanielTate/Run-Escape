@@ -276,12 +276,6 @@ describe("Combat Achievements' tasks", () => {
                     task.id,
                 ).toBe(true);
             }
-            if (goal.rules?.noDeaths) {
-                expect(
-                    maps.every((map) => map.tombs),
-                    task.id,
-                ).toBe(true);
-            }
         }
     });
 

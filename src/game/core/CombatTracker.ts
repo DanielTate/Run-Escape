@@ -202,6 +202,8 @@ export class CombatTracker {
                 );
             case "endlessRound":
                 return sim.endless && (!goal.hard || sim.hard);
+            case "killCount":
+                return !goal.hard || sim.hard;
             case "stayInReach":
                 return sim.map.fight?.strikeReach !== undefined;
             case "artefacts":
@@ -542,7 +544,7 @@ export class CombatTracker {
         ) {
             return { kind: "usedSupply" };
         }
-        if (rules.noDeaths && sim.tombsDeaths > 0) {
+        if (rules.noDeaths && (sim.tombsDeaths > 0 || events.some((e) => e.type === "revive"))) {
             return { kind: "died" };
         }
         if (

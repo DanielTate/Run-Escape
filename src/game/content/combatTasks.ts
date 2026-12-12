@@ -58,6 +58,9 @@ export const COMBAT_SPEED_SECONDS = {
     awakenedDuke: 110,
     awakenedLeviathan: 150,
     ocellus: 330,
+    // A whole Chambers of Xeric raid, Normal's and Challenge Mode's
+    chambers: 1200,
+    chambersChallenge: 2100,
 };
 
 const ACT_II = ["stranglewood", "lassar_undercity", "ghorrock", "scar"];
@@ -1110,6 +1113,88 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
             without: ["heals"],
             healers: ["cox_meat_tree"],
         },
+    },
+    {
+        id: "chambers_of_xeric_veteran",
+        name: "Chambers of Xeric Veteran",
+        description: "Kill the Great Olm 25 times.",
+        tier: "elite",
+        type: "killCount",
+        mapId: COX,
+        goal: { kind: "killCount", enemyIds: ["great_olm"], count: 25 },
+    },
+    {
+        // His adds' hits aside: it's his hammer, his walk and his sparks
+        id: "blind_spot",
+        name: "Blind Spot",
+        description: "Kill Tekton without him hitting you.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: { kind: "kill", bossIds: ["tekton"], without: ["hits"] },
+    },
+    {
+        id: "perfect_olm",
+        name: "Perfect Olm",
+        description: "Kill the Great Olm without being hit by his specials.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["great_olm"],
+            without: [{ attacks: ["Crystal burst", "Lightning", "Teleport portals"] }],
+        },
+    },
+    {
+        id: "undying_raider",
+        name: "Undying Raider",
+        description: "Complete the Chambers of Xeric without dying.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: { kind: "win", maps: [COX], rules: { noDeaths: true } },
+    },
+    {
+        id: "chambers_of_xeric_speed_chaser",
+        name: "Chambers of Xeric Speed-Chaser",
+        description: `Complete the Chambers of Xeric in under ${COMBAT_SPEED_SECONDS.chambers / 60} minutes.`,
+        tier: "master",
+        type: "speed",
+        mapId: COX,
+        goal: { kind: "win", maps: [COX], within: COMBAT_SPEED_SECONDS.chambers },
+    },
+    {
+        id: "dust_seeker",
+        name: "Dust Seeker",
+        description: `Complete the Chambers of Xeric on Challenge Mode in under ${COMBAT_SPEED_SECONDS.chambersChallenge / 60} minutes.`,
+        tier: "elite",
+        type: "speed",
+        mapId: COX,
+        goal: {
+            kind: "win",
+            maps: [COX],
+            hard: true,
+            within: COMBAT_SPEED_SECONDS.chambersChallenge,
+        },
+    },
+    {
+        id: "immortal_raider",
+        name: "Immortal Raider",
+        description: "Complete the Chambers of Xeric on Challenge Mode without dying.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: { kind: "win", maps: [COX], hard: true, rules: { noDeaths: true } },
+    },
+    {
+        id: "chambers_of_xeric_cm_master",
+        name: "Chambers of Xeric: CM Master",
+        description: "Kill the Great Olm 10 times on Challenge Mode.",
+        tier: "master",
+        type: "killCount",
+        mapId: COX,
+        goal: { kind: "killCount", enemyIds: ["great_olm"], count: 10, hard: true },
     },
 
     // Beneath Cursed Sands

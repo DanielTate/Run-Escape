@@ -4,7 +4,6 @@ import { EquipSlot, getBodyColorHsl } from "../../rs/model/player/PlayerModelLoa
 import { HSL_RGB_MAP } from "../../rs/util/ColorUtil";
 import { GameClient } from "../client/GameClient";
 import { UiSnapshot } from "../client/GameStore";
-import { isTrophyHeldBack } from "../content/cards";
 import { characterName, getCharacter } from "../content/characters";
 import { getTrophyMap } from "../content/collectionLog";
 import { getMap, getRoster, mapName } from "../content/maps";
@@ -1076,20 +1075,15 @@ function StoreDetails({
                     <p className="ui-subtle">{tr(`trophy.${trophy.id}.how`, trophy.how)}</p>
                 </>
             ) : unlock && !isPieceForSale(save, piece.objId) ? (
-                // A find that's held back (Challenge Mode's, isTrophyHeldBack) isn't named yet
-                isTrophyHeldBack(unlock) ? (
-                    <div className="ui-card-style">{t("wardrobe.not_for_sale_yet")}</div>
-                ) : (
-                    <>
-                        <div className="ui-card-style">
-                            {t("wardrobe.find_to_buy", {
-                                name: trophyName(unlock),
-                                map: mapName(getMap(getTrophyMap(unlock))),
-                            })}
-                        </div>
-                        <p className="ui-subtle">{tr(`trophy.${unlock.id}.how`, unlock.how)}</p>
-                    </>
-                )
+                <>
+                    <div className="ui-card-style">
+                        {t("wardrobe.find_to_buy", {
+                            name: trophyName(unlock),
+                            map: mapName(getMap(getTrophyMap(unlock))),
+                        })}
+                    </div>
+                    <p className="ui-subtle">{tr(`trophy.${unlock.id}.how`, unlock.how)}</p>
+                </>
             ) : (
                 <>
                     <button

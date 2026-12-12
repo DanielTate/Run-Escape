@@ -286,6 +286,8 @@ export type BossState = {
         spot: number;
         summons?: number[];
         to?: number;
+        // Its last attack there was its hardAttack
+        hardLast?: boolean;
     };
     retreatFury?: number;
     retreats?: number;

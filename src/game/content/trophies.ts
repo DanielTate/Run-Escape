@@ -401,8 +401,7 @@ TROPHIES.push(
 
 // The Chambers of Xeric's chest (chambers-of-xeric.md, section 4). Its other uniques are in the
 // game by other routes already, so these are the purples, the Olmlet the rarest. The dust, the
-// kit and the enhanced relic are Challenge Mode's own (hard), so none drops while it's held back
-// (MapDef.hardOff).
+// kit and the enhanced relic are Challenge Mode's own (hard).
 const COX = { kind: "raid", mapId: "chambers_of_xeric" } as const;
 const COX_PURPLE =
     "From the Chambers of Xeric's chest, more often the more raid points you earned.";

@@ -811,6 +811,10 @@ function applyRetroCombatTasks(save: SaveData): void {
                 break;
             }
             case "killCount": {
+                // No record says which kills were on hard mode
+                if (goal.hard) {
+                    break;
+                }
                 if (goal.each) {
                     for (const id of goal.enemyIds) {
                         if ((save.enemyKills[id] ?? 0) > 0) {
@@ -958,7 +962,7 @@ function bankCombatTasks(save: SaveData, run: RunSummary): CombatTaskDef[] {
                     save.combatProgress[`${task.id}:${id}`] = 1;
                 }
             }
-        } else if (goal.kind === "killCount") {
+        } else if (goal.kind === "killCount" && (!goal.hard || run.hard)) {
             const progress = getCombatProgress(save, task, run.enemyKills)!;
             if (progress.done > 0) {
                 save.combatProgress[task.id] = progress.done;
@@ -1793,10 +1797,8 @@ export function isEndlessUnlocked(save: SaveData, mapId: string): boolean {
 // Hard mode opens the same way: once the map's been beaten, and from the start
 // on the fun maps, which can't be
 export function isHardUnlocked(save: SaveData, mapId: string): boolean {
-    // The Tombs of Amascut's invocations take hard mode's place, and a map can hold its back
-    // (MapDef.hardOff)
-    const map = MAP_BY_ID.get(mapId);
-    if (map?.tombs || map?.hardOff) {
+    // The Tombs of Amascut's invocations take hard mode's place
+    if (MAP_BY_ID.get(mapId)?.tombs) {
         return false;
     }
     return isFunMap(mapId) || (save.mapVictories[mapId] ?? 0) > 0;

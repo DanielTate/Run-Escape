@@ -1,7 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { coxMove } from "../../../scripts/game/coxBot";
-import { CARDS } from "../content/cards";
 import { getCharacter } from "../content/characters";
 import { getRewards } from "../content/collectionLog";
 import { ENEMY_BY_ID, getEnemy } from "../content/enemies";
@@ -168,6 +167,23 @@ describe("the Great Olm", () => {
         expect(sim.damageEnemy(head, 100, 0, head.x, head.y)).toBeGreaterThan(0);
     });
 
+    it("has a fourth phase in Challenge Mode: a power each over three, then all of them", () => {
+        const sim = fight(OLM_MAP, true);
+        seconds(sim, 1);
+        const powers: string[][] = [sim.olm!.powers];
+        for (let phase = 0; phase < 4; phase++) {
+            for (const hand of sim.olm!.hands) {
+                hand.shieldEnd = 0;
+                sim.damageEnemy(hand, 1e9, 0, hand.x, hand.y);
+            }
+            seconds(sim, 9);
+            powers.push(sim.olm!.powers);
+        }
+        expect(new Set(powers.slice(0, 3).flat()).size).toBe(3);
+        expect(powers[3]).toEqual(["fire", "acid", "crystal"]);
+        expect(powers[4]).toEqual(["fire", "acid", "crystal", "head"]);
+    });
+
     it("clenches its left claw when it's hit too hard too fast, and holds its specials", () => {
         const sim = fight(OLM_MAP);
         seconds(sim, 1);
@@ -199,6 +215,28 @@ describe("Tekton", () => {
         seconds(sim, 8);
         expect(sim.isRetreating(tek)).toBe(false);
         expect(tek.bossState!.enraged).toBe(true);
+    });
+
+    it("sends lava down lines from his anvil between his sparks in Challenge Mode", () => {
+        const names = (hard: boolean) => {
+            const sim = fight(TEKTON_MAP, hard);
+            seconds(sim, 1);
+            const tek = boss(sim, TEST_TEKTON.id);
+            tek.bossState!.retreatAttacks = tek.def.boss!.retreat!.every;
+            const seen = new Set<string>();
+            for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) {
+                sim.player.invulnerable = 1e6;
+                sim.step();
+                for (const hazard of sim.hazards) {
+                    seen.add(hazard.attack.name);
+                }
+            }
+            return seen;
+        };
+        expect(names(false)).not.toContain("Lava channels");
+        const hard = names(true);
+        expect(hard).toContain("Lava channels");
+        expect(hard).toContain("Anvil sparks");
     });
 });
 
@@ -1332,12 +1370,11 @@ describe("the Muttadiles", () => {
 });
 
 describe("the raid's modes", () => {
-    it("holds Challenge Mode back for now, however often it's beaten", () => {
+    it("opens Challenge Mode once Normal's been beaten", () => {
         const save = createSave();
-        save.mapVictories.chambers_of_xeric = 3;
         expect(isHardUnlocked(save, "chambers_of_xeric")).toBe(false);
-        save.mapVictories.theatre_of_blood = 1;
-        expect(isHardUnlocked(save, "theatre_of_blood")).toBe(true);
+        save.mapVictories.chambers_of_xeric = 1;
+        expect(isHardUnlocked(save, "chambers_of_xeric")).toBe(true);
     });
 });
 
@@ -1395,14 +1432,9 @@ describe("the chest", () => {
         }
     });
 
-    it("lists none of Challenge Mode's while it's held back", () => {
+    it("lists Challenge Mode's beside Normal's", () => {
         const listed = getRewards(createSave(), "chambers_of_xeric").map((entry) => entry.id);
-        expect(listed).toEqual(expect.arrayContaining(normal.map((t) => t.id)));
-        for (const t of hard) {
-            expect(listed).not.toContain(t.id);
-            expect(CARDS.some((card) => card.id === `trophy:${t.id}`)).toBe(false);
-        }
-        expect(CARDS.some((card) => card.id === "trophy:olmlet")).toBe(true);
+        expect(listed).toEqual(expect.arrayContaining(cox.map((t) => t.id)));
     });
 
     it("goes by the raid's own points for a purple", () => {
