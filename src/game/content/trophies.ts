@@ -434,7 +434,7 @@ TROPHIES.push(
         id: "olmlet",
         name: "Olmlet",
         objId: 20851,
-        how: `${COX_PURPLE} The rarest of them. A pet that spits acid at a crowd, and in a raid its bosses take 5% more damage from you.`,
+        how: `${COX_PURPLE} The rarest of them. A pet that brings the Olm's crystals down on a crowd, and in a raid its bosses take 5% more damage from you.`,
         from: { ...COX, weight: 1 },
     },
     {
