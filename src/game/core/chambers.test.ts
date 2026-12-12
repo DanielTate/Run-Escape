@@ -869,7 +869,7 @@ describe("the Tightrope", () => {
         return hits;
     }
 
-    it("fires down each guard's stretch of the rope, and a guard killed fires no more", () => {
+    it("fires down each guard's stretch of the rope, and a guard killed rises again a while after", () => {
         const sim = fight(TIGHTROPE_MAP);
         seconds(sim, 0.2);
         const room = roomOf(sim);
@@ -896,6 +896,10 @@ describe("the Tightrope", () => {
         }
         expect(mistakes).toBe(1);
         expect(untilVolley(sim, stand(1020.5, 1030.5))).toEqual([]);
+        // Back where it stood once its time's up, and firing down its stretch again
+        seconds(sim, TEST_PUZZLE.respawn);
+        expect(sim.enemies.some((e) => e.uid === room.guards[0].uid && !e.dead)).toBe(true);
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([ranger.attack]);
     });
 
     it("is cleared with the keystone brought to the barrier, its guards gone unkilled", () => {

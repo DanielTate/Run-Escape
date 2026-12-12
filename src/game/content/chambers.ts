@@ -1250,6 +1250,8 @@ const TIGHTROPE_PUZZLE: TightropePuzzleDef = {
     every: 4.5,
     hardEvery: 3.6,
     warn: 1.5,
+    // A killed guard buys a gap in the volleys, not the room: killing all four made it a walk
+    respawn: 8,
     keystone: { ...ropeRoom.at(3292, 5370), locId: COX_KEYSTONE, reach: 1.3 },
     // Shimmering barrier, across the gap's two tiles
     barrier: { x: ENTRANCE.x + 0.5, y: ENTRANCE.y, locId: 29749, yaw: 512, reach: 2.5 },
@@ -2227,7 +2229,7 @@ const OLM_HAND: Omit<EnemyDef, "id" | "name" | "npcId" | "idleSeq"> = {
     attackSeq: -1,
     deathSeq: -1,
     // As it comes, not times the map's (Sim.riseOlm)
-    hp: 8000,
+    hp: 12000,
     damage: 0,
     speed: 0,
     radius: 2,
@@ -2390,7 +2392,8 @@ function hall(floor: number, at: number, rest: Partial<RaidRoomDef>): RaidRoomDe
 
 // Its bosses' hitpoints and hits are set from the bot's sims (section 11 of the design doc):
 // each floor's hall leaves a hero about ten levels on from the last, so the later floors have
-// more to them, and the Great Olm is the fight most raids end at
+// more to them, and the Great Olm is the fight most raids end at. Floors 2 and 3 and the Olm went
+// up half again after the first playtest: a geared player melted them in seconds.
 const COX_ROOMS: RaidRoomDef[] = [
     hall(0, HALL_SECONDS, {
         waves: roomWaves(0, [
@@ -2458,7 +2461,7 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vanguards", "The Vanguards", HALL_SECONDS * 2, {
         boss: VANGUARD_MELEE.id,
-        bossHp: 9000,
+        bossHp: 13500,
         bossAt: VANGUARD_SPOTS[0],
         others: [
             { boss: VANGUARD_RANGED.id, at: VANGUARD_SPOTS[1] },
@@ -2475,7 +2478,7 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vespula", "Vespula", HALL_SECONDS * 2, {
         boss: "abyssal_portal",
-        bossHp: 15000,
+        bossHp: 22500,
         bossAt: PORTAL_AT,
         par: 90,
         roll: { floor: 1, kind: "combat" },
@@ -2512,7 +2515,7 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("guardians", "The Guardians", HALL_SECONDS * 3, {
         boss: COX_GUARDIAN.id,
-        bossHp: 9000,
+        bossHp: 13500,
         bossAt: GUARDIAN_SPOTS[0],
         others: [{ boss: COX_GUARDIAN_2.id, at: GUARDIAN_SPOTS[1] }],
         par: 90,
@@ -2520,13 +2523,13 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vasa", "Vasa Nistirio", HALL_SECONDS * 3, {
         boss: "vasa_nistirio",
-        bossHp: 26000,
+        bossHp: 39000,
         par: 90,
         roll: { floor: 2, kind: "combat" },
     }),
     room("mystics", "The Skeletal mystics", HALL_SECONDS * 3, {
         boss: COX_MYSTIC.id,
-        bossHp: 11000,
+        bossHp: 16500,
         bossAt: MYSTIC_SPOTS[0],
         others: [
             { boss: COX_MYSTIC_2.id, at: MYSTIC_SPOTS[1] },
@@ -2538,10 +2541,10 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("muttadiles", "The Muttadiles", HALL_SECONDS * 3, {
         boss: MUTTADILE.id,
-        bossHp: 9000,
+        bossHp: 13500,
         bossAt: MUTTADILE_AT,
         // The big one under the pool, risen once the small one's dead
-        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 14000 }],
+        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 21000 }],
         par: 120,
         roll: { floor: 2, kind: "combat" },
     }),
@@ -2555,7 +2558,7 @@ const COX_ROOMS: RaidRoomDef[] = [
         waves: [],
         events: [],
         boss: "great_olm",
-        bossHp: 30000,
+        bossHp: 45000,
         par: 240,
     },
 ];
@@ -2580,7 +2583,7 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     difficulty: { hp: 3.75, damage: 2.7 },
     // Challenge Mode: every room, in its fixed order, its bosses tougher and its crowds Normal's
     // (tougher, they ended half the wizard's raids in the first hall)
-    hard: { hp: 1.5, damage: 1.3, bullets: 1.5, crowd: 1 },
+    hard: { hp: 2, damage: 1.5, bullets: 1.5, crowd: 1 },
     ...allOf(COX_ROOMS),
     // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
     raid: {

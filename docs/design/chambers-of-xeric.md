@@ -416,8 +416,9 @@ mages (raid copies of 7559 and 7560, never moving, with their own hitpoints rath
 clock's, enough that a crossing's weapons fire leaves them standing) stand on the chasm's two
 islands, either side of the rope, and fire together every 4.5 seconds (3.6 on Challenge Mode), each
 down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tiles glowing for the
-1.5 seconds before. A dead guard's stretch is safe, so it's kill them from the platforms (slow:
-they've a lot of hitpoints) or cross between volleys. A carrier who goes down drops the keystone
+1.5 seconds before. A dead guard's stretch is safe until it rises again where it stood, 8
+seconds later (`respawn`): the first playtest killed all four and walked the rope, so a kill now
+buys a gap in the volleys, not the room. A carrier who goes down drops the keystone
 back on its pedestal. The keystone at the barrier takes the guards still up, which isn't a kill: No
 Time for Death is no guard killed (a death is a `raidPuzzleMistake`, the `cleanPuzzle` goal). The
 bot waits by the rope till there's time to get past the guards' stretch before the next volley, and
@@ -614,3 +615,13 @@ and 4 still died in the first hall at 2:20, level 7, every round, where on Norma
 levels 14 to 19 at full health: slower kills give less experience and a bigger crowd, and a wizard's
 start can't take it. So `crowd` is 1, Normal's: with it both clear the hall at level 17 and die at
 the shamans and the mystics, where Challenge Mode is meant to be hard.
+
+**After the first playtest** (2026-12-12). A player with everything bought won Normal first try
+and found Challenge Mode easy too, with bosses dying seconds apart (three shamans in 8 seconds,
+the Guardians a second apart), so the bot is no guide to the top end. Steven's call: both harder.
+Floors 2 and 3 and the Olm take half again their hitpoints (the Olm's claws 12000), and Challenge
+Mode is 2x hitpoints and 1.5x damage (from 1.5 and 1.3). With every adventurer, seeds 1-4
+(`META=max ARMOURY=max DODGE=1`): Normal won 31 raids in 80, most of the rest at the Olm; Challenge
+Mode won 1 in 76, with the shamans the first stop (24 raids) and the rest spread over floors 2 and
+3 and the Olm. No room stops a style. The same playtest found the Tightrope's guards could all be
+killed and the rope walked, so a killed guard now rises again 8 seconds later.

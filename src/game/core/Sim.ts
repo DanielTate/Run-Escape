@@ -1591,13 +1591,13 @@ export type CrabsPath = {
 export const CRAB_COLOURS: CrabColour[] = ["white", "red", "green", "blue"];
 
 // The Tightrope while it's on (TightropePuzzleDef, Sim.stepTightrope): each guard's uid (and
-// whether it's been seen dead, killed: No Time for Death), when the guards next fire, and who's
+// the tick it was seen dead, -1 while it's up: No Time for Death), when the guards next fire, and who's
 // carrying the keystone (a hero's index, -1 on its pedestal). Done once it's at the barrier, and
 // up straight after (there's no boss).
 export type TightropeRoom = {
     kind: "tightrope";
     def: TightropePuzzleDef;
-    guards: { uid: number; killed: boolean }[];
+    guards: { uid: number; down: number }[];
     nextVolleyTick: number;
     carrier: number;
     done: boolean;
@@ -15437,15 +15437,10 @@ export class Sim {
 
     // The guards out on their islands, their first volley a while off
     private startTightrope(def: TightropePuzzleDef): void {
-        const guards = def.guards.map((guard) => {
-            this.useSpawnHero();
-            const enemy = this.spawnEnemy(getEnemy(guard.enemyId), "normal", guard);
-            if (enemy) {
-                // Their own toughness, not the run's clock's: a crossing leaves them be at any time
-                enemy.maxHp = enemy.hp = enemy.hp / this.enemyHpScale();
-            }
-            return { uid: enemy?.uid ?? -1, killed: false };
-        });
+        const guards = def.guards.map((guard) => ({
+            uid: this.spawnTightropeGuard(guard),
+            down: -1,
+        }));
         this.raidPuzzle = {
             kind: "tightrope",
             def,
@@ -15461,19 +15456,34 @@ export class Sim {
         });
     }
 
+    private spawnTightropeGuard(guard: TightropePuzzleDef["guards"][number]): number {
+        this.useSpawnHero();
+        const enemy = this.spawnEnemy(getEnemy(guard.enemyId), "normal", guard);
+        if (enemy) {
+            // Their own toughness, not the run's clock's: a crossing leaves them be at any time
+            enemy.maxHp = enemy.hp = enemy.hp / this.enemyHpScale();
+        }
+        return enemy?.uid ?? -1;
+    }
+
     private tightropeEvery(def: TightropePuzzleDef): number {
         return this.hard ? def.hardEvery : def.every;
     }
 
-    // The guards' volleys down the rope, a guard's death (a mistake, for No Time for Death), and the
-    // keystone taken, dropped or brought to the barrier
+    // The guards' volleys down the rope, a guard's death (a mistake, for No Time for Death) and its
+    // rising again, and the keystone taken, dropped or brought to the barrier
     private stepTightrope(puzzle: TightropeRoom): void {
         const { def } = puzzle;
         puzzle.guards.forEach((guard, i) => {
-            const enemy = this.enemies.find((e) => e.uid === guard.uid);
-            if (!guard.killed && (!enemy || enemy.dead)) {
-                guard.killed = true;
+            let enemy = this.enemies.find((e) => e.uid === guard.uid);
+            if (guard.down < 0 && (!enemy || enemy.dead)) {
+                guard.down = this.tick;
                 this.emit({ type: "raidPuzzleMistake", puzzle: "tightrope" });
+            }
+            if (guard.down >= 0 && this.tick - guard.down >= secondsToTicks(def.respawn)) {
+                guard.uid = this.spawnTightropeGuard(def.guards[i]);
+                guard.down = -1;
+                enemy = this.enemies.find((e) => e.uid === guard.uid);
             }
             if (this.tick >= puzzle.nextVolleyTick && enemy && !enemy.dead) {
                 this.tightropeVolley(def.guards[i], enemy);
