@@ -136,7 +136,9 @@ Ours:
   and dodging beats standing off.
 - **CM**: the lava channels along the walls flare in lanes while he's at the anvil (timed hazard
   lanes, as the Crondis spears). Built as `retreat.hardAttack`: every other attack at the anvil is
-  Lava channels, four `spokes` from the anvil, the diagonals between them safe even beside him.
+  Lava burst, a `ring` of ten shadowed marks 4.5 tiles round the anvil: safe hugging him or well
+  back. Lines from the anvil (`spokes`) were tried first and dropped: they ran through the walls,
+  and their strips barely showed on the room's red floor.
 
 ### Vasa Nistirio (floor 3)
 
@@ -601,8 +603,8 @@ a raid, 780 of them at the Olm, against a hero's 50 to 60. So it's halved, to 0.
 room in order). At the bosses' 1.5 hitpoints and 1.3 damage for everything, 7 raids in 12 died in
 the first scavenger hall, at levels 1 to 8, and none won; Tekton's first lava (eight lines, two
 sets) left no ground by the anvil to stand on and took the warriors' 50 hitpoints in 30 seconds.
-So the crowds take `hard.crowd` (1.15) and the bosses keep theirs, and the lava's four lines with
-the diagonals safe. Then: the ranger won 1 raid in 4, the others died across the raid (2 wizards
+So the crowds take `hard.crowd` (1.15) and the bosses keep theirs, and the lava went to four lines
+with the diagonals safe (since a ring round the anvil, for how it reads). Then: the ranger won 1 raid in 4, the others died across the raid (2 wizards
 in the first hall, 2 warriors at the shamans, the floor 3 hall, the Guardians, the Olm twice, once
 at his head alone after 6 minutes of him). No room stops a style, so by Steven's rule it's left
 there for playtests: Challenge Mode is meant to be the hard one.

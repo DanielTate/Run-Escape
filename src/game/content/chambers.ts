@@ -133,9 +133,10 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         },
     },
     {
-        // Challenge Mode: lava runs out from the anvil in four lines while he's at it
-        // (BossDef.retreat hardAttack): off a diagonal from it is safe, near him too
-        name: "Lava channels",
+        // Challenge Mode: lava bursts up in a ring round his anvil while he's at it
+        // (BossDef.retreat hardAttack): hug him or stand well back. Shadowed, as the Vanguards'
+        // lava, to read on the room's red floor
+        name: "Lava burst",
         kind: "ground",
         damage: 4,
         windup: 1.6,
@@ -144,9 +145,10 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         weight: 0,
         hard: true,
         ground: {
-            spots: [{ shape: "spokes", count: 4, offset: 0, length: 14 }],
-            radius: 0.75,
+            spots: [{ shape: "ring", count: 10, distance: 4.5 }],
+            radius: 1.3,
             spotAnim: FLAME,
+            shadow: true,
         },
     },
 ];
@@ -180,7 +182,7 @@ const TEKTON: EnemyDef = {
             seq: TEKTON_ANVIL,
             heal: 0.012,
             attack: "Anvil sparks",
-            hardAttack: "Lava channels",
+            hardAttack: "Lava burst",
             interval: 2,
             fury: 5,
             message: "Tekton returns to his anvil to repair his hammer!",

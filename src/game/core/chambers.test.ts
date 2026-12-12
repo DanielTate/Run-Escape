@@ -217,7 +217,7 @@ describe("Tekton", () => {
         expect(tek.bossState!.enraged).toBe(true);
     });
 
-    it("sends lava down lines from his anvil between his sparks in Challenge Mode", () => {
+    it("has lava burst round his anvil between his sparks in Challenge Mode", () => {
         const names = (hard: boolean) => {
             const sim = fight(TEKTON_MAP, hard);
             seconds(sim, 1);
@@ -233,9 +233,9 @@ describe("Tekton", () => {
             }
             return seen;
         };
-        expect(names(false)).not.toContain("Lava channels");
+        expect(names(false)).not.toContain("Lava burst");
         const hard = names(true);
-        expect(hard).toContain("Lava channels");
+        expect(hard).toContain("Lava burst");
         expect(hard).toContain("Anvil sparks");
     });
 });
