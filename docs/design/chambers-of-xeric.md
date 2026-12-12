@@ -21,7 +21,7 @@ Two modes, as OSRS has them:
   puzzle room, picked at random as the raid starts, so raids differ.
 - **Challenge Mode** (the raid's hard mode, `MapDef.hard`): every room, in OSRS's fixed Challenge
   Mode order. Enemies are tougher and hit harder, more bullets fly, and each boss has an extra
-  attack or two of its own (`hard: true` attacks). A clear under the target time pays more.
+  attack or two of its own (`hard: true` attacks). It opens once Normal's been beaten.
 
 ## 2. Principles
 
@@ -93,8 +93,8 @@ The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Si
 `map.raid || map.tombs`), so the campaign's balance is untouched; the run's level is the party's,
 so in co-op the best any of them has. Level 8 is about a level more by the first boss, level 12
 about two (the bot's wizard on the Theatre: Maiden at level 20 without, 20 with the relic, 22 with
-the enhanced one, 3 seeds each, noisy). Challenge Mode's are `hard` on their source, so while
-Challenge Mode is held back (`MapDef.hardOff`) none of them drops.
+the enhanced one, 3 seeds each, noisy). Challenge Mode's are `hard` on their source: only its
+chest rolls them (`HARD_UNIQUE_CHANCE`, beside Normal's roll).
 
 Each Olmlet form has a passive in a raid alone (`PetDef.raid`), for the hero it follows, so the
 form is a choice:
@@ -111,9 +111,7 @@ form is a choice:
 Xeric's capes and the Twisted ancestral look are Wardrobe pieces sold only once found
 (`getPieceUnlock` in `content/wardrobe.ts`, `isPieceForSale` in `save.ts`): the chest's find opens
 them to buy, at the store's price, and a piece bought before that stays bought (Steven's call,
-2026-12-11: nothing's taken from a save). With Challenge Mode held back the kit can't drop, so the
-Twisted look can't be bought meanwhile. Until then the Collection log and the cards leave Challenge
-Mode's three out (`isTrophyHeldBack`).
+2026-12-11: nothing's taken from a save).
 
 ## 5. The bosses
 
@@ -137,7 +135,8 @@ Ours:
   open for a moment, and he takes double damage (`opens`, `BossGuardDef`). Playing him close
   and dodging beats standing off.
 - **CM**: the lava channels along the walls flare in lanes while he's at the anvil (timed hazard
-  lanes, as the Crondis spears).
+  lanes, as the Crondis spears). Built as `retreat.hardAttack`: every other attack at the anvil is
+  Lava channels, `spokes` from the anvil (four straight, then four crossways 0.8 seconds later).
 
 ### Vasa Nistirio (floor 3)
 
@@ -333,7 +332,9 @@ Ours:
   (stand in them or he heals).
 - **Borrowed, from the Wardens (Tombs): the floor.** In the last phase the edges of the floor
   crack away row by row, as the Wardens' does, so the fight closes in on the head.
-- **CM**: a fourth phase with all three powers at once, and Olm's hits harder.
+- **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
+  `OlmDef.hardHandPhases` (4): a power each over the first three, never one he's had, then all
+  three; the hits come from `MapDef.hard`.
 
 ## 6. The puzzle rooms
 
@@ -448,8 +449,10 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 - `MapDef.hard`: enemies' hitpoints and damage up, bullets up.
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
-- A target time; under it, the chest's extra roll.
+- The chest's extra roll for its own uniques, and more coins (`HARD_RAID_COINS`). OSRS's target
+  time is Dust Seeker's alone; the chest doesn't go by it.
 - Its own Combat Achievements.
+- It opens once Normal's been beaten (`isHardUnlocked`), as every map's hard mode does.
 
 ## 8. Combat Achievements
 
@@ -459,8 +462,7 @@ unique on the map.
 | Task                           | Tier   | Goal                                                  |
 | ------------------------------ | ------ | ----------------------------------------------------- |
 | Chambers of Xeric Veteran      | elite  | Complete the raid 25 times                            |
-| Blind Spot                     | master | Kill Tekton without taking damage                     |
-| Anvil No More                  | master | Kill Tekton before his second return to the anvil     |
+| Blind Spot                     | master | Kill Tekton without him hitting you                   |
 | Stop Drop and Roll             | master | Kill Vasa before his second teleport                  |
 | Redemption Enthusiast          | elite  | Kill the portal without Vespula landing               |
 | Mutta-diet                     | elite  | Kill the Muttadiles with no heal from the meat tree   |
@@ -476,7 +478,7 @@ unique on the map.
 | Chambers of Xeric Speed-Chaser | master | Complete the raid in under the target                 |
 | Dust Seeker                    | elite  | Complete Challenge Mode in the target time            |
 | Immortal Raider                | master | Complete Challenge Mode without dying                 |
-| Chambers of Xeric: CM Master   | master | Complete Challenge Mode 10 times                      |
+| Chambers of Xeric: CM Master   | master | Kill the Great Olm 10 times on Challenge Mode         |
 
 Kill-count tasks by room index and mechanic tasks by boss id, so Normal's rolled layout leaves
 them doable on every run that has the room (a task whose room wasn't rolled waits for one that

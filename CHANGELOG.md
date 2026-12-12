@@ -13,6 +13,10 @@ the version in the corner).
   the Wardrobe, an Onyx, and rarest the Olmlet, a pet that spits acid at a crowd and makes the
   raids' bosses take 5% more from you. The Wardrobe sells Xeric's capes only once you've found
   them, and no longer sells the Twisted ancestral pieces; any you bought stay yours.
+- The Chambers of Xeric's Challenge Mode, once you've beaten it: every room, tougher, with a fourth
+  phase for the Great Olm and lava at Tekton's anvil. Its chest has the Metamorphic dust (the
+  Olmlet's other forms, each with a raid passive of its own), the Twisted ancestral look and the
+  Enhanced dark relic.
 
 ## 0.41.0 - 2026-12-10
 
