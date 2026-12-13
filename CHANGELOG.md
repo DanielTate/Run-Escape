@@ -9,7 +9,7 @@ the version in the corner).
 
 - The Chambers of Xeric, by Okaeri: a raid on the Raids tab, floor after floor of rooms picked at
   random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Its chest
-  never gives a find you have: the Dark relic (in your bag every raid, to go up 7 levels whenever
+  never gives a find you have: the Dark relic (in your bag every raid, to go up 4 levels whenever
   no boss is up), Xeric's capes for
   the Wardrobe, an Onyx, and rarest the Olmlet, a pet that brings the Olm's crystals down on a crowd and makes the
   raids' bosses take 5% more from you. The Wardrobe sells Xeric's capes only once you've found
@@ -18,7 +18,7 @@ the version in the corner).
   phase for the Great Olm and lava at Tekton's anvil, and bosses that shrug off a style or two
   each, so one style alone won't get far. Its chest has the Metamorphic dust (the
   Olmlet's other forms, each with a raid passive of its own), the Twisted ancestral look and the
-  Enhanced dark relic (11 levels).
+  Enhanced dark relic (7 levels).
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
 - The Chambers of Xeric's deathly rangers and mages shoot at you from across the second and

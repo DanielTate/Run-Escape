@@ -41,8 +41,8 @@ export type TrophyDef = {
 // The Dark relics' head start: every raid starts at this level (Sim's constructor), only a
 // raid's, so the campaign's balance is untouched. About a level more by the first boss, and the
 // enhanced one's two, in place of the other's: the larger, never both
-export const DARK_RELIC_LEVEL = 8;
-export const ENHANCED_DARK_RELIC_LEVEL = 12;
+export const DARK_RELIC_LEVEL = 5;
+export const ENHANCED_DARK_RELIC_LEVEL = 8;
 
 // The bag's Dark relic for a raid (items.ts, DARK_RELIC_ITEMS), from the relics found: the
 // enhanced one's in place of the other

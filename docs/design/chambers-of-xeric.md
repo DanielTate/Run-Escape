@@ -85,19 +85,21 @@ them, so they stay where they are. Built as (`trophies.ts`, weights in brackets)
 
 | Purple                       | Chest          | Unlocks                                                                |
 | ---------------------------- | -------------- | ---------------------------------------------------------------------- |
-| Dark relic                   | Normal (6)     | In the bag every raid: up 7 levels when used (`DARK_RELIC_LEVEL`)      |
+| Dark relic                   | Normal (6)     | In the bag every raid: up 4 levels when used (`DARK_RELIC_LEVEL`)      |
 | Xeric's capes                | Normal (4)     | Xeric's guard, warrior, sentinel, general and champion in the Wardrobe |
 | Onyx (Tekton's in OSRS)      | Normal (4)     | Collection log only                                                    |
 | Olmlet                       | Normal (1)     | A fighting pet (Baron's gas, as acid), with a raid passive             |
 | Metamorphic dust             | Challenge Mode | The Olmlet's other forms, each with a raid passive of its own          |
 | Twisted ancestral colour kit | Challenge Mode | The Twisted ancestral look in the Wardrobe                             |
-| Enhanced dark relic          | Challenge Mode | Up 11 levels instead (`ENHANCED_DARK_RELIC_LEVEL`)                     |
+| Enhanced dark relic          | Challenge Mode | Up 7 levels instead (`ENHANCED_DARK_RELIC_LEVEL`)                      |
 
 The relics were a head start (a raid begun at level 8 or 12). They're a bag item now
 (`DARK_RELIC_ITEMS` in `items.ts`, a `levels` use), so a player can start at level 1 and bank
 coins to skip level ups first, then use it at any level for the same number of levels, but never while a boss is up
 (`Sim.canUseItem`): it's for the halls, not to save a fight. Each
-player in a party has their own. The bot uses it at once, as the head start was.
+player in a party has their own. The bot uses it at once, as the head start was. They took a
+hero to level 8 and 12 at first (up 7 and 11); a playtester found that too much, so it's 5 and 8
+now (up 4 and 7). The numbers below are from the old levels.
 
 The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Sim`'s constructor,
 `map.raid || map.tombs`), so the campaign's balance is untouched; the run's level is the party's,
