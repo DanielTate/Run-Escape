@@ -363,8 +363,9 @@ slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach 
 seen.
 
 **Custom: they crumble and reform.** At half its hitpoints (held there) a guardian can't be hurt
-for 10 seconds: it opens with Reform, four Rubble (the room's boulder, loc 29740, smaller) out 9
-tiles that roll straight back to it (Phosani's sleepwalkers' `walkTo`), each that gets there
+for 10 seconds: it opens with Reform, four Rubble (the fallen rock's NPC, 4502, smaller: loc
+29740 drew dark, all but unseen on the cave's floor) out 7 tiles (closer in where the cave's
+walls leave no floor that far) that roll straight back to it (Phosani's sleepwalkers' `walkTo`), each that gets there
 healing it 4% and adding 3 to the blast as the last is gone, with Rockfall still coming meanwhile.
 Room hitpoints 18,000 to 24,000.
 

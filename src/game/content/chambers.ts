@@ -1749,8 +1749,9 @@ const GUARDIAN_BOULDER: EnemyDef = {
 const GUARDIAN_RUBBLE: EnemyDef = {
     id: "cox_guardian_rubble",
     name: "Rubble",
+    // The fallen rock's own look, smaller: loc 29740 drawn dark, near unseen on the cave's floor
     npcId: 4502,
-    locLook: { locId: 29740, scale: 0.6 },
+    scale: 0.6,
     idleSeq: -1,
     walkSeq: -1,
     attackSeq: -1,
@@ -1779,7 +1780,8 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         summon: {
             enemyId: GUARDIAN_RUBBLE.id,
             count: 4,
-            walkTo: { distance: 9, perAbsorbed: 3, heals: 0.04 },
+            // Out from it into its cramped cave, as far as there's floor
+            walkTo: { distance: 7, perAbsorbed: 3, heals: 0.04 },
         },
     },
     {

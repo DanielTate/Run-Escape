@@ -27295,7 +27295,12 @@ export class Sim {
                         summon.thrown.seconds,
                         summon.thrown.onGroups,
                     )
-                  : this.spawnNear(around, which, radius, i, total, attempts, toward);
+                  : (this.spawnNear(around, which, radius, i, total, attempts, toward) ??
+                    // One that walks back to it closer in if there's no floor that far (a
+                    // guardian's rubble, against the cave's walls)
+                    (summon.walkTo
+                        ? this.spawnNear(around, which, radius * 0.6, i, total, attempts, toward)
+                        : undefined));
             if (one) {
                 spawned.push(one);
             }
