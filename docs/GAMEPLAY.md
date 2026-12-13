@@ -600,7 +600,8 @@ version and how to run it.
   8% off the bosses' hits, Vanguard 15% more raid points, Vasa Minirio 0.5% of the damage you do
   to the bosses back as hitpoints, Vespina 8% faster.
 - **The Chambers of Xeric's chest** rolls a purple by your raid points, never one you've found: the
-  Dark relic (every raid, and only a raid, starts at level 8), Xeric's capes (all five, for sale in
+  Dark relic (every raid, and only a raid, starts at level 8; its switch on a raid's setup bar turns
+  it off, each player's own in co-op), Xeric's capes (all five, for sale in
   the Wardrobe once found), an Onyx (the Collection log's), and rarest the Olmlet. Challenge Mode
   (open once you've beaten Normal: every room, tougher, with extra attacks) has a roll of its own
   for the Metamorphic dust, the Twisted ancestral colour kit (its look in the Wardrobe) and the

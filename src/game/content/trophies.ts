@@ -44,6 +44,15 @@ export type TrophyDef = {
 export const DARK_RELIC_LEVEL = 8;
 export const ENHANCED_DARK_RELIC_LEVEL = 12;
 
+// The level a raid starts at with the Dark relics found (0: none found)
+export function darkRelicLevel(found: ReadonlySet<string> | undefined): number {
+    return found?.has("enhanced_dark_relic")
+        ? ENHANCED_DARK_RELIC_LEVEL
+        : found?.has("dark_relic")
+          ? DARK_RELIC_LEVEL
+          : 0;
+}
+
 const NIGHTMARE = { kind: "boss", enemyId: "the_nightmare", mapId: "halloween" } as const;
 const TOB = { kind: "raid", mapId: "theatre_of_blood" } as const;
 const PURPLE = "From the Theatre of Blood's chest, more often the more raid points you earned.";
@@ -411,7 +420,7 @@ TROPHIES.push(
         id: "dark_relic",
         name: "Dark relic",
         objId: 21027,
-        how: `${COX_PURPLE} Once it's found, every raid starts at level ${DARK_RELIC_LEVEL}.`,
+        how: `${COX_PURPLE} Once it's found, every raid starts at level ${DARK_RELIC_LEVEL}, unless you turn it off on the raid's setup.`,
         from: { ...COX, weight: 6 },
     },
     // One find for all five capes (wardrobe.ts, FOUND_PIECE_TROPHIES)

@@ -42,6 +42,7 @@ import "./CoopScreen.css";
 import { CountryFlag } from "./CountryFlag";
 import {
     AdventurerPanel,
+    DarkRelicSwitch,
     ModeSwitch,
     PhoneAdventurerCard,
     PickerHeading,
@@ -792,6 +793,8 @@ function CoopLobby({ ui, client, room }: Props & { room: RoomView }): JSX.Elemen
                     onToggle={() => client.toggleHard()}
                 />
             )}
+            {/* Each player's own, not the host's */}
+            <DarkRelicSwitch ui={{ ...ui, mapId: map.id }} client={client} />
         </>
     );
     const ready = (

@@ -222,6 +222,26 @@ describe("a co-op player's loadout", () => {
         expect(cleanLoadout(notAList).trophiesFound.size).toBe(0);
         expect(cleanLoadout(undefined).trophiesFound.size).toBe(0);
     });
+
+    it("carries their Dark relic's head start turned off, and nothing else for it", () => {
+        const off = makeLoadout(
+            {},
+            [],
+            {},
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            true,
+        );
+        expect(cleanLoadout(off).darkRelicOff).toBe(true);
+        expect(cleanLoadout(makeLoadout({}, [], {})).darkRelicOff).toBeUndefined();
+        const junk = { ...off, darkRelicOff: "yes" as unknown as true };
+        expect(cleanLoadout(junk).darkRelicOff).toBeUndefined();
+    });
 });
 
 describe("co-op chat's box in a run", () => {

@@ -297,6 +297,8 @@
     "ui.expert.name": "Expert",
     "ui.expert.tooltip.locked": "Beat {map} on hard to play it on expert",
     "ui.expert.tooltip.open": "Hard mode, and the Nylocas only take damage from their own style: grey melee, green ranged, blue magic. Nylocas Vasilias changes colour. Bring all three. Twice the coins, and one of Lil' Zik's looks each clear.",
+    "ui.dark_relic.name": "Dark relic",
+    "ui.dark_relic.tooltip": "On, a raid starts at level {level}. Off, it starts at level 1, so you have coins to skip the level ups you don't want by the time they come.",
     "ui.cards_only.name": "Cards only",
     "ui.cards_only.tooltip": "Cards only: level ups offer only weapons and passives you have cards of, no rarer than your best version, and reward caskets only gear you have cards of.",
     "ui.cards_only.tabs": "Adventurers or Cards only",

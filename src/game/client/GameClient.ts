@@ -690,6 +690,7 @@ export function cleanLoadout(loadout: Loadout | undefined): {
     unlockedItems: Set<string>;
     cardCaps?: CardCaps;
     trophiesFound: Set<string>;
+    darkRelicOff?: boolean;
     armoury: Record<string, number>;
     pet?: string;
     relics?: string[];
@@ -708,6 +709,7 @@ export function cleanLoadout(loadout: Loadout | undefined): {
     return {
         unlockedItems: new Set(items.filter((id) => typeof id === "string").slice(0, 5000)),
         trophiesFound: new Set(getRaidChestTrophiesFound(trophies.slice(0, 100))),
+        ...(loadout?.darkRelicOff === true && { darkRelicOff: true }),
         armoury,
         // Their relics, each player's own (the Sim keeps them off maps that take none)
         ...(Array.isArray(loadout?.relics) && { relics: cleanRelics(loadout.relics) }),
@@ -1722,6 +1724,13 @@ export class GameClient implements GameFrameHandler {
         this.coop.setMe({ loadout: this.getLoadout() });
     }
 
+    // The Dark relic's head start, on or off for every raid (SaveData.darkRelicOff)
+    toggleDarkRelic(): void {
+        this.save.darkRelicOff = this.save.darkRelicOff ? undefined : true;
+        this.persist();
+        this.coop.setMe({ loadout: this.getLoadout() });
+    }
+
     clearRelics(): void {
         this.save.relics = undefined;
         this.persist();
@@ -2040,6 +2049,7 @@ export class GameClient implements GameFrameHandler {
             cardCaps,
             // The host's tab sets the room's (roomPlaysCardsOnly), never the Vault's room's
             this.coop.isHost && this.save.cardsOnly === true && !this.isVaultRoom(),
+            this.save.darkRelicOff,
         );
     }
 
@@ -2818,6 +2828,7 @@ export class GameClient implements GameFrameHandler {
             unlockedItems: new Set(this.save.unlockedItems),
             ...(cardCaps && { cardCaps }),
             trophiesFound: new Set(getRaidChestTrophiesFound(this.save.trophies)),
+            darkRelicOff: this.save.darkRelicOff,
             pet,
             endless,
             hard,

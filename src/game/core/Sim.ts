@@ -209,13 +209,7 @@ import {
     PUMPKIN_MIN_GAP,
     PUMPKIN_OUTCOMES,
 } from "../content/trickOrTreat";
-import {
-    DARK_RELIC_LEVEL,
-    ENHANCED_DARK_RELIC_LEVEL,
-    TROPHIES,
-    TrophyDef,
-    isEveryTimeTrophy,
-} from "../content/trophies";
+import { TROPHIES, TrophyDef, darkRelicLevel, isEveryTimeTrophy } from "../content/trophies";
 import {
     AkkhaDef,
     ArenaPlaceDef,
@@ -1020,6 +1014,8 @@ export type SimOptions = {
     // The raid chests' trophies already in their Collection log (isRaidChestTrophy): they're
     // unlocks, so a chest only gives ones they haven't got
     trophiesFound?: ReadonlySet<string>;
+    // The Dark relic's head start turned off (SaveData.darkRelicOff)
+    darkRelicOff?: boolean;
     // Round after round until the player falls, rather than a win at the
     // final boss (see endless.ts)
     endless?: boolean;
@@ -1261,6 +1257,8 @@ export type Hero = {
     cardCaps: CardCaps | undefined;
     // The raid chests' trophies they'd found before the run, only those (SimOptions.trophiesFound)
     trophiesFound: ReadonlySet<string> | undefined;
+    // Their Dark relic's head start turned off (SaveData.darkRelicOff)
+    darkRelicOff?: boolean;
     armoury: ArmouryUpgrades | undefined;
     player: Player;
     stats: Stats;
@@ -1490,6 +1488,7 @@ export type HeroOptions = {
     // A Card collection only run's cards, each player's own (SimOptions.cardCaps)
     cardCaps?: CardCaps;
     trophiesFound?: ReadonlySet<string>;
+    darkRelicOff?: boolean;
     armoury?: ArmouryUpgrades;
     // The pet taken along (SaveData.pet): only a fighting one (PetDef.power) does anything here
     pet?: string;
@@ -2919,6 +2918,7 @@ export class Sim {
                 unlockedItems: options.unlockedItems,
                 cardCaps: options.cardCaps,
                 trophiesFound: options.trophiesFound,
+                darkRelicOff: options.darkRelicOff,
                 armoury: options.armoury,
                 pet: options.pet,
                 relics: options.relics,
@@ -2983,15 +2983,11 @@ export class Sim {
         }
         this.use(this.heroes[this.focus]);
         // The Dark relic's head start, in a raid alone: the run's level is the party's, so the
-        // best any of them has (trophies.ts)
+        // best any of them has on (trophies.ts; a player can turn theirs off, SaveData.darkRelicOff)
         if (this.map.raid || this.map.tombs) {
             const level = Math.max(
                 ...this.heroes.map((hero) =>
-                    hero.trophiesFound?.has("enhanced_dark_relic")
-                        ? ENHANCED_DARK_RELIC_LEVEL
-                        : hero.trophiesFound?.has("dark_relic")
-                          ? DARK_RELIC_LEVEL
-                          : 0,
+                    hero.darkRelicOff ? 0 : darkRelicLevel(hero.trophiesFound),
                 ),
             );
             if (level > 0) {
@@ -3035,6 +3031,7 @@ export class Sim {
             unlockedItems: options.unlockedItems,
             cardCaps: options.cardCaps,
             trophiesFound: options.trophiesFound,
+            ...(options.darkRelicOff && { darkRelicOff: true }),
             armoury: options.armoury,
             ...fightingPet(options.pet),
             raidPet:

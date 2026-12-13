@@ -120,7 +120,7 @@ import {
     WARDROBE_ICON_OBJ,
 } from "../content/titleIcons";
 import { SCABARAS } from "../content/tombs";
-import { TROPHY_BY_ID, trophyName } from "../content/trophies";
+import { TROPHY_BY_ID, darkRelicLevel, trophyName } from "../content/trophies";
 import { CharacterDef, CombatStyle, MapDef, Stats } from "../content/types";
 import { MapReward, describeUnlockTask, getMapRewards } from "../content/unlocks";
 import { isVaultOpen, parseWeekKey } from "../content/vault";
@@ -1476,7 +1476,10 @@ function CharacterScreen({ ui, client }: ScreenProps): JSX.Element {
     );
     const modes = map.tombs ? (
         // The Tombs go by their invocations instead of endless and hard mode
-        <InvocationsButton ui={ui} onOpen={() => setBoard(true)} />
+        <>
+            <InvocationsButton ui={ui} onOpen={() => setBoard(true)} />
+            <DarkRelicSwitch ui={ui} client={client} />
+        </>
     ) : (
         <>
             {/* The invocations first, as in a co-op room's bar */}
@@ -1491,6 +1494,7 @@ function CharacterScreen({ ui, client }: ScreenProps): JSX.Element {
             {!map.raid && <EndlessSwitch ui={ui} client={client} />}
             <HardSwitch ui={ui} client={client} />
             {expertShown && <ExpertSwitch ui={ui} client={client} />}
+            <DarkRelicSwitch ui={ui} client={client} />
         </>
     );
     const back = (
@@ -1853,6 +1857,24 @@ function ExpertSwitch({ ui, client }: ScreenProps): JSX.Element {
                     : t("ui.expert.tooltip.locked", { map: shownMapName })
             }
             onToggle={() => client.toggleExpert()}
+        />
+    );
+}
+
+// The Dark relic's head start in a raid, once it's found: off, a raid starts at level 1, for
+// those who'd rather bank coins first (SaveData.darkRelicOff). Each player's own, in co-op too.
+export function DarkRelicSwitch({ ui, client }: ScreenProps): JSX.Element | null {
+    const map = getMap(ui.mapId);
+    const level = darkRelicLevel(new Set(ui.save.trophies));
+    if (level === 0 || (!map.raid && !map.tombs)) {
+        return null;
+    }
+    return (
+        <ModeSwitch
+            name={t("ui.dark_relic.name")}
+            on={!ui.save.darkRelicOff}
+            tooltip={t("ui.dark_relic.tooltip", { level })}
+            onToggle={() => client.toggleDarkRelic()}
         />
     );
 }

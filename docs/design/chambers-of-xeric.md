@@ -93,6 +93,11 @@ them, so they stay where they are. Built as (`trophies.ts`, weights in brackets)
 | Twisted ancestral colour kit | Challenge Mode | The Twisted ancestral look in the Wardrobe                             |
 | Enhanced dark relic          | Challenge Mode | Every raid starts at level 12 instead (`ENHANCED_DARK_RELIC_LEVEL`)    |
 
+The relics' head start is a choice: the Dark relic switch on a raid's setup bar (and in a co-op
+room, each player's own) turns it off for a start at level 1, for players who'd rather have coins
+to skip level ups first (`SaveData.darkRelicOff`). A party starts at the best level of those with
+it on.
+
 The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Sim`'s constructor,
 `map.raid || map.tombs`), so the campaign's balance is untouched; the run's level is the party's,
 so in co-op the best any of them has. Level 8 is about a level more by the first boss, level 12

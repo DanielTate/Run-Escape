@@ -1737,13 +1737,14 @@ describe("the chest", () => {
 });
 
 describe("the Dark relic", () => {
-    function startXp(mapId: string, found: string[]): number {
+    function startXp(mapId: string, found: string[], darkRelicOff = false): number {
         const sim = new Sim({
             grid: makeGrid(field(), 1000, 1000),
             mapId,
             characterId: "warrior",
             metaStats: emptyStats(),
             trophiesFound: new Set(found),
+            darkRelicOff,
             seed: 3,
             spawnX: 1030.5,
             spawnY: 1030.5,
@@ -1765,6 +1766,11 @@ describe("the Dark relic", () => {
         const enhanced = runXpForLevel(ENHANCED_DARK_RELIC_LEVEL);
         expect(startXp("chambers_of_xeric", ["enhanced_dark_relic"])).toBe(enhanced);
         expect(startXp("chambers_of_xeric", ["dark_relic", "enhanced_dark_relic"])).toBe(enhanced);
+    });
+
+    it("can be turned off, for a raid from level 1", () => {
+        expect(startXp("chambers_of_xeric", ["enhanced_dark_relic"], true)).toBe(0);
+        expect(startXp("tombs_of_amascut", ["dark_relic"], true)).toBe(0);
     });
 
     it("levels the run up from its first tick", () => {
