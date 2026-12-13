@@ -244,6 +244,14 @@ const TEKTON: EnemyDef = {
             // And at two thirds and a third, held there till he's been: a build that killed him
             // in his first ten swings never saw his anvil, nor Challenge Mode's lava (playtest)
             shares: [0.66, 0.33],
+            // His repair's a race: hit him hard enough at the anvil and it's broken off, so he
+            // comes back unhealed, stunned and open rather than enraged
+            breakable: {
+                share: 0.05,
+                open: 3,
+                stun: 2,
+                message: "Tekton's repair is broken off! He's stunned!",
+            },
             at: [TEKTON_ANVIL_AT],
             walk: "Lumbering back",
             seconds: 8,
@@ -253,7 +261,7 @@ const TEKTON: EnemyDef = {
             hardAttack: "Lava burst",
             interval: 2,
             fury: 5,
-            message: "Tekton returns to his anvil to repair his hammer!",
+            message: "Tekton returns to his anvil to repair his hammer! Hit him hard to stop it!",
         },
         attacks: TEKTON_ATTACKS,
     },
@@ -533,6 +541,13 @@ const ICE_DEMON_PUZZLE: IceDemonPuzzleDef = {
     reach: 1.6,
     kindling: { cut: 0.6, carry: 6, feed: 0.3, burn: 6, most: 30 },
     melt: 25,
+    // Custom: his fight was 45 seconds of two attacks after the puzzle. Twice he freezes over, and
+    // it's back to the braziers, him throwing snow meanwhile
+    refreeze: {
+        at: [0.66, 0.33],
+        melt: 10,
+        message: "The Ice demon freezes over! Light the braziers again to melt him out!",
+    },
     icefiends: { enemyId: COX_ICEFIEND.id, at: ICE_MOUND, every: 8, most: 2, snuff: 4 },
     crowd: {
         enemies: [
@@ -1585,6 +1600,31 @@ const MYSTIC_ATTACKS: BossAttackDef[] = [
         weight: 2,
         spaced: { group: "mystic fade", seconds: 1.6, shared: true },
     },
+    {
+        // Custom: their curse (BossDef.yellows), a slow bolt that follows you and hurts unless
+        // you're in the glow that comes with it. Only through it
+        name: "Curse",
+        kind: "projectile",
+        ordeal: true,
+        castSpotAnim: MYSTIC_BOLT_CAST,
+        spotAnim: MYSTIC_BOLT,
+        impactSpotAnim: MYSTIC_BOLT_HIT,
+        damage: 10,
+        windup: 1.2,
+        cooldown: 0,
+        range: 40,
+        weight: 1,
+        speed: 3,
+        homing: 0.08,
+        ground: {
+            spots: [{ shape: "scatter", count: 1, spread: 6, awayFrom: 3 }],
+            radius: 1.6,
+            safe: true,
+            lingers: { seconds: 6, interval: 60, damage: 0 },
+            // Verzik's glowing pool: what reads as "stand here" on any floor
+            spotAnim: 1581,
+        },
+    },
 ];
 
 function mystic(id: string, npcId: number, rest: Partial<EnemyDef> = {}): EnemyDef {
@@ -1611,6 +1651,17 @@ function mystic(id: string, npcId: number, rest: Partial<EnemyDef> = {}): EnemyD
             // Three or four at once: each slower than one on its own
             attackInterval: 2.8,
             enrage: { at: 0, message: "" },
+            // Custom (OSRS's have none): at half each fades out of reach and curses you a while.
+            // Held there, so a quick kill still meets it (their room took the bot 40 seconds)
+            yellows: {
+                at: [0.5],
+                held: true,
+                seconds: 8,
+                attacks: ["Curse"],
+                interval: 2,
+                message: "A mystic fades and curses you! Get into the glow as each curse lands!",
+                endMessage: "The mystic comes back out of the dark!",
+            },
             attacks: MYSTIC_ATTACKS,
         },
     };
@@ -1789,6 +1840,8 @@ function eats(walk: string, attack: string): NonNullable<BossDef["retreat"]> {
     return {
         every: 0,
         below: { share: 0.5, times: 3 },
+        // Held at half till she's been, while the tree stands: a quick kill skipped it
+        shares: [0.5],
         to: MEAT_TREE.id,
         at: [],
         walk,
@@ -1939,6 +1992,10 @@ const MUTTADILE_SUBMERGED: EnemyDef = {
     },
 };
 
+// Her clutch (BossDef.exhumes): eggs (the cache's Big egg) laid along the shore, crushed by a
+// step on one, each left to hatch healing her
+const MUTTADILE_EGG = 698;
+
 const MUTTADILE_BIG: EnemyDef = {
     id: "cox_muttadile_big",
     name: "Muttadile",
@@ -1960,7 +2017,64 @@ const MUTTADILE_BIG: EnemyDef = {
         attackInterval: 1.9,
         enrage: { at: 0, message: "" },
         retreat: eats("Barge", "Chomp"),
+        // Custom (OSRS's has none): twice she backs into the shallows to guard a clutch, out of
+        // reach till its eggs are crushed or hatched, the pool's waves rolling meanwhile. A
+        // quick kill took her room in under a minute (playtest: fights should be minutes)
+        exhumes: {
+            at: [0.6, 0.3],
+            held: true,
+            count: 5,
+            seconds: 20,
+            leftHeal: 0.03,
+            attacks: ["Clutch", "Clutch", "Tidal wave"],
+            interval: 1.6,
+            message: "The Muttadile guards her clutch! Stand on her eggs to crush them!",
+            endMessage: "The Muttadile comes back out of the shallows!",
+        },
         attacks: [
+            {
+                name: "Clutch",
+                kind: "ground",
+                ordeal: true,
+                damage: 0,
+                windup: 0.6,
+                cooldown: 0,
+                range: 40,
+                weight: 1,
+                ground: {
+                    spots: [{ shape: "scatter", count: 2, spread: 6, awayFrom: 2 }],
+                    radius: 0.9,
+                    locId: MUTTADILE_EGG,
+                    lingers: { seconds: 7, interval: 60, damage: 0 },
+                    smother: { seconds: 0.4, heal: 0.015 },
+                },
+            },
+            {
+                // From the pool behind her, as her sunk self's
+                name: "Tidal wave",
+                kind: "pattern",
+                ordeal: true,
+                damage: 5,
+                windup: 1,
+                cooldown: 0,
+                range: 40,
+                weight: 1,
+                pattern: {
+                    shape: "wall",
+                    count: 9,
+                    spacing: 1.6,
+                    gap: 1,
+                    volleys: 1,
+                    interval: 1,
+                    speed: 3,
+                    range: 18,
+                    radius: 0.6,
+                    from: 2,
+                    look: "zebak_wave",
+                    knockback: 1,
+                    bright: 0.5,
+                },
+            },
             {
                 name: "Chomp",
                 kind: "swing",
@@ -2600,7 +2714,8 @@ const COX_ROOMS: RaidRoomDef[] = [
         // Its elites are big scavengers: the raid's first hall, as the Theatre's first has Nylocas
         events: roomEvents("scavenger_beast", "scavenger_beast", 24),
     }),
-    room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 15000, par: 60 }),
+    // A minute was a fast player's half a minute: ToB's and the Tombs' fights are minutes long
+    room("tekton", "Tekton", HALL_SECONDS, { boss: "tekton", bossHp: 24000, par: 90 }),
     room("crabs", "The Jewelled crabs", HALL_SECONDS, {
         // The crystals all lit, and nothing to kill after
         par: 75,
@@ -2610,8 +2725,8 @@ const COX_ROOMS: RaidRoomDef[] = [
     room("ice_demon", "The Ice demon", HALL_SECONDS, {
         boss: ICE_DEMON.id,
         bossHp: 12000,
-        // The puzzle and the fight
-        par: 120,
+        // The puzzle and the fight, with its two refreezes
+        par: 150,
         puzzle: ICE_DEMON_PUZZLE,
         roll: { floor: 0, kind: "puzzle" },
     }),
@@ -2719,23 +2834,25 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("mystics", "The Skeletal mystics", HALL_SECONDS * 3, {
         boss: COX_MYSTIC.id,
-        bossHp: 16500,
+        // Up from 16,500 with their curses: the room took the bot 40 seconds
+        bossHp: 24000,
         bossAt: MYSTIC_SPOTS[0],
         others: [
             { boss: COX_MYSTIC_2.id, at: MYSTIC_SPOTS[1] },
             { boss: COX_MYSTIC_3.id, at: MYSTIC_SPOTS[2] },
             { boss: COX_MYSTIC.id, at: MYSTIC_SPOTS[3], hard: true },
         ],
-        par: 90,
+        par: 120,
         roll: { floor: 2, kind: "combat" },
     }),
     room("muttadiles", "The Muttadiles", HALL_SECONDS * 3, {
         boss: MUTTADILE.id,
-        bossHp: 18000,
+        // Up from 18,000 and 36,000 with her clutches: the room took the bot under a minute
+        bossHp: 24000,
         bossAt: MUTTADILE_AT,
         // The big one under the pool, risen once the small one's dead
-        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 36000 }],
-        par: 120,
+        others: [{ boss: MUTTADILE_SUBMERGED.id, at: MUTTADILE_POOL, hp: 48000 }],
+        par: 150,
         roll: { floor: 2, kind: "combat" },
     }),
     {

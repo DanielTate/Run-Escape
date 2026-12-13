@@ -142,6 +142,11 @@ Ours:
   at the next share until he's been there and back, so however hard he's hit, he can't die
   before then. A playtester on Challenge Mode killed him inside his first ten swings and never
   saw the anvil or its lava.
+- **Custom: the repair is a race** (`retreat.breakable`). Hit him for 5% of his hitpoints while
+  he's at the anvil (counted whole, past the share's floor) and the repair's broken off: he comes
+  back unhealed and not enraged, stunned 2 seconds with his guard down for 3. Left alone, he heals
+  and comes back enraged. Without it a strong build parked him at the share and waited out 8
+  seconds of sparks.
 - **Anvil sparks**: ground marks on each player, twice, at the anvil.
 - **Enraged**: the red look (7543), quicker swings, a wider cleave.
 - **Borrowed, from Coenus (Beneath Cursed Sands): his guard drops on a miss.** OSRS players
@@ -244,6 +249,15 @@ stood and took it ("does nothing", "stands there and takes punishment"): her Glo
 blasts spread round where you stand, not one shot to sidestep, and from 4.5 tiles off she lunges
 down a strip at you (Lunge, as Tekton's Hammer charge).
 
+**Custom, after the playtest that found fights too short** (the room took the bot under a
+minute): the small one's held at half till she's eaten, while her tree stands (`retreat.shares`,
+let go once it's cut down, or she'd never die). The big one, at 60% and 30% (held,
+`BossOrdealDef.held`), backs off to guard a clutch: Xarpus's exhumes, as eggs (the cache's Big
+egg, loc 698) laid two at a time along the shore, crushed by a step on one. Out of reach till
+five are crushed or 20 seconds are up, the pool's Tidal waves rolling meanwhile; each egg that
+hatches heals her 1.5%, each still to come at the end 3%. She doesn't run to eat through it
+(`stepBoss` skips a retreat during an ordeal). Hitpoints 18,000 and 36,000 to 24,000 and 48,000.
+
 ### The Vanguards (floor 2)
 
 OSRS: three Vanguards (melee, ranged, magic) fought together. Keep their health level: if one
@@ -301,6 +315,11 @@ OSRS: three or four mystics casting from range, punching up close. A room of the
 Ours: a combat room, like the shamans: magic bolts from range, a melee punch up close.
 **Borrowed, from Ocellus: they fade.** A mystic flickers into the dark and back between casts
 (it can't be hit while faded), so a room of them is a moving target. **CM**: four.
+
+**Custom: their curse.** The room took the bot 40 seconds. At half its hitpoints (held there:
+`BossOrdealDef.held`) each mystic can't be hurt for 8 seconds and casts only Curse, Verzik's
+yellows: a slow bolt that follows you and hits for 10 unless you're in the glowing pool that
+comes with it (1581). Room hitpoints 16,500 to 24,000.
 
 Built as: three mystics (7604 to 7606, raid copies of Kourend's) are the room's boss and its
 `others`, with Challenge Mode's fourth a `hard` one. Mystic bolt is OSRS's Vulnerability from
@@ -433,6 +452,12 @@ as he is) swirls where he'll rise (`IceDemonPuzzleDef.stormLocId`, drawn by
 `GameView.drawIceStorm`), gone as he breaks free. The demon throws a Snowball and an Ice burst, 3 by
 3 at where you stood. Cryo No More is killing him without either landing. The bot's steps are
 `scripts/game/coxBot.ts`.
+
+**Custom: he freezes over again** (`IceDemonPuzzleDef.refreeze`). Out of the ice his fight was
+45 seconds of two attacks. At two thirds and a third of his hitpoints (a hit stops there till
+then) the storm comes back, every brazier out, and he can't be hurt till 10 more seconds of all
+four lit have melted him (`Sim.stepRefreeze`, the puzzle's own step running again, him throwing
+snow meanwhile). The storm's drawn round him where he stands. The bot plays it as the puzzle.
 
 ### The Tightrope
 

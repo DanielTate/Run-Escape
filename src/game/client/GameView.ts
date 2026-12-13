@@ -1892,7 +1892,8 @@ export class GameView {
         }
     }
 
-    // The Chambers' Ice demon frozen in his storm, where he'll rise, till he's melted out
+    // The Chambers' Ice demon frozen in his storm, where he'll rise, till he's melted out (and
+    // round him again in a refreeze)
     private drawIceStorm(actors: ActorRenderer, sim: Sim): void {
         const puzzle = sim.raidPuzzle;
         const room = sim.map.raid?.rooms[sim.raidRoom];
@@ -1901,8 +1902,12 @@ export class GameView {
         }
         const storm = this.assets.get(getRealmLocKey(puzzle.def.stormLocId));
         const anim = storm?.anims[0];
+        // Frozen over again once he's out (IceDemonPuzzleDef refreeze): round him where he stands
+        const demon = puzzle.up
+            ? sim.enemies.find((e) => !e.dead && e.def.id === room.boss)
+            : undefined;
         if (storm && anim) {
-            const { x, y } = room.bossAt;
+            const { x, y } = demon ?? room.bossAt;
             const frame = anim.getFrame(sim.tick, true);
             actors.draw(storm, anim, frame, x, this.ground(sim, x, y), y, 0);
         }

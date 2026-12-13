@@ -30,7 +30,14 @@ the version in the corner).
 - Once you've found every purple a raid's chest has, your raid points on hard mode and Challenge
   Mode go towards its own uniques instead, on top of their usual roll.
 - Tekton goes back to his anvil at two thirds and a third of his health, however fast you're
-  hitting him, so even a quick kill sees his anvil, and Challenge Mode's lava.
+  hitting him. Hit him hard while he's there to break off his repair and stun him, or he comes
+  back healed and enraged.
+- The Ice demon freezes over twice in his fight, and the storm's back till you light the braziers
+  again.
+- The big Muttadile guards her eggs twice: stand on them to crush them before they hatch and heal
+  her. The small one always runs to eat while her tree stands.
+- Each Skeletal mystic fades and curses you at half health: stand in the glow as each curse lands.
+- Tekton, the Muttadiles and the Skeletal mystics have more health, so their fights last minutes.
 
 ## 0.41.0 - 2026-12-10
 

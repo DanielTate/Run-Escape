@@ -281,24 +281,46 @@ describe("Tekton", () => {
         const smash = () => sim.damageEnemy(tek, 1e6, 0, tek.x, tek.y);
         smash();
         expect(tek.hp).toBeCloseTo(tek.maxHp * first, 0);
-        const lava = new Set<string>();
-        for (let i = 0; i < 30 * TICKS_PER_SECOND && !sim.isRetreating(tek); i++) {
+        // Over to his anvil, and set to work there
+        for (
+            let i = 0;
+            i < 30 * TICKS_PER_SECOND && tek.bossState!.retreat?.until === undefined;
+            i++
+        ) {
             seconds(sim, 1 / TICKS_PER_SECOND);
         }
-        expect(sim.isRetreating(tek)).toBe(true);
-        // Nothing gets him under it while he's away
-        while (sim.isRetreating(tek)) {
-            smash();
-            expect(tek.dead).toBe(false);
-            seconds(sim, 1 / TICKS_PER_SECOND);
-            for (const hazard of sim.hazards) {
-                lava.add(hazard.attack.name);
-            }
-        }
-        expect(lava).toContain("Lava burst");
+        expect(tek.bossState!.retreat?.until).toBeDefined();
+        // A hit there that would have killed him breaks his repair off instead: he's back,
+        // stunned, not enraged
+        smash();
+        expect(tek.hp).toBeCloseTo(tek.maxHp * first, 0);
+        seconds(sim, 1 / TICKS_PER_SECOND);
+        expect(tek.dead).toBe(false);
+        expect(sim.isRetreating(tek)).toBe(false);
+        expect(tek.bossState!.enraged).toBeFalsy();
         // Back from it: down to the next share, and no further
         smash();
         expect(tek.hp).toBeCloseTo(tek.maxHp * second, 0);
+    });
+
+    it("finishes his repair, healed and enraged, if he's not hit hard enough there", () => {
+        const sim = fight(TEKTON_MAP);
+        seconds(sim, 1);
+        const tek = boss(sim, TEST_TEKTON.id);
+        tek.hp = tek.maxHp * 0.9;
+        tek.bossState!.retreatAttacks = tek.def.boss!.retreat!.every;
+        for (
+            let i = 0;
+            i < 30 * TICKS_PER_SECOND && tek.bossState!.retreat?.until === undefined;
+            i++
+        ) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+        }
+        // Under the share it takes to break it
+        sim.damageEnemy(tek, tek.maxHp * 0.02, 0, tek.x, tek.y);
+        seconds(sim, 10);
+        expect(sim.isRetreating(tek)).toBe(false);
+        expect(tek.bossState!.enraged).toBe(true);
     });
 
     it("has lava burst round his anvil between his sparks in Challenge Mode", () => {
@@ -680,17 +702,31 @@ describe("the Ice demon's room", () => {
         expect(cold.isLit(cold.braziers[0], sim.tick)).toBe(true);
         expect(sim.enemies.some((e) => e.def.id === "ice_demon")).toBe(false);
         // All four kept lit: out he comes, the storm gone
-        for (let i = 0; i < (TEST_PUZZLE.melt + 2) * TICKS_PER_SECOND; i++) {
-            for (const brazier of cold.braziers) {
-                brazier.litUntil = Math.max(brazier.litUntil, sim.tick + 10);
+        const melt = (count: number) => {
+            for (let i = 0; i < count * TICKS_PER_SECOND; i++) {
+                for (const brazier of sim.cold?.braziers ?? []) {
+                    brazier.litUntil = Math.max(brazier.litUntil, sim.tick + 10);
+                }
+                sim.player.invulnerable = 1e6;
+                sim.step();
             }
-            sim.player.invulnerable = 1e6;
-            sim.step();
-        }
+        };
+        melt(TEST_PUZZLE.melt + 2);
         expect(sim.cold).toBeUndefined();
         const demon = boss(sim, "ice_demon");
         expect(demon).toBeDefined();
         expect(sim.raidStage).toBe("boss");
+        // At each share he freezes over, the storm back, till it's melted again (playtest: his
+        // fight was over in moments)
+        for (const share of TEST_PUZZLE.refreeze!.at) {
+            sim.damageEnemy(demon, 1e9, 0, demon.x, demon.y);
+            expect(demon.hp).toBeCloseTo(demon.maxHp * share, 0);
+            seconds(sim, 0.1);
+            expect(sim.cold).toBeDefined();
+            expect(sim.damageEnemy(demon, 1e9, 0, demon.x, demon.y)).toBe(0);
+            melt(TEST_PUZZLE.refreeze!.melt + 2);
+            expect(sim.cold).toBeUndefined();
+        }
         sim.damageEnemy(demon, 1e9, 0, demon.x, demon.y);
         seconds(sim, 1);
         expect(sim.raidStage).not.toBe("boss");
@@ -1316,6 +1352,31 @@ describe("the Skeletal mystics", () => {
         expect(faded).toBeGreaterThan(0);
         expect(moved).toBeGreaterThan(0);
     });
+
+    it("hold each at half, then fade it out to curse you before it can die (playtest)", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const mystic = boss(sim, ids[1]);
+        const smash = () => sim.damageEnemy(mystic, 1e9, 0, mystic.x, mystic.y);
+        smash();
+        expect(mystic.hp).toBeCloseTo(mystic.maxHp * 0.5, 0);
+        seconds(sim, 0.2);
+        expect(mystic.bossState!.ordeal).toBeDefined();
+        expect(smash()).toBe(0);
+        const curses = new Set<string>();
+        for (let i = 0; i < 10 * TICKS_PER_SECOND && mystic.bossState!.ordeal; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+            for (const p of sim.enemyProjectiles) {
+                if (p.enemyUid === mystic.uid && p.attack) {
+                    curses.add(p.attack.name);
+                }
+            }
+        }
+        expect([...curses]).toEqual(["Curse"]);
+        expect(mystic.bossState!.ordeal).toBeUndefined();
+        smash();
+        expect(mystic.hp).toBeLessThanOrEqual(0);
+    });
 });
 
 // A boss's attack started there and then, by name
@@ -1395,9 +1456,12 @@ describe("the Muttadiles", () => {
     };
     ENEMY_BY_ID.set(small.id, testSmall);
     const map = severalMap("test_muttadiles", ["cox_muttadile", "cox_muttadile_submerged"]);
+    // The big one the run's last, so it goes on once the small one's dead
+    const bigMap = severalMap("test_muttadiles_big", ["cox_muttadile_submerged", "cox_muttadile"]);
     afterAll(() => {
         ENEMY_BY_ID.set(small.id, small);
         MAP_BY_ID.delete(map.id);
+        MAP_BY_ID.delete(bigMap.id);
     });
 
     function healsIn(sim: Sim, count: number): string[] {
@@ -1444,11 +1508,60 @@ describe("the Muttadiles", () => {
         const big = boss(sim, "cox_muttadile_submerged");
         expect(sim.damageEnemy(big, 1000, 0, big.x, big.y)).toBe(0);
         const mutt = boss(sim, "cox_muttadile");
+        // Her tree down first, or she's held at half till she's eaten
+        sim.damageEnemy(boss(sim, "cox_meat_tree"), 1e9, 0, treeAt.x, treeAt.y);
         sim.damageEnemy(mutt, 1e9, 0, mutt.x, mutt.y);
         seconds(sim, 1);
         expect(big.def.id).toBe("cox_muttadile_big");
         expect(big.dead).toBe(false);
         expect(sim.damageEnemy(big, 1000, 0, big.x, big.y)).toBeGreaterThan(0);
+    });
+
+    it("holds the small one at half till she's eaten, while her tree stands (playtest)", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const mutt = boss(sim, "cox_muttadile");
+        sim.damageEnemy(mutt, 1e9, 0, mutt.x, mutt.y);
+        expect(mutt.dead).toBe(false);
+        expect(mutt.hp).toBeCloseTo(mutt.maxHp * 0.5, 0);
+        expect(healsIn(sim, 15)).toContain("cox_muttadile");
+        sim.damageEnemy(mutt, 1e9, 0, mutt.x, mutt.y);
+        expect(mutt.hp).toBeLessThanOrEqual(0);
+    });
+
+    it("has the big one guard her clutch at each share, out of reach till it's crushed", () => {
+        const sim = fight(bigMap);
+        seconds(sim, 0.5);
+        const big = boss(sim, "cox_muttadile_submerged");
+        sim.damageEnemy(boss(sim, "cox_meat_tree"), 1e9, 0, treeAt.x, treeAt.y);
+        const mutt = boss(sim, "cox_muttadile");
+        sim.damageEnemy(mutt, 1e9, 0, mutt.x, mutt.y);
+        seconds(sim, 3);
+        expect(big.def.id).toBe("cox_muttadile_big");
+        const [first, second] = big.def.boss!.exhumes!.at;
+        const smash = () => sim.damageEnemy(big, 1e9, 0, big.x, big.y);
+        smash();
+        expect(big.hp).toBeCloseTo(big.maxHp * first, 0);
+        seconds(sim, 0.2);
+        expect(big.bossState!.ordeal).toBeDefined();
+        expect(smash()).toBe(0);
+        // Eggs on the shore, crushed one by one by standing on them
+        let crushed = 0;
+        for (let i = 0; i < 25 * TICKS_PER_SECOND && big.bossState!.ordeal; i++) {
+            const egg = sim.hazards.find((h) => h.attack.name === "Clutch" && h.endTick !== -1);
+            if (egg) {
+                sim.player.x = egg.x;
+                sim.player.y = egg.y;
+            }
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            crushed = big.def.boss!.exhumes!.count - (big.bossState!.ordeal?.left ?? 0);
+        }
+        expect(crushed).toBeGreaterThan(0);
+        expect(big.bossState!.ordeal).toBeUndefined();
+        // Out again: down to the next share, and no further
+        smash();
+        expect(big.hp).toBeCloseTo(big.maxHp * second, 0);
     });
 
     it("has the tree grow back once on Challenge Mode", () => {

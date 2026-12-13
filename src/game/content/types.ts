@@ -1022,6 +1022,8 @@ export type BossOrdealDef = {
     opener?: string;
     message: string;
     endMessage: string;
+    // A hit stops at its next share till that one's begun, so no build skips it (the Chambers')
+    held?: boolean;
 };
 
 // A boss's corpse flowers: lines cross near the player, and the quarters but
@@ -2447,6 +2449,10 @@ export type BossDef = {
         // `every`, and a hit stops at the next till a stay at or under it is over: however hard
         // it's hit, it's to the anvil and back (Tekton's, so a quick kill still sees his lava)
         shares?: number[];
+        // Hit for share of its hitpoints while it's there (counted past any share's floor) and
+        // its stay's broken off: no more heal, no fury, stunned for stun seconds and its guard
+        // down for open (BossDef.guard), saying shout. Tekton's repair, so his anvil's a race
+        breakable?: { share: number; open: number; stun: number; shout?: string; message?: string };
         // It goes to this enemy (by id) rather than to at, standing beside it, and only while
         // one's up: killed, there's no going, and a stay's over unhealed from then. Each stay's
         // heal is an enemyHealed from it (the Muttadiles' meat tree)
@@ -5135,6 +5141,10 @@ export type IceDemonPuzzleDef = {
         snuff: number;
     };
     crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
+    // Out, he freezes over again at each of these shares of his hitpoints (a hit stops at the
+    // next till then): the storm's back, every brazier out, and he can't be hurt till melt more
+    // seconds of every brazier lit have melted him out again (the Chambers' own, not OSRS's)
+    refreeze?: { at: number[]; melt: number; message: string };
 };
 
 // A fun map runs endless from the start: there's no final boss, and a new

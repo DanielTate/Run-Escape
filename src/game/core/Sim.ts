@@ -1549,6 +1549,9 @@ export type IceDemonRoom = {
     nextFiendTick: number;
     nextCrowdTick: number;
     fiends: Map<number, { brazier: number; since: number }>;
+    // IceDemonPuzzleDef refreeze: how many have begun, and whether he's frozen in one now
+    refrozen?: number;
+    frozen?: boolean;
 };
 
 // The Jewelled crabs' room while it's on (CrabsPuzzleDef, Sim.stepCrabs): each crystal's crab
@@ -9215,6 +9218,9 @@ export class Sim {
                 puzzle.up = !room.boss || this.spawnRaidBosses(room, last);
                 return;
             }
+            if (puzzle?.kind === "ice_demon" && this.stepRefreeze(puzzle, room.boss)) {
+                return;
+            }
             if (!last && !this.enemies.some((enemy) => enemy.boss && !enemy.dead)) {
                 this.raidStage = "cleared";
                 this.raidStageTick = this.tick;
@@ -14988,8 +14994,8 @@ export class Sim {
     }
 
     // The storm comes down: its cold over the room, every brazier out
-    private startIceDemon(def: IceDemonPuzzleDef): void {
-        this.endPuzzleCold();
+    // The storm's cold over the room, every brazier out
+    private iceStorm(def: IceDemonPuzzleDef): ColdRule {
         const cold = createRunRule(
             def.cold,
             this.grid,
@@ -15000,6 +15006,43 @@ export class Sim {
             brazier.litUntil = -1;
         }
         this.setRules([...this.rules, cold]);
+        return cold;
+    }
+
+    // IceDemonPuzzleDef refreeze, once he's out: frozen over at his next share, the storm back, and
+    // thawed once it's melted again. True while he's frozen (the room can't clear)
+    private stepRefreeze(puzzle: IceDemonRoom, bossId: string | undefined): boolean {
+        const refreeze = puzzle.def.refreeze;
+        const demon = this.enemies.find((e) => !e.dead && e.def.id === bossId);
+        if (!refreeze || !demon) {
+            return false;
+        }
+        if (puzzle.frozen) {
+            // Melted out again (stepIceDemon's done): he can be hurt
+            puzzle.frozen = false;
+            demon.shieldEnd = this.tick;
+            this.emit({ type: "notice", message: "The Ice demon breaks free of the ice!" });
+            return false;
+        }
+        const share = refreeze.at[puzzle.refrozen ?? 0];
+        if (share === undefined || demon.hp > demon.maxHp * share) {
+            return false;
+        }
+        puzzle.refrozen = (puzzle.refrozen ?? 0) + 1;
+        puzzle.frozen = true;
+        puzzle.done = false;
+        puzzle.melted = Math.max(0, puzzle.def.melt - refreeze.melt);
+        puzzle.cold = this.iceStorm(puzzle.def);
+        puzzle.nextFiendTick = this.tick + secondsToTicks(puzzle.def.icefiends.every);
+        puzzle.fiends.clear();
+        demon.shieldEnd = Infinity;
+        this.emit({ type: "notice", message: refreeze.message });
+        return true;
+    }
+
+    private startIceDemon(def: IceDemonPuzzleDef): void {
+        this.endPuzzleCold();
+        const cold = this.iceStorm(def);
         this.raidPuzzle = {
             kind: "ice_demon",
             def,
@@ -20586,10 +20629,29 @@ export class Sim {
         }
     }
 
-    // BossDef.retreat shares: as far down as a hit takes it till its next stay's over (0: no floor)
-    private retreatFloor(enemy: Enemy): number {
-        const share = enemy.def.boss?.retreat?.shares?.[enemy.bossState?.retreatShares ?? 0];
-        return share === undefined ? 0 : enemy.maxHp * share;
+    // As far down as a hit takes a boss till its next stay's over (BossDef.retreat shares) or its
+    // next ordeal's begun (BossOrdealDef held): 0, no floor
+    private bossFloor(enemy: Enemy): number {
+        const def = enemy.def.boss;
+        const state = enemy.bossState;
+        if (!def || !state) {
+            return 0;
+        }
+        const retreat = def.retreat;
+        const share = retreat?.shares?.[state.retreatShares ?? 0];
+        // Not if what it goes to is gone (the meat tree cut down): it couldn't ever go
+        const canGo = !retreat?.to || this.enemies.some((e) => !e.dead && e.def.id === retreat.to);
+        const ordeal = def.shadowRealm ?? def.yellows ?? def.rollingStones ?? def.exhumes;
+        const next = ordeal?.held && !state.ordeal ? ordeal.at[state.ordealsDone ?? 0] : undefined;
+        // The Ice demon's next refreeze (IceDemonPuzzleDef), once he's out
+        const ice = this.raidPuzzle?.kind === "ice_demon" ? this.raidPuzzle : undefined;
+        const freeze =
+            ice?.up && !ice.frozen && enemy.def.id === this.map.raid?.rooms[this.raidRoom]?.boss
+                ? ice.def.refreeze?.at[ice.refrozen ?? 0]
+                : undefined;
+        return (
+            enemy.maxHp * Math.max(share !== undefined && canGo ? share : 0, next ?? 0, freeze ?? 0)
+        );
     }
 
     // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
@@ -20686,19 +20748,36 @@ export class Sim {
         const standing = at.summons?.filter((uid) =>
             this.enemies.some((e) => e.uid === uid && !e.dead),
         );
+        // Hit hard enough there (BossDef.retreat breakable): it's done, stunned
+        const breakable = retreat.breakable;
+        const cracked = breakable !== undefined && (at.taken ?? 0) >= enemy.maxHp * breakable.share;
         // Its crystals broken, or what it went to: it's done, unhealed
-        const broken = (summon !== undefined && standing!.length === 0) || gone;
+        const broken = (summon !== undefined && standing!.length === 0) || gone || cracked;
         if (this.tick >= at.until! || broken) {
             state.retreat = undefined;
             this.retreatSharesSeen(enemy, retreat, at.shares);
             if (summon) {
                 enemy.shieldEnd = this.tick;
             }
-            state.retreatFury = retreat.fury;
             enemy.attackSeq = enemy.def.attackSeq;
             enemy.attackCooldown = 0;
-            if (retreat.fury !== undefined && !state.enraged) {
-                this.enrage(enemy);
+            if (cracked) {
+                // Broken off: no fury, and open
+                if (breakable.shout) {
+                    this.emit({ type: "bossShout", enemyUid: enemy.uid, text: breakable.shout });
+                }
+                if (breakable.message) {
+                    this.emit({ type: "notice", message: breakable.message });
+                }
+                this.dropGuard(enemy, breakable.open, false, "interrupted");
+                if (breakable.stun > 0) {
+                    this.dropGuard(enemy, breakable.stun, true, "interrupted");
+                }
+            } else {
+                state.retreatFury = retreat.fury;
+                if (retreat.fury !== undefined && !state.enraged) {
+                    this.enrage(enemy);
+                }
             }
             if (summon && !broken) {
                 // A whole stay: what it's drawn from them, and on with what follows
@@ -20975,7 +21054,8 @@ export class Sim {
         if (def.naps && !state.windup && this.stepNap(enemy, def.naps)) {
             return;
         }
-        if (def.retreat && !state.windup && this.stepRetreat(enemy, def.retreat)) {
+        // Not off to it through an ordeal (the big Muttadile's clutch, below her eating share)
+        if (def.retreat && !state.windup && !state.ordeal && this.stepRetreat(enemy, def.retreat)) {
             return;
         }
         this.stepColours(enemy);
@@ -28274,15 +28354,25 @@ export class Sim {
             const before = enemy.hp;
             enemy.hp = Math.max(1, enemy.hp - damage);
             shown = Math.max(0, Math.round(before - enemy.hp));
-        } else if (this.retreatFloor(enemy) > 0) {
-            // Down to its next share and no further till it's been back (BossDef.retreat shares)
+        } else if (this.bossFloor(enemy) > 0) {
+            // Down to its next share and no further till it's been back, or through it (bossFloor)
             const before = enemy.hp;
-            enemy.hp = Math.max(Math.min(enemy.hp, this.retreatFloor(enemy)), enemy.hp - damage);
+            enemy.hp = Math.max(Math.min(enemy.hp, this.bossFloor(enemy)), enemy.hp - damage);
             shown = Math.max(0, Math.round(before - enemy.hp));
         } else {
             enemy.hp -= damage;
         }
         enemy.flash = 5;
+        // Hit while it's at its retreat's spot, what it took counted whole (BossDef.retreat breakable)
+        const away = enemy.bossState?.retreat;
+        const repair = enemy.def.boss?.retreat?.breakable;
+        if (away?.until !== undefined && repair) {
+            away.taken = (away.taken ?? 0) + damage;
+            // Broken off there and then: what it was winding up goes with it (stepRetreat ends it)
+            if (away.taken >= enemy.maxHp * repair.share) {
+                enemy.bossState!.windup = undefined;
+            }
+        }
         // Hit hard enough while winding up what that breaks (BossAttackDef.breakable)
         const breaking = enemy.bossState?.windup;
         const breakable = breaking?.attack.breakable;

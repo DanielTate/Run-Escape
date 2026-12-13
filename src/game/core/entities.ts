@@ -290,6 +290,8 @@ export type BossState = {
         hardLast?: boolean;
         // BossDef.retreat shares it was at or under as it went (retreatShares, once it's back)
         shares?: number;
+        // What it's been hit for there (BossDef.retreat breakable)
+        taken?: number;
     };
     retreatFury?: number;
     retreats?: number;
