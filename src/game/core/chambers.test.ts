@@ -1789,6 +1789,20 @@ describe("the Dark relic", () => {
         expect(later.xp).toBe(runXpForLevel(20 + ENHANCED_DARK_RELIC_LEVEL - 1) + partway);
         expect(later.level).toBe(20 + ENHANCED_DARK_RELIC_LEVEL - 1);
     });
+
+    it("can't be used while a boss is up", () => {
+        const sim = fight(TEKTON_MAP);
+        seconds(sim, 1);
+        sim.stash("dark_relic_item");
+        const index = sim.inventory.findIndex((slot) => slot?.itemId === "dark_relic_item");
+        const level = sim.level;
+        expect(sim.useItem(index)).toBe(false);
+        expect(sim.level).toBe(level);
+        expect(sim.inventory[index]?.count).toBe(1);
+        boss(sim, TEST_TEKTON.id).dead = true;
+        expect(sim.useItem(index)).toBe(true);
+        expect(sim.inventory[index]).toBeNull();
+    });
 });
 
 describe("the Olmlet's forms", () => {

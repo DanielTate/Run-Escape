@@ -991,7 +991,7 @@ export const DARK_RELIC_ITEMS: UtilityDef[] = [
         name: "Dark relic",
         objId: 21027,
         rarity: "rare",
-        description: `Use it to go up ${DARK_RELIC_LEVEL - 1} levels.`,
+        description: `Use it to go up ${DARK_RELIC_LEVEL - 1} levels, while no boss is up.`,
         use: { kind: "levels", levels: DARK_RELIC_LEVEL - 1 },
     },
     {
@@ -1000,7 +1000,7 @@ export const DARK_RELIC_ITEMS: UtilityDef[] = [
         name: "Enhanced dark relic",
         objId: 21027,
         rarity: "veryRare",
-        description: `Use it to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels.`,
+        description: `Use it to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels, while no boss is up.`,
         use: { kind: "levels", levels: ENHANCED_DARK_RELIC_LEVEL - 1 },
     },
 ];

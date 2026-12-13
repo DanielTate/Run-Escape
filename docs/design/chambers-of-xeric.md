@@ -95,7 +95,8 @@ them, so they stay where they are. Built as (`trophies.ts`, weights in brackets)
 
 The relics were a head start (a raid begun at level 8 or 12). They're a bag item now
 (`DARK_RELIC_ITEMS` in `items.ts`, a `levels` use), so a player can start at level 1 and bank
-coins to skip level ups first, then use it at any level for the same number of levels. Each
+coins to skip level ups first, then use it at any level for the same number of levels, but never while a boss is up
+(`Sim.canUseItem`): it's for the halls, not to save a fight. Each
 player in a party has their own. The bot uses it at once, as the head start was.
 
 The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Sim`'s constructor,

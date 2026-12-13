@@ -183,9 +183,18 @@ export function getGearViews(sim: Sim, details = false): GearSlotView[] {
 }
 
 export function getInventoryViews(sim: Sim): InventorySlotView[] {
-    return sim.inventory.map((slot) =>
-        slot ? { item: getRunItemView(sim, getItem(slot.itemId)), count: slot.count } : null,
-    );
+    return sim.inventory.map((slot) => {
+        if (!slot) {
+            return null;
+        }
+        const item = getItem(slot.itemId);
+        const locked = item.kind === "utility" && !sim.canUseItem(item);
+        return {
+            item: getRunItemView(sim, item),
+            count: slot.count,
+            ...(locked && { locked: t("ui.hud.item_boss_locked") }),
+        };
+    });
 }
 
 // What a random event's visitor has on offer, for the screen they open

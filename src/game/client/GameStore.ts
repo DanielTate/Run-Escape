@@ -174,7 +174,8 @@ export type StatRowView = {
 
 export type GearSlotView = { slot: GearSlot; name: string; item?: ItemView };
 
-export type InventorySlotView = { item: ItemView; count: number } | null;
+// locked: why it can't be used now (the Dark relic while a boss is up, Sim.canUseItem)
+export type InventorySlotView = { item: ItemView; count: number; locked?: string } | null;
 
 export type BuffView = {
     id: string;

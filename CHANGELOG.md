@@ -10,7 +10,7 @@ the version in the corner).
 - The Chambers of Xeric, by Okaeri: a raid on the Raids tab, floor after floor of rooms picked at
   random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Its chest
   never gives a find you have: the Dark relic (in your bag every raid, to go up 7 levels whenever
-  you like), Xeric's capes for
+  no boss is up), Xeric's capes for
   the Wardrobe, an Onyx, and rarest the Olmlet, a pet that brings the Olm's crystals down on a crowd and makes the
   raids' bosses take 5% more from you. The Wardrobe sells Xeric's capes only once you've found
   them, and no longer sells the Twisted ancestral pieces; any you bought stay yours.

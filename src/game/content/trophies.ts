@@ -421,7 +421,7 @@ TROPHIES.push(
         id: "dark_relic",
         name: "Dark relic",
         objId: 21027,
-        how: `${COX_PURPLE} Once it's found, every raid starts with it in your bag: use it whenever you like to go up ${DARK_RELIC_LEVEL - 1} levels.`,
+        how: `${COX_PURPLE} Once it's found, every raid starts with it in your bag: use it whenever no boss is up to go up ${DARK_RELIC_LEVEL - 1} levels.`,
         from: { ...COX, weight: 6 },
     },
     // One find for all five capes (wardrobe.ts, FOUND_PIECE_TROPHIES)
@@ -466,7 +466,7 @@ TROPHIES.push(
         id: "enhanced_dark_relic",
         name: "Enhanced dark relic",
         objId: 21027,
-        how: `${COX_CM_PURPLE} Once it's found, every raid starts with it in your bag in place of the Dark relic: use it whenever you like to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels.`,
+        how: `${COX_CM_PURPLE} Once it's found, every raid starts with it in your bag in place of the Dark relic: use it whenever no boss is up to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels.`,
         from: { ...COX, weight: 1, hard: true },
     },
 );

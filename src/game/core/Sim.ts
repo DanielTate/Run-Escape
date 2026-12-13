@@ -4244,7 +4244,7 @@ export class Sim {
             return false;
         }
         const item = getItem(slot.itemId);
-        if (item.kind !== "utility") {
+        if (item.kind !== "utility" || !this.canUseItem(item)) {
             return false;
         }
         slot.count--;
@@ -4254,6 +4254,11 @@ export class Sim {
         this.useUtility(item);
         this.checkLevelUp();
         return true;
+    }
+
+    // Whether a bag item can be used now: the Dark relic's levels not while a boss is up
+    canUseItem(item: UtilityDef): boolean {
+        return item.use.kind !== "levels" || !this.enemies.some((e) => e.boss && !e.dead);
     }
 
     private useUtility(item: UtilityDef): void {

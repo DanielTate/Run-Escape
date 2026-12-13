@@ -600,6 +600,7 @@
     "ui.changelog.changed": "Changed",
     "ui.changelog.fixed": "Fixed",
     "ui.hud.empty_item_slot": "Empty item slot {n}",
+    "ui.hud.item_boss_locked": "Not while a boss is up",
     "ui.hud.sanity": "Sanity: it drains in the Shadow Realm",
     "ui.hud.sanity_value": "Sanity {sanity} / {max}",
     "ui.hud.cold": "Cold: it rises away from the braziers, and freezes you solid at the top",
