@@ -459,7 +459,9 @@ name, as a boss attack's, for Combat Achievements. An entry's `hp` is its own hi
 than the room's.
 
 A boss can eat from something (`BossDef.retreat` with `below` and `to`: the Muttadiles at their
-meat tree, below half, three times, only while it stands, each stay an `enemyHealed`), come up as
+meat tree, below half, three times, only while it stands, each stay an `enemyHealed`; with
+`shares`, at shares of its hitpoints as well as every so many attacks, a hit held at the next
+till it's been, so a quick kill can't skip it: Tekton's anvil), come up as
 another once its partner's dead (`enrage.partner.into`: the big Muttadile out of her pool), or call
 a summon up at a spot of its own (`summonsAt` `at`). `EnemyDef.upClose` keeps a boss to blows from
 close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, `hardProtects` is

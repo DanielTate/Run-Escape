@@ -20562,6 +20562,36 @@ export class Sim {
         }
     }
 
+    // BossDef.retreat shares: how many of them its hitpoints are at or under now
+    private sharesUnder(enemy: Enemy, shares: number[]): number {
+        let done = enemy.bossState!.retreatShares ?? 0;
+        while (done < shares.length && enemy.hp <= enemy.maxHp * shares[done]) {
+            done++;
+        }
+        return done;
+    }
+
+    // A stay over: the shares it went at, or got down to meanwhile, are seen to (it's healed
+    // back over the one it went at by now)
+    private retreatSharesSeen(
+        enemy: Enemy,
+        retreat: NonNullable<BossDef["retreat"]>,
+        wentAt = 0,
+    ): void {
+        if (retreat.shares) {
+            enemy.bossState!.retreatShares = Math.max(
+                wentAt,
+                this.sharesUnder(enemy, retreat.shares),
+            );
+        }
+    }
+
+    // BossDef.retreat shares: as far down as a hit takes it till its next stay's over (0: no floor)
+    private retreatFloor(enemy: Enemy): number {
+        const share = enemy.def.boss?.retreat?.shares?.[enemy.bossState?.retreatShares ?? 0];
+        return share === undefined ? 0 : enemy.maxHp * share;
+    }
+
     // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
     private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
         const state = enemy.bossState!;
@@ -20576,9 +20606,11 @@ export class Sim {
             }
             // Down to its share, so many times at most, or every so many attacks
             const below = retreat.below;
+            const share = retreat.shares?.[state.retreatShares ?? 0];
             const due = below
                 ? enemy.hp <= enemy.maxHp * below.share && (state.retreats ?? 0) < below.times
-                : (state.retreatAttacks ?? 0) >= retreat.every;
+                : (state.retreatAttacks ?? 0) >= retreat.every ||
+                  (share !== undefined && enemy.hp <= enemy.maxHp * share);
             if (!due || state.chain || state.follow) {
                 return false;
             }
@@ -20602,6 +20634,9 @@ export class Sim {
                 toY = to.y + (dy / away) * reach;
             }
             state.retreat = { nextAttack: 0, spot, to: to?.uid };
+            if (retreat.shares) {
+                state.retreat.shares = this.sharesUnder(enemy, retreat.shares);
+            }
             state.retreatAttacks = 0;
             state.retreats = (state.retreats ?? 0) + 1;
             this.emit({ type: "notice", message: retreat.message });
@@ -20655,6 +20690,7 @@ export class Sim {
         const broken = (summon !== undefined && standing!.length === 0) || gone;
         if (this.tick >= at.until! || broken) {
             state.retreat = undefined;
+            this.retreatSharesSeen(enemy, retreat, at.shares);
             if (summon) {
                 enemy.shieldEnd = this.tick;
             }
@@ -28237,6 +28273,11 @@ export class Sim {
             // Never down (BossDef.lands): Vespula's end is her portal's
             const before = enemy.hp;
             enemy.hp = Math.max(1, enemy.hp - damage);
+            shown = Math.max(0, Math.round(before - enemy.hp));
+        } else if (this.retreatFloor(enemy) > 0) {
+            // Down to its next share and no further till it's been back (BossDef.retreat shares)
+            const before = enemy.hp;
+            enemy.hp = Math.max(Math.min(enemy.hp, this.retreatFloor(enemy)), enemy.hp - damage);
             shown = Math.max(0, Math.round(before - enemy.hp));
         } else {
             enemy.hp -= damage;

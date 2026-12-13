@@ -2443,6 +2443,10 @@ export type BossDef = {
         // It goes once its hitpoints are down to share of them rather than every `every`
         // attacks, at most times times (the Muttadiles, below half)
         below?: { share: number; times: number };
+        // It goes at each of these shares of its hitpoints too, whichever comes first, these or
+        // `every`, and a hit stops at the next till a stay at or under it is over: however hard
+        // it's hit, it's to the anvil and back (Tekton's, so a quick kill still sees his lava)
+        shares?: number[];
         // It goes to this enemy (by id) rather than to at, standing beside it, and only while
         // one's up: killed, there's no going, and a stay's over unhealed from then. Each stay's
         // heal is an enemyHealed from it (the Muttadiles' meat tree)

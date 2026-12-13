@@ -273,6 +273,34 @@ describe("Tekton", () => {
         expect(tek.bossState!.enraged).toBe(true);
     });
 
+    it("is held at each share till he's been to his anvil, however hard he's hit (playtest)", () => {
+        const sim = fight(TEKTON_MAP, true);
+        seconds(sim, 1);
+        const tek = boss(sim, TEST_TEKTON.id);
+        const [first, second] = tek.def.boss!.retreat!.shares!;
+        const smash = () => sim.damageEnemy(tek, 1e6, 0, tek.x, tek.y);
+        smash();
+        expect(tek.hp).toBeCloseTo(tek.maxHp * first, 0);
+        const lava = new Set<string>();
+        for (let i = 0; i < 30 * TICKS_PER_SECOND && !sim.isRetreating(tek); i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+        }
+        expect(sim.isRetreating(tek)).toBe(true);
+        // Nothing gets him under it while he's away
+        while (sim.isRetreating(tek)) {
+            smash();
+            expect(tek.dead).toBe(false);
+            seconds(sim, 1 / TICKS_PER_SECOND);
+            for (const hazard of sim.hazards) {
+                lava.add(hazard.attack.name);
+            }
+        }
+        expect(lava).toContain("Lava burst");
+        // Back from it: down to the next share, and no further
+        smash();
+        expect(tek.hp).toBeCloseTo(tek.maxHp * second, 0);
+    });
+
     it("has lava burst round his anvil between his sparks in Challenge Mode", () => {
         const names = (hard: boolean) => {
             const sim = fight(TEKTON_MAP, hard);

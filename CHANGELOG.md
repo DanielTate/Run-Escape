@@ -29,6 +29,8 @@ the version in the corner).
   they landed. Each one left heals him a little.
 - Once you've found every purple a raid's chest has, your raid points on hard mode and Challenge
   Mode go towards its own uniques instead, on top of their usual roll.
+- Tekton goes back to his anvil at two thirds and a third of his health, however fast you're
+  hitting him, so even a quick kill sees his anvil, and Challenge Mode's lava.
 
 ## 0.41.0 - 2026-12-10
 

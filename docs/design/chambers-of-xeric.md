@@ -137,7 +137,11 @@ tiles). Then he comes back enraged, harder and faster, for a few swings.
 Ours:
 
 - **Cleave**: a wedge in front and to his right (`swing` with `cone`).
-- **The walk to the anvil**: a `surge` along his path that hurts anyone under him.
+- **The walk to the anvil**: a `surge` along his path that hurts anyone under him. He goes after
+  ten swings, and at two thirds and a third of his hitpoints too (`retreat.shares`). A hit stops
+  at the next share until he's been there and back, so however hard he's hit, he can't die
+  before then. A playtester on Challenge Mode killed him inside his first ten swings and never
+  saw the anvil or its lava.
 - **Anvil sparks**: ground marks on each player, twice, at the anvil.
 - **Enraged**: the red look (7543), quicker swings, a wider cleave.
 - **Borrowed, from Coenus (Beneath Cursed Sands): his guard drops on a miss.** OSRS players

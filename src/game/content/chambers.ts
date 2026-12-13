@@ -241,6 +241,9 @@ const TEKTON: EnemyDef = {
         guard: { damage: 2, stun: 0 },
         retreat: {
             every: 10,
+            // And at two thirds and a third, held there till he's been: a build that killed him
+            // in his first ten swings never saw his anvil, nor Challenge Mode's lava (playtest)
+            shares: [0.66, 0.33],
             at: [TEKTON_ANVIL_AT],
             walk: "Lumbering back",
             seconds: 8,

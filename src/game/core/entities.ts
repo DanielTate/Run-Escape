@@ -288,9 +288,13 @@ export type BossState = {
         to?: number;
         // Its last attack there was its hardAttack
         hardLast?: boolean;
+        // BossDef.retreat shares it was at or under as it went (retreatShares, once it's back)
+        shares?: number;
     };
     retreatFury?: number;
     retreats?: number;
+    // BossDef.retreat shares: how many of them its stays have seen to
+    retreatShares?: number;
     // BossDef.lands: down until this tick, as what it was before it landed
     landed?: { until: number; from: string };
     // BossDef.burrows: under the floor, as what it was, crossing from when it's sunk (travel) to
