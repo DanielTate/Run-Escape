@@ -1437,7 +1437,7 @@ function CharacterScreen({ ui, client }: ScreenProps): JSX.Element {
     const runBoardOpen = isInvocationsUnlocked(ui.save, map.id);
     const shownMapName = remixedMapName(map, ui.remixes);
     // A raid's expert mode, solo only for now (GameClient.toggleExpert)
-    const expertShown = map.raid !== undefined && ui.coop.status === "offline";
+    const expertShown = !!map.raid?.expert && ui.coop.status === "offline";
     const endlessShown = ui.endless && !map.fun && !map.tombs;
     const mode = !map.tombs && ui.hard ? (ui.expert && expertShown ? "expert" : "hard") : undefined;
     const enterKey = mode
@@ -3270,7 +3270,7 @@ function MapModes({
             open: false,
         });
     }
-    if (map.raid && expertShown) {
+    if (map.raid?.expert && expertShown) {
         const expertOpen = isExpertUnlocked(save, map.id);
         modes.push({
             key: "expert",
