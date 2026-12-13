@@ -2333,7 +2333,7 @@ const OLM_ATTACKS: BossAttackDef[] = [
         name: "Life siphon",
         kind: "ground",
         power: "head",
-        damage: 3,
+        damage: 0,
         windup: 1,
         cooldown: 8,
         range: 60,
@@ -2342,8 +2342,12 @@ const OLM_ATTACKS: BossAttackDef[] = [
         ground: {
             spots: [{ shape: "scatter", count: 2, spread: 7 }],
             radius: 1.2,
-            spotAnim: 1320,
-            smother: { seconds: 6, heal: 0.02 },
+            // The heal pool (RuneLite's OLM_HEAL); the teleport bolt's 1320 drew nothing there
+            spotAnim: 1363,
+            // Without lingers they landed once and went, hurting whoever stood on them, so there
+            // was nothing to stand on and he never healed (playtest): Xarpus's exhumeds' shape
+            lingers: { seconds: 6, interval: 60, damage: 0 },
+            smother: { seconds: 1, heal: 0.02, healSpotAnim: 1550, smotheredSpotAnim: 1549 },
         },
     },
 ];

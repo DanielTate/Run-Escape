@@ -1469,6 +1469,17 @@ describe("expert mode", () => {
         expect(boss.bossState!.ordeal).toBeDefined();
     });
 
+    it("leaves every pool to smother on the floor, harmless (the Olm's siphon had neither)", () => {
+        const pools = ENEMIES.flatMap((e) => e.boss?.attacks ?? []).filter(
+            (a) => a.ground?.smother,
+        );
+        expect(pools.length).toBeGreaterThan(1);
+        for (const attack of pools) {
+            expect(attack.ground!.lingers, attack.name).toBeDefined();
+            expect(attack.damage, attack.name).toBe(0);
+        }
+    });
+
     it("has Xarpus rise only once his exhumeds are smothered, those left healing him", () => {
         const sim = raid();
         const def = getEnemy("xarpus");

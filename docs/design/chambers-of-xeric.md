@@ -351,7 +351,10 @@ Ours:
   with it down a clench was only a wait (the first playtest: "most of the Olm was waiting for the
   one hand to open").
 - **The last phase**: the head alone, crystals falling all the while, healing pools to deny
-  (stand in them or he heals).
+  (stand in them or he heals). Built as his Life siphon: two of OSRS's heal pools (1363), up for 6
+  s, a second on one smothers it, and each left heals him 2% (Xarpus's exhumeds' `smother` and
+  `lingers`). Until the second playtest they had no `lingers`, so they landed once and went (and
+  the teleport bolt's 1320 drew nothing on the floor): nothing to stand on, and he never healed.
 - **Borrowed, from the Wardens (Tombs): the floor.** In the last phase the edges of the floor
   crack away row by row, as the Wardens' does, so the fight closes in on the head.
 - **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
