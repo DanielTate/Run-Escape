@@ -21,8 +21,6 @@ export type Loadout = {
     // The raid chests' trophies they've found (isRaidChestTrophy), so their chest only gives ones
     // they haven't got
     trophies?: string[];
-    // Their Dark relic's head start turned off (SaveData.darkRelicOff)
-    darkRelicOff?: true;
     // Playing Card collection only (core/cardRuns.ts): their weapon, passive and gear cards, each
     // at its rarest version owned (encodeCardCaps), which their own level ups and caskets keep to.
     // Only sent when their collection can play such a run.

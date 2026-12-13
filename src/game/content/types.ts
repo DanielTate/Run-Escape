@@ -5247,6 +5247,8 @@ export type ItemUse =
     | { kind: "blast"; damage: number; radius: number; spotAnim: number }
     // Experience worth this many levels at the current level
     | { kind: "xp"; levels: number }
+    // Up this many whole levels from the current one, its progress kept (the Dark relic's)
+    | { kind: "levels"; levels: number }
     // Co-op: a teammate can revive the player once more. Taken from the
     // casket at once, never kept, and only found in co-op.
     | { kind: "revive" }

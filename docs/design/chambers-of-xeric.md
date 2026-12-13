@@ -85,18 +85,18 @@ them, so they stay where they are. Built as (`trophies.ts`, weights in brackets)
 
 | Purple                       | Chest          | Unlocks                                                                |
 | ---------------------------- | -------------- | ---------------------------------------------------------------------- |
-| Dark relic                   | Normal (6)     | Every raid starts at level 8 (`DARK_RELIC_LEVEL`)                      |
+| Dark relic                   | Normal (6)     | In the bag every raid: up 7 levels when used (`DARK_RELIC_LEVEL`)      |
 | Xeric's capes                | Normal (4)     | Xeric's guard, warrior, sentinel, general and champion in the Wardrobe |
 | Onyx (Tekton's in OSRS)      | Normal (4)     | Collection log only                                                    |
 | Olmlet                       | Normal (1)     | A fighting pet (Baron's gas, as acid), with a raid passive             |
 | Metamorphic dust             | Challenge Mode | The Olmlet's other forms, each with a raid passive of its own          |
 | Twisted ancestral colour kit | Challenge Mode | The Twisted ancestral look in the Wardrobe                             |
-| Enhanced dark relic          | Challenge Mode | Every raid starts at level 12 instead (`ENHANCED_DARK_RELIC_LEVEL`)    |
+| Enhanced dark relic          | Challenge Mode | Up 11 levels instead (`ENHANCED_DARK_RELIC_LEVEL`)                     |
 
-The relics' head start is a choice: the Dark relic switch on a raid's setup bar (and in a co-op
-room, each player's own) turns it off for a start at level 1, for players who'd rather have coins
-to skip level ups first (`SaveData.darkRelicOff`). A party starts at the best level of those with
-it on.
+The relics were a head start (a raid begun at level 8 or 12). They're a bag item now
+(`DARK_RELIC_ITEMS` in `items.ts`, a `levels` use), so a player can start at level 1 and bank
+coins to skip level ups first, then use it at any level for the same number of levels. Each
+player in a party has their own. The bot uses it at once, as the head start was.
 
 The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Sim`'s constructor,
 `map.raid || map.tombs`), so the campaign's balance is untouched; the run's level is the party's,

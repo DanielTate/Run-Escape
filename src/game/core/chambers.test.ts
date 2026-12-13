@@ -1737,49 +1737,57 @@ describe("the chest", () => {
 });
 
 describe("the Dark relic", () => {
-    function startXp(mapId: string, found: string[], darkRelicOff = false): number {
-        const sim = new Sim({
+    function start(mapId: string, found: string[]): Sim {
+        return new Sim({
             grid: makeGrid(field(), 1000, 1000),
             mapId,
             characterId: "warrior",
             metaStats: emptyStats(),
             trophiesFound: new Set(found),
-            darkRelicOff,
             seed: 3,
             spawnX: 1030.5,
             spawnY: 1030.5,
         });
-        return sim.xp;
     }
+    const bag = (sim: Sim) => sim.inventory.filter((slot) => slot).map((slot) => slot!.itemId);
 
-    it("starts a raid, and only a raid, at its level", () => {
-        const relic = runXpForLevel(DARK_RELIC_LEVEL);
-        expect(startXp("chambers_of_xeric", [])).toBe(0);
-        expect(startXp("chambers_of_xeric", ["dark_relic"])).toBe(relic);
-        expect(startXp("theatre_of_blood", ["dark_relic"])).toBe(relic);
-        expect(startXp("tombs_of_amascut", ["dark_relic"])).toBe(relic);
-        expect(startXp("lumbridge", ["dark_relic", "enhanced_dark_relic"])).toBe(0);
-        expect(startXp("beneath_cursed_sands", ["dark_relic"])).toBe(0);
+    it("is in the bag in a raid, and only a raid, the run at level 1", () => {
+        expect(bag(start("chambers_of_xeric", []))).toEqual([]);
+        for (const mapId of ["chambers_of_xeric", "theatre_of_blood", "tombs_of_amascut"]) {
+            const sim = start(mapId, ["dark_relic"]);
+            expect(bag(sim)).toEqual(["dark_relic_item"]);
+            expect(sim.xp).toBe(0);
+        }
+        expect(bag(start("lumbridge", ["dark_relic", "enhanced_dark_relic"]))).toEqual([]);
+        expect(bag(start("beneath_cursed_sands", ["dark_relic"]))).toEqual([]);
     });
 
-    it("gives the enhanced one's in place of it, not both", () => {
-        const enhanced = runXpForLevel(ENHANCED_DARK_RELIC_LEVEL);
-        expect(startXp("chambers_of_xeric", ["enhanced_dark_relic"])).toBe(enhanced);
-        expect(startXp("chambers_of_xeric", ["dark_relic", "enhanced_dark_relic"])).toBe(enhanced);
+    it("is the enhanced one in place of it, not both", () => {
+        expect(bag(start("chambers_of_xeric", ["dark_relic", "enhanced_dark_relic"]))).toEqual([
+            "enhanced_dark_relic_item",
+        ]);
     });
 
-    it("can be turned off, for a raid from level 1", () => {
-        expect(startXp("chambers_of_xeric", ["enhanced_dark_relic"], true)).toBe(0);
-        expect(startXp("tombs_of_amascut", ["dark_relic"], true)).toBe(0);
-    });
+    it("goes up its levels when it's used, from level 1 or later, the progress kept", () => {
+        const fresh = start("chambers_of_xeric", ["dark_relic"]);
+        fresh.state = "playing";
+        expect(fresh.useItem(0)).toBe(true);
+        expect(fresh.xp).toBe(runXpForLevel(DARK_RELIC_LEVEL));
+        expect(fresh.level).toBe(DARK_RELIC_LEVEL);
+        expect(bag(fresh)).toEqual([]);
 
-    it("levels the run up from its first tick", () => {
-        const sim = fight(TEKTON_MAP);
-        Object.assign(sim, { map: getMap("chambers_of_xeric") });
-        sim.xp = runXpForLevel(DARK_RELIC_LEVEL);
-        sim.step();
-        expect(sim.level).toBe(DARK_RELIC_LEVEL);
-        expect(sim.heroes[0].pendingLevelUps).toBeGreaterThan(0);
+        const later = start("chambers_of_xeric", ["enhanced_dark_relic"]);
+        later.state = "playing";
+        const partway = 5;
+        later.xp = runXpForLevel(20) + partway;
+        later.step();
+        const level = later.level;
+        expect(level).toBe(20);
+        // Past the level ups the step brought
+        later.state = "playing";
+        expect(later.useItem(0)).toBe(true);
+        expect(later.xp).toBe(runXpForLevel(20 + ENHANCED_DARK_RELIC_LEVEL - 1) + partway);
+        expect(later.level).toBe(20 + ENHANCED_DARK_RELIC_LEVEL - 1);
     });
 });
 

@@ -169,8 +169,6 @@ export type SaveData = {
     invocationBest?: Record<string, InvocationRecord>;
     // The relics picked, one a tier (content/relics.ts); only the open tiers' go on a run
     relics?: string[];
-    // The Dark relic's head start turned off (trophies.ts, darkRelicLevel): raids start at level 1
-    darkRelicOff?: boolean;
     // The Scabaras room's been beaten once: its puzzle helper's unlocked (DisplaySettings.puzzleHelper)
     scabarasBeaten?: boolean;
     // The pet taken along on runs (pets.ts), one of the trophies found

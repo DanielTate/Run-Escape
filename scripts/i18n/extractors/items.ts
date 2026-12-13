@@ -1,7 +1,14 @@
 import { PACKS } from "../../../src/game/content/cards";
 import { CHARACTERS } from "../../../src/game/content/characters";
 import { PASSIVE_EXAMINE, WEAPON_EXAMINE } from "../../../src/game/content/examine";
-import { CASKETS, CASKET_TIERS, GEAR, GEAR_SLOTS, UTILITY } from "../../../src/game/content/items";
+import {
+    CASKETS,
+    CASKET_TIERS,
+    DARK_RELIC_ITEMS,
+    GEAR,
+    GEAR_SLOTS,
+    UTILITY,
+} from "../../../src/game/content/items";
 import { CAPE_PARTS } from "../../../src/game/content/maxCape";
 import { PASSIVES } from "../../../src/game/content/passives";
 import { PETS } from "../../../src/game/content/pets";
@@ -35,7 +42,7 @@ export default function extract(): Record<string, string> {
     }
 
     for (const item of GEAR) strings[`gear.${item.id}.name`] = item.name;
-    for (const item of UTILITY) {
+    for (const item of [...UTILITY, ...DARK_RELIC_ITEMS]) {
         strings[`util.${item.id}.name`] = item.name;
         if (item.description !== undefined) {
             strings[`util.${item.id}.desc`] = item.description;

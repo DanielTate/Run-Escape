@@ -1179,7 +1179,6 @@ export function makeLoadout(
     relics?: string[],
     cardCaps?: string,
     cardsOnly?: boolean,
-    darkRelicOff?: boolean,
 ): Loadout {
     // Only what's been bought, so it stays small
     const bought = Object.fromEntries(Object.entries(metaStats).filter(([, value]) => value !== 0));
@@ -1194,7 +1193,6 @@ export function makeLoadout(
         ...(relics && relics.length > 0 && { relics }),
         ...(cardCaps !== undefined && { cardCaps }),
         ...(cardsOnly && { cardsOnly: true as const }),
-        ...(darkRelicOff && { darkRelicOff: true as const }),
     };
 }
 

@@ -44,13 +44,14 @@ export type TrophyDef = {
 export const DARK_RELIC_LEVEL = 8;
 export const ENHANCED_DARK_RELIC_LEVEL = 12;
 
-// The level a raid starts at with the Dark relics found (0: none found)
-export function darkRelicLevel(found: ReadonlySet<string> | undefined): number {
+// The bag's Dark relic for a raid (items.ts, DARK_RELIC_ITEMS), from the relics found: the
+// enhanced one's in place of the other
+export function darkRelicItem(found: ReadonlySet<string> | undefined): string | undefined {
     return found?.has("enhanced_dark_relic")
-        ? ENHANCED_DARK_RELIC_LEVEL
+        ? "enhanced_dark_relic_item"
         : found?.has("dark_relic")
-          ? DARK_RELIC_LEVEL
-          : 0;
+          ? "dark_relic_item"
+          : undefined;
 }
 
 const NIGHTMARE = { kind: "boss", enemyId: "the_nightmare", mapId: "halloween" } as const;
@@ -420,7 +421,7 @@ TROPHIES.push(
         id: "dark_relic",
         name: "Dark relic",
         objId: 21027,
-        how: `${COX_PURPLE} Once it's found, every raid starts at level ${DARK_RELIC_LEVEL}, unless you turn it off on the raid's setup.`,
+        how: `${COX_PURPLE} Once it's found, every raid starts with it in your bag: use it whenever you like to go up ${DARK_RELIC_LEVEL - 1} levels.`,
         from: { ...COX, weight: 6 },
     },
     // One find for all five capes (wardrobe.ts, FOUND_PIECE_TROPHIES)
@@ -465,7 +466,7 @@ TROPHIES.push(
         id: "enhanced_dark_relic",
         name: "Enhanced dark relic",
         objId: 21027,
-        how: `${COX_CM_PURPLE} Once it's found, every raid starts at level ${ENHANCED_DARK_RELIC_LEVEL}, in place of the Dark relic's.`,
+        how: `${COX_CM_PURPLE} Once it's found, every raid starts with it in your bag in place of the Dark relic: use it whenever you like to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels.`,
         from: { ...COX, weight: 1, hard: true },
     },
 );

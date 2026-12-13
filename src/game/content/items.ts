@@ -1,6 +1,7 @@
 import { EquipSlot } from "../../rs/model/player/PlayerModelLoader";
 import { tr } from "../i18n";
 import { TOMBS_SUPPLIES } from "./tombs";
+import { DARK_RELIC_LEVEL, ENHANCED_DARK_RELIC_LEVEL } from "./trophies";
 import {
     CasketDef,
     CasketTier,
@@ -980,7 +981,31 @@ export const TOMBS_SUPPLY_ITEMS: UtilityDef[] = TOMBS_SUPPLIES.map((supply) => (
     use: { kind: "supply", supplyId: supply.id },
 }));
 
-export const ITEMS: ItemDef[] = [...GEAR, ...UTILITY, ...TOMBS_SUPPLY_ITEMS];
+// The Chambers of Xeric's Dark relics (trophies.ts), in the bag at a raid's start for whoever's
+// found one, to use at any level: from level 1 they come to level 8 (12).
+// Not in UTILITY: caskets never bring them.
+export const DARK_RELIC_ITEMS: UtilityDef[] = [
+    {
+        kind: "utility",
+        id: "dark_relic_item",
+        name: "Dark relic",
+        objId: 21027,
+        rarity: "rare",
+        description: `Use it to go up ${DARK_RELIC_LEVEL - 1} levels.`,
+        use: { kind: "levels", levels: DARK_RELIC_LEVEL - 1 },
+    },
+    {
+        kind: "utility",
+        id: "enhanced_dark_relic_item",
+        name: "Enhanced dark relic",
+        objId: 21027,
+        rarity: "veryRare",
+        description: `Use it to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels.`,
+        use: { kind: "levels", levels: ENHANCED_DARK_RELIC_LEVEL - 1 },
+    },
+];
+
+export const ITEMS: ItemDef[] = [...GEAR, ...UTILITY, ...TOMBS_SUPPLY_ITEMS, ...DARK_RELIC_ITEMS];
 
 export const ITEM_BY_ID: Map<string, ItemDef> = new Map(ITEMS.map((i) => [i.id, i]));
 

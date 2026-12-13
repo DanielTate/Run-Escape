@@ -211,7 +211,7 @@ configureBot({
 });
 // A pet taken along (PET=butch): a fighting one's power plays (PetDef.power)
 const pet = process.env.PET || undefined;
-// Raid chests' finds already had (TROPHIES=dark_relic): the Dark relic's head start in a raid
+// Raid chests' finds already had (TROPHIES=dark_relic): the Dark relic in the bag in a raid, used at once
 const trophiesFound = process.env.TROPHIES ? new Set(process.env.TROPHIES.split(",")) : undefined;
 if (finalBoss) {
     map.events = map.events.map((e) =>
