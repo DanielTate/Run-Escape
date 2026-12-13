@@ -16,6 +16,7 @@ import {
     CrabColour,
     CrabsPuzzleDef,
     EnemyDef,
+    EnemyShotDef,
     IceDemonPuzzleDef,
     MapDef,
     RaidRoomDef,
@@ -44,6 +45,53 @@ const SCAVENGER_BEAST: EnemyDef = {
     sounds: { attack: 4787, hit: 4492, death: 4479 },
 };
 
+// Floors 2 and 3's halls' deathly rangers and mages, shooting from range as the Theatre's Nylocas do, so a hero
+// who isn't set up for them feels it (playtest). The campaign's (enemies.ts) stay as they were.
+const hallDeathly = (
+    id: string,
+    name: string,
+    npcId: number,
+    idle: number,
+    walk: number,
+    attackSeq: number,
+    shot: EnemyShotDef,
+): EnemyDef => ({
+    id,
+    name,
+    npcId,
+    idleSeq: idle,
+    walkSeq: walk,
+    attackSeq,
+    deathSeq: 836,
+    hp: 36,
+    // Each shot lighter than the campaign's blow: a hall has many, all firing (at 5, the bot
+    // took 60 to 130 a half minute from them and died in the second hall every Normal raid; at 2,
+    // armour took nearly all of it)
+    damage: 3,
+    speed: 2.0,
+    radius: 0.35,
+    xp: 22,
+    sounds: { attack: 2564, hit: 513, death: 512 },
+    shot,
+});
+// Rune arrows, and Fire Blast (as the Tightrope's guards fire)
+const HALL_RANGER = hallDeathly("cox_hall_ranger", "Deathly ranger", 7559, 808, 819, 426, {
+    range: 6,
+    interval: 4.2,
+    speed: 9,
+    spotAnim: 15,
+});
+const HALL_MAGE = hallDeathly("cox_hall_mage", "Deathly mage", 7560, 813, 1205, 711, {
+    range: 6,
+    interval: 4.6,
+    speed: 7,
+    castSpotAnim: 129,
+    spotAnim: 130,
+    impactSpotAnim: 131,
+    sound: 155,
+    hitSound: 156,
+});
+
 // ---- Tekton ----
 
 // His swings: the wide one, its overhead crush, and enraged the wider, faster one
@@ -68,7 +116,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Hammer",
         kind: "swing",
         seq: TEKTON_SLASH,
-        damage: 4,
+        damage: 8,
         windup: 1.2,
         cooldown: 0,
         range: 4,
@@ -82,7 +130,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Crush",
         kind: "swing",
         seq: TEKTON_CRUSH,
-        damage: 6,
+        damage: 10,
         windup: 1.5,
         cooldown: 5,
         range: 4,
@@ -95,7 +143,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Furious hammer",
         kind: "swing",
         seq: TEKTON_FURY,
-        damage: 6,
+        damage: 9,
         windup: 0.75,
         cooldown: 0,
         range: 4.5,
@@ -112,7 +160,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
         name: "Hammer charge",
         kind: "swing",
         seq: TEKTON_CRUSH,
-        damage: 5,
+        damage: 8,
         windup: 1.3,
         cooldown: 5,
         range: 11,
@@ -420,6 +468,9 @@ const COX_ICEFIEND: EnemyDef = {
     chills: 8,
 };
 
+// White on his icy floor read too faint (playtest): drawn plainer, its reach outlined in red
+const ICE_MARK = { alpha: 0.5, edge: true } as const;
+
 // Snow at where you stood and an ice burst, 3 by 3 each: two tiles off and they miss
 const ICE_DEMON_ATTACKS: BossAttackDef[] = [
     {
@@ -431,7 +482,7 @@ const ICE_DEMON_ATTACKS: BossAttackDef[] = [
         cooldown: 0,
         range: 14,
         weight: 1,
-        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: 1342 },
+        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: 1342, ...ICE_MARK },
     },
     {
         name: "Ice burst",
@@ -443,7 +494,7 @@ const ICE_DEMON_ATTACKS: BossAttackDef[] = [
         range: 14,
         weight: 1,
         sound: 170,
-        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: 363 },
+        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: 363, ...ICE_MARK },
     },
 ];
 
@@ -542,7 +593,7 @@ const SHAMAN_ATTACKS: BossAttackDef[] = [
         kind: "blast",
         leap: true,
         seq: SHAMAN_JUMP,
-        damage: 3,
+        damage: 6,
         windup: 1.4,
         cooldown: 6,
         range: 14,
@@ -574,7 +625,7 @@ const SHAMAN_ATTACKS: BossAttackDef[] = [
         // Slow enough to step back from: up close is where a melee hero lives
         name: "Claws",
         kind: "swing",
-        damage: 2,
+        damage: 4,
         windup: 0.9,
         cooldown: 0,
         range: 2.8,
@@ -730,7 +781,7 @@ const VANGUARD_MELEE = vanguard(
         name: "Vanguard slam",
         kind: "swing",
         seq: 7441,
-        damage: 3,
+        damage: 8,
         windup: 1,
         cooldown: 0,
         range: 3.2,
@@ -750,7 +801,7 @@ const VANGUARD_RANGED = vanguard("vanguard_ranged", 7528, 7444, {
     // Under a shadow, not a red circle, which their room's red floor swallows
     shadow: {},
     impactSpotAnim: VANGUARD_ROCK_LANDS,
-    damage: 3,
+    damage: 6,
     windup: 1.6,
     cooldown: 0,
     range: 16,
@@ -768,7 +819,7 @@ const VANGUARD_MAGIC = vanguard("vanguard_magic", 7529, 7434, {
     // Under a shadow, not a red circle, which their room's red floor swallows
     shadow: {},
     impactSpotAnim: VANGUARD_LAVA_LANDS,
-    damage: 3,
+    damage: 6,
     windup: 1.6,
     cooldown: 0,
     range: 16,
@@ -1510,7 +1561,7 @@ const MYSTIC_ATTACKS: BossAttackDef[] = [
         name: "Mystic punch",
         kind: "swing",
         seq: MYSTIC_PUNCH,
-        damage: 3,
+        damage: 7,
         windup: 0.7,
         cooldown: 0,
         range: 2.5,
@@ -1606,7 +1657,7 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         name: "Slash",
         kind: "swing",
         seq: GUARDIAN_SLASH,
-        damage: 3,
+        damage: 6,
         windup: 1.1,
         cooldown: 0,
         range: 3,
@@ -1620,7 +1671,7 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         name: "Rockfall",
         kind: "blast",
         seq: GUARDIAN_SLAM,
-        damage: 4,
+        damage: 6,
         windup: 1.8,
         cooldown: 2,
         range: 30,
@@ -1638,7 +1689,7 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         name: "Charge",
         kind: "swing",
         seq: GUARDIAN_CHARGE,
-        damage: 5,
+        damage: 7,
         windup: 1.4,
         cooldown: 8,
         range: 9,
@@ -1775,7 +1826,7 @@ const MUTTADILE: EnemyDef = {
                 name: "Snap",
                 kind: "swing",
                 seq: MUTTADILE_BITE,
-                damage: 5,
+                damage: 9,
                 windup: 0.9,
                 cooldown: 0,
                 range: 2.6,
@@ -2399,12 +2450,16 @@ const GREAT_OLM: EnemyDef = {
 // Armour takes off at most this share of a boss's hit, as in the Theatre (BossDef.armorCap): the
 // first playtest's armour made the mystics' every hit a 1. The bosses' hits were set with armour
 // taking nearly all of them, so with the cap each is this much of what its attack says (capped
-// at full, the bot won no raid in 12 where it had won 3)
+// at full, the bot won no raid in 12 where it had won 3). The blows a player can step out of from
+// beside a boss (its swings and leaps) were doubled after a later playtest instead: standing by
+// one cost about 5 a hit, nothing to fear.
 const ARMOR_CAP = 0.5;
 const CAPPED_HITS = 0.6;
 
 const CHAMBERS_OWN: EnemyDef[] = [
     SCAVENGER_BEAST,
+    HALL_RANGER,
+    HALL_MAGE,
     TEKTON,
     ...CRABS,
     ENERGY_FOCUS,
@@ -2575,13 +2630,13 @@ const COX_ROOMS: RaidRoomDef[] = [
             ],
             [
                 { id: "lizardman", weight: 2 },
-                { id: "deathly_mage", weight: 1 },
+                { id: "cox_hall_mage", weight: 1 },
                 { id: "scavenger_beast", weight: 2 },
             ],
             [
                 { id: "lizardman_brute", weight: 1 },
-                { id: "deathly_mage", weight: 1 },
-                { id: "deathly_ranger", weight: 1 },
+                { id: "cox_hall_mage", weight: 1 },
+                { id: "cox_hall_ranger", weight: 1 },
                 { id: "lizardman", weight: 2 },
             ],
         ]),
@@ -2623,18 +2678,18 @@ const COX_ROOMS: RaidRoomDef[] = [
             [
                 [
                     { id: "lizardman", weight: 2 },
-                    { id: "deathly_ranger", weight: 1 },
-                    { id: "deathly_mage", weight: 1 },
+                    { id: "cox_hall_ranger", weight: 1 },
+                    { id: "cox_hall_mage", weight: 1 },
                 ],
                 [
                     { id: "lizardman_brute", weight: 1 },
-                    { id: "deathly_ranger", weight: 2 },
-                    { id: "deathly_mage", weight: 1 },
+                    { id: "cox_hall_ranger", weight: 2 },
+                    { id: "cox_hall_mage", weight: 1 },
                 ],
                 [
                     { id: "lizardman_brute", weight: 1 },
                     { id: "skeletal_mystic", weight: 1 },
-                    { id: "deathly_mage", weight: 2 },
+                    { id: "cox_hall_mage", weight: 2 },
                 ],
             ],
             0.85,
@@ -2711,8 +2766,9 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     spawn: COX_ROOMS[0].start,
     difficulty: { hp: 3.75, damage: 2.7 },
     // Challenge Mode: every room, in its fixed order, its bosses tougher and its crowds Normal's
-    // (tougher, they ended half the wizard's raids in the first hall)
-    hard: { hp: 2, damage: 1.5, bullets: 1.5, crowd: 1 },
+    // (tougher, they ended half the wizard's raids in the first hall). Its hits went from 1.5 to
+    // 1.25 when Normal's close blows doubled: on top of them, three shamans ended most raids at once
+    hard: { hp: 2, damage: 1.25, bullets: 1.5, crowd: 1 },
     ...allOf(COX_ROOMS),
     // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
     raid: {

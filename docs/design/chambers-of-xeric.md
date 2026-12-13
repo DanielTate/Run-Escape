@@ -43,6 +43,10 @@ three kinds (`RaidRoomDef.kind`):
 
 - **Scavengers**: a hall of waves, as the Theatre's halls are. This is where a build grows.
   One a floor, first on the floor. Scavenger beasts and their kin, and a big one to finish.
+  Floors 2 and 3's deathly rangers and mages shoot from range (`cox_hall_ranger`, `cox_hall_mage`:
+  rune arrows and Fire Blast), as the Theatre's Nylocas do, so a build that can't reach them
+  feels it (a playtest idea): 3 a shot, every 4 or so seconds, 6 tiles off (at 5 the bot died in
+  the second hall every Normal raid). Floor 1's, and the campaign's, still walk up to hit.
 - **Combat**: straight into the boss's room, no hall. A short fight with the adds its room has.
 - **Puzzle**: a room with a goal (section 6). Its own enemies keep the pressure on, and some
   have a boss at the end (the Ice demon).
@@ -399,7 +403,8 @@ till then, and goes on to the next one's as soon as the orb's past.
 
 OSRS: the demon sits frozen in a snowstorm. Cut kindling from the saplings, light the four
 braziers; icefiends put them out. Once the storm's gone, the demon fights: 3x3 snowballs and ice
-bursts.
+bursts. His marks are drawn half solid with their reach outlined in red (`edge`): at the usual
+faint warning, white on his icy floor, a playtester could barely see them.
 
 Ours: **Ghorrock's cold** (`ColdRule`): the storm chills anyone away from a lit brazier.
 Standing by a sapling cuts kindling, carried to a brazier to feed it. Icefiends walk to lit
@@ -679,3 +684,13 @@ hits had been set with armour taking nearly all of them, so capped at full the b
 12 where it had won 3; each boss attack now does 0.6 of what it says (`CAPPED_HITS`), and Normal
 won 4 in 12 again (seeds 1-4, warrior, wizard and ranger), deaths spread over the raid. Challenge
 Mode won none, as before the cap.
+
+**After the second playtest** (2026-12-13). Bosses "aren't doing damage that might make you feel
+the fear": standing by one cost about 5 a hit, armour taking half. Rather than undo `CAPPED_HITS`,
+the blows a player can step out of from beside a boss were doubled or so (Tekton's swings, the
+Vanguards' slam, rocks and lava, the Guardians' slash, charge and rockfall, the shamans' claws and
+jump, the mystics' punch, the Muttadile's snap), leaving the Olm, the mystics' bolts and anything
+without a windup as they were. Challenge Mode's hits went from 1.5 to 1.25 with it: on top of the
+bigger blows its three shamans ended most raids at once. With max kit and `DODGE=1`, 3 seeds of
+warrior, wizard and ranger: Normal won 3 in 9 (5 before), 4 with `REACT=0.25`; Challenge Mode 1
+in 9, as before, its ranger lasting to about 24 minutes. The bot's warrior wins neither.

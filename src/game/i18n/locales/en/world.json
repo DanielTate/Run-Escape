@@ -1519,6 +1519,8 @@
   "enemy.menaphite_guard.name": "Menaphite Guard",
   "enemy.menaphite_shadow.name": "Menaphite Shadow",
   "enemy.scavenger_beast.name": "Scavenger beast",
+  "enemy.cox_hall_ranger.name": "Deathly ranger",
+  "enemy.cox_hall_mage.name": "Deathly mage",
   "enemy.tekton.name": "Tekton",
   "enemy.tekton.spawn": "Tekton looks up from his anvil!",
   "boss.tekton.enrage.message": "Tekton is enraged!",

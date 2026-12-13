@@ -20,6 +20,11 @@ the version in the corner).
   Enhanced dark relic.
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
+- The Chambers of Xeric's deathly rangers and mages shoot at you from across the second and
+  third floors' halls, and the Ice demon's snowballs and ice bursts show plainly where they'll land.
+- The Chambers of Xeric's bosses hit about twice as hard with the blows you can step out of from
+  beside them (Tekton's hammer, the Vanguards, the Guardians, the shamans' claws and leaps, the
+  mystics' punches, the Muttadile's snap). Challenge Mode's hits are a little softer on top of them.
 
 ## 0.41.0 - 2026-12-10
 
