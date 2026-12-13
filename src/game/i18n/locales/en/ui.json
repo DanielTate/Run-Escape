@@ -134,7 +134,6 @@
     "settings.save.desc": "Kept in this browser. Export a copy to keep it safe or take it to another one.",
     "settings.save.describe": "{coins} coins, {runs} runs, {wins} wins",
     "settings.save.export": "Export",
-    "settings.save.export_off": "Not on the playtest site: its saves stay here.",
     "settings.save.import": "Import",
     "settings.save.import_disabled_title": "Nothing's being saved right now, so it wouldn't be kept",
     "settings.save.invalid_file": "{file} isn't a Run Escape save.",

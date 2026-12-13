@@ -154,7 +154,6 @@ import {
     isMapUnlocked,
 } from "../core/save";
 import { dateLocale, fmtNum, getLang, list, t, tl, tp, tr, useLang } from "../i18n";
-import { DEV_TOOLS, PLAYTEST } from "../playtest";
 import { MAX_CAMERA_DISTANCE, MIN_CAMERA_DISTANCE } from "../render/CameraRig";
 import { MapGeneratorButton } from "../scaperune/MapGeneratorScreen";
 import { AbilityButton, KitButtons } from "./AbilityButton";
@@ -900,20 +899,15 @@ function SaveSetting({ ui, client }: ScreenProps): JSX.Element {
                 </>
             }
         >
-            {PLAYTEST ? (
-                // Nothing of a playtest's save leaves the site (playtest.ts)
-                <span className="ui-setting-note">{t("settings.save.export_off")}</span>
-            ) : (
-                <button
-                    className="ui-button ui-button-small"
-                    onClick={(e) => {
-                        client.exportSave();
-                        releaseFocus(e);
-                    }}
-                >
-                    {t("settings.save.export")}
-                </button>
-            )}
+            <button
+                className="ui-button ui-button-small"
+                onClick={(e) => {
+                    client.exportSave();
+                    releaseFocus(e);
+                }}
+            >
+                {t("settings.save.export")}
+            </button>
             <button
                 className="ui-button ui-button-small"
                 disabled={ui.saveBlock !== undefined}
@@ -1343,12 +1337,6 @@ function TitleScreen({ ui, client }: ScreenProps): JSX.Element {
                 <button className="ui-version" onClick={() => setChangelogOpen(true)}>
                     {t("ui.title.whats_new", { version: GAME_VERSION })}
                 </button>
-                {/* The dev menu (F9) for a touch screen too: the playtest site's testers on phones */}
-                {DEV_TOOLS && (
-                    <button className="ui-version" onClick={() => client.toggleDevMenu()}>
-                        Dev tools
-                    </button>
-                )}
                 <TitleLanguageMenu />
                 <CloudSaveButton
                     cloud={ui.cloud}
@@ -4129,14 +4117,6 @@ const Hud = memo(function Hud({
                     )}
                     {/* The dev server's testing buttons: a build drops them whole */}
                     {import.meta.env.DEV && <DevGodButton client={client} />}
-                    {DEV_TOOLS && isCoarsePointer && (
-                        <button
-                            className="ui-button ui-button-small"
-                            onClick={() => client.toggleDevMenu()}
-                        >
-                            Dev tools
-                        </button>
-                    )}
                     {import.meta.env.DEV && <DevWardensButton client={client} />}
                     {/* With the column's other toggles; a phone's layout puts it by the timer */}
                     {isCoarsePointer && <CameraZoomSlider client={client} disabled={disabled} />}
