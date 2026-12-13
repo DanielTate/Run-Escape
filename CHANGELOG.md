@@ -25,6 +25,8 @@ the version in the corner).
 - The Chambers of Xeric's bosses hit about twice as hard with the blows you can step out of from
   beside them (Tekton's hammer, the Vanguards, the Guardians, the shamans' claws and leaps, the
   mystics' punches, the Muttadile's snap). Challenge Mode's hits are a little softer on top of them.
+- Once you've found every purple a raid's chest has, your raid points on hard mode and Challenge
+  Mode go towards its own uniques instead, on top of their usual roll.
 
 ## 0.41.0 - 2026-12-10
 

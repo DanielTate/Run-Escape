@@ -7,6 +7,7 @@ import {
     HARD_UNIQUE_CHANCE,
     NYLOCAS_HALL_CROWD,
     NYLOCAS_RING,
+    PURPLE_CHANCE,
     getRoomPoints,
 } from "../content/raids";
 import { EXPERT_HAGIOS_KEEP, RAID_NYLOCAS_SPEED, RING_REST } from "../content/theatre";
@@ -463,15 +464,17 @@ describe("raids", () => {
                     (e) => e.type === "notice" && e.message.includes("nothing you haven't found"),
                 ),
         ).toBe(true);
-        // Every purple found but a hard one left: the hard roll's chance is the one shown
+        // Every purple found but a hard one left: the points' roll is for it too, beside the hard
+        // roll, and the chance shown is both
         sim.trophies.clear();
         sim.trophies.add(normal[0].id);
+        const both = 1 - (1 - PURPLE_CHANCE[1]) * (1 - HARD_UNIQUE_CHANCE);
         let hardGiven = 0;
         for (let i = 0; i < 200; i++) {
             sim.trophies.delete(hard[0].id);
             sim.takeEvents();
             sim["openRaidChest"]();
-            expect(sim.heroes[0].raidChest!.chance).toBe(HARD_UNIQUE_CHANCE);
+            expect(sim.heroes[0].raidChest!.chance).toBeCloseTo(both);
             expect(sim.heroes[0].raidChest!.purpleLeft).toBe(true);
             expect(sim.heroes[0].raidChest!.allFound).toBe(false);
             const found = sim.heroes[0].raidChest!.found;
@@ -480,7 +483,7 @@ describe("raids", () => {
                 expect(sim.takeEvents()).toContainEqual(
                     expect.objectContaining({
                         type: "notice",
-                        message: `The chest holds no unique this time (${HARD_UNIQUE_CHANCE * 100}% chance).`,
+                        message: `The chest holds no unique this time (${Math.round(both * 100)}% chance).`,
                     }),
                 );
             }

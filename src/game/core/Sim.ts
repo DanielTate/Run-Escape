@@ -16210,16 +16210,23 @@ export class Sim {
             this.use(hero);
             const [min, max] = PURPLE_CHANCE;
             const pool = missingOf(hero, false);
+            const hardPool = this.hard ? missingOf(hero, true) : [];
+            // Every purple found: on hard mode the points' roll is for its own uniques instead, or
+            // points do nothing for them (playtest: 3,079 on Challenge Mode showed only 25%)
+            const purplePool = pool.length > 0 ? pool : hardPool;
             const points = this.map.raid?.purplePoints ?? PURPLE_POINTS;
             const chance =
-                pool.length > 0 ? Math.min(max, Math.max(min, hero.raidPointsEarned / points)) : 0;
-            const purple = pool.length > 0 && this.rng.chance(chance) ? pick(pool) : undefined;
-            const hardPool = this.hard ? missingOf(hero, true) : [];
+                purplePool.length > 0
+                    ? Math.min(max, Math.max(min, hero.raidPointsEarned / points))
+                    : 0;
+            const purple =
+                purplePool.length > 0 && this.rng.chance(chance) ? pick(purplePool) : undefined;
             // The chance shown is of any unique: the purple's, and hard mode's roll of its own
             const hardChance = hardPool.length > 0 ? HARD_UNIQUE_CHANCE : 0;
+            const hardLeft = hardPool.filter((t) => t !== purple);
             const hardOne =
-                hardPool.length > 0 && this.rng.chance(HARD_UNIQUE_CHANCE)
-                    ? pick(hardPool)
+                hardLeft.length > 0 && this.rng.chance(HARD_UNIQUE_CHANCE)
+                    ? pick(hardLeft)
                     : undefined;
             const missingLooks = expertPool.filter((t) => !this.hasTrophy(hero, t.id));
             const expertOne = missingLooks.length > 0 ? this.rng.pick(missingLooks) : undefined;

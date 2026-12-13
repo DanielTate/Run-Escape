@@ -98,7 +98,9 @@ The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Si
 so in co-op the best any of them has. Level 8 is about a level more by the first boss, level 12
 about two (the bot's wizard on the Theatre: Maiden at level 20 without, 20 with the relic, 22 with
 the enhanced one, 3 seeds each, noisy). Challenge Mode's are `hard` on their source: only its
-chest rolls them (`HARD_UNIQUE_CHANCE`, beside Normal's roll). The chance the chest shows is of
+chest rolls them (`HARD_UNIQUE_CHANCE`, beside Normal's roll), and once every Normal purple's
+found, the points' roll is for them too (a playtester with 3,079 points and only the Enhanced dark
+relic left was shown 25%, his points doing nothing). The chance the chest shows is of
 any unique, both rolls together, so a player with only Challenge Mode's left still sees theirs;
 with nothing left at all it says so (`RaidChest.allFound`). Points go by each room's boss time
 against its `par` and how little the player was hurt (`getRoomPoints`), so a slower raid has
