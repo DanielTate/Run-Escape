@@ -137,6 +137,17 @@ function boss(sim: Sim, id: string) {
     return sim.enemies.find((e) => e.def.id === id && !e.dead)!;
 }
 
+// A killing blow held at a boss's first share, and then its phase (BossOrdealDef held): out of
+// reach a moment later (the playtest: a quick kill skipped every phase)
+function heldThenPhase(sim: Sim, enemy: ReturnType<typeof boss>, share: number): void {
+    sim.damageEnemy(enemy, 1e9, 0, enemy.x, enemy.y);
+    expect(enemy.dead).toBe(false);
+    expect(enemy.hp).toBeCloseTo(enemy.maxHp * share, 0);
+    seconds(sim, 0.3);
+    expect(enemy.bossState!.ordeal).toBeDefined();
+    expect(sim.damageEnemy(enemy, 1e9, 0, enemy.x, enemy.y)).toBe(0);
+}
+
 describe("the Great Olm", () => {
     it("can't be hurt while a claw stands, and rises on the other wall with a new power", () => {
         const sim = fight(OLM_MAP);
@@ -363,6 +374,17 @@ describe("Vasa Nistirio", () => {
         return boss(sim, TEST_VASA.id);
     };
 
+    it("is held at each share till he's been to a crystal (playtest)", () => {
+        const sim = fight(VASA_MAP);
+        const vasa = bossOf(sim);
+        seconds(sim, 3);
+        sim.damageEnemy(vasa, 1e9, 0, vasa.x, vasa.y);
+        expect(vasa.dead).toBe(false);
+        expect(vasa.hp).toBeCloseTo(vasa.maxHp * 0.66, 0);
+        toSiphon(sim, vasa);
+        expect(crystals(sim).length).toBeGreaterThan(0);
+    });
+
     it("drags the player to him as he wakes, then rocks fall round him", () => {
         const sim = fight(VASA_MAP);
         const vasa = bossOf(sim);
@@ -450,6 +472,17 @@ describe("Vespula", () => {
             `weapon:${getCharacter("warrior").startingWeapon}`;
         return sim.damageEnemy(enemy, damage, 0, enemy.x, enemy.y);
     }
+
+    it("holds her portal at each share, then surges it, soldiers pouring out (playtest)", () => {
+        const sim = fight(VESPULA_MAP);
+        const portal = portalOf(sim);
+        const soldiers = () =>
+            sim.enemies.filter((e) => e.def.id === "vespine_soldier" && !e.dead).length;
+        const before = soldiers();
+        heldThenPhase(sim, portal, 0.66);
+        seconds(sim, 1.5);
+        expect(soldiers()).toBeGreaterThan(before);
+    });
 
     it("wakes with Vespula and her grubs; melee barely reaches her, and her portal's shielded", () => {
         const sim = fight(VESPULA_MAP);
@@ -1282,6 +1315,22 @@ describe("the Lizardman shamans", () => {
         MAP_BY_ID.delete(map.id);
     });
 
+    it("hold each at half, then send it into a frenzy of leaps out of reach (playtest)", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const shaman = boss(sim, ids[1]);
+        heldThenPhase(sim, shaman, 0.5);
+        const leaps = new Set<string>();
+        for (let i = 0; i < 6 * TICKS_PER_SECOND && shaman.bossState!.ordeal; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+            const name = shaman.bossState!.windup?.attack.name;
+            if (name) {
+                leaps.add(name);
+            }
+        }
+        expect([...leaps]).toEqual(["Jump"]);
+    });
+
     it("take turns to jump, a couple of seconds apart", () => {
         const sim = fight(map);
         const starts = windupsOf(sim, ids, "Jump", 60);
@@ -1392,6 +1441,20 @@ describe("the Guardians", () => {
     const map = severalMap("test_guardians", ids);
     afterAll(() => {
         MAP_BY_ID.delete(map.id);
+    });
+
+    it("hold each at half, then crumble it, its rubble rolling back to heal it (playtest)", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const guardian = boss(sim, ids[1]);
+        heldThenPhase(sim, guardian, 0.5);
+        seconds(sim, 1.5);
+        const rubble = sim.enemies.filter((e) => e.def.id === "cox_guardian_rubble" && !e.dead);
+        expect(rubble.length).toBeGreaterThan(0);
+        // Left alone, what gets back heals it
+        const hp = guardian.hp;
+        seconds(sim, 10);
+        expect(guardian.hp).toBeGreaterThan(hp);
     });
 
     it("are only hurt up close: from further off a hit only chips them", () => {

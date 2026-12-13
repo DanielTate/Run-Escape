@@ -37,7 +37,12 @@ the version in the corner).
 - The big Muttadile guards her eggs twice: stand on them to crush them before they hatch and heal
   her. The small one always runs to eat while her tree stands.
 - Each Skeletal mystic fades and curses you at half health: stand in the glow as each curse lands.
-- Tekton, the Muttadiles and the Skeletal mystics have more health, so their fights last minutes.
+- Lizardman shamans go into a frenzy of leaps at half health.
+- Each Guardian crumbles at half health, and its rubble rolls back to rebuild it: smash it first.
+- Vespula's portal surges twice, pouring out soldiers that heal it and her.
+- Vasa Nistirio always goes to a crystal at two thirds and a third of his health.
+- The Chambers' bosses have more health, so their fights last minutes, not seconds. Its speed tasks
+  give you 20 minutes on Normal and 35 on Challenge Mode to match.
 
 ## 0.41.0 - 2026-12-10
 

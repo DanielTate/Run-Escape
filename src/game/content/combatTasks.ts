@@ -58,9 +58,10 @@ export const COMBAT_SPEED_SECONDS = {
     awakenedDuke: 110,
     awakenedLeviathan: 150,
     ocellus: 330,
-    // A whole Chambers of Xeric raid, Normal's and Challenge Mode's
-    chambers: 1020,
-    chambersChallenge: 1800,
+    // A whole Chambers of Xeric raid, Normal's and Challenge Mode's: up from 17 and 30 minutes once
+    // every boss had phases a quick kill can't skip
+    chambers: 1200,
+    chambersChallenge: 2100,
 };
 
 const ACT_II = ["stranglewood", "lassar_undercity", "ghorrock", "scar"];

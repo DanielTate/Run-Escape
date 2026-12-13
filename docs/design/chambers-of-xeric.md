@@ -186,6 +186,8 @@ after each siphon he finishes). The teleport is a swing over the whole room with
 the rocks a swing round him to run out of, so solo there's no split. He heals only for a whole
 siphon (as OSRS since 2023), all at once, so Stop Drop and Roll is never letting him finish one
 (`kill` without `heals`). Boulders are ground marks. The bot goes to break the crystals.
+He also goes at two thirds and a third of his hitpoints (`retreat.shares`), held there till
+he's been: a quick kill took him before his fifth attack, and never saw a crystal.
 
 ### Vespula (floor 2)
 
@@ -215,6 +217,11 @@ for 20 seconds, then flies again with half her hitpoints back; she never goes be
 hatch back into grubs; CM's soldiers have a `hard` poisoned sting. Redemption Enthusiast is a
 `kill` of the portal `without: ["landed"]` (the `bossLanded` event as she lands): break the
 shield taking her strafes.
+
+**Custom: the portal surges.** At two thirds and a third of its hitpoints (held there,
+`BossOrdealDef.held`) it can't be hurt for 10 seconds, three vespine soldiers pour out of it
+(Swarm) to heal it and her, and its Abyssal bolts come every 0.8 seconds. Room hitpoints 22,500
+to 30,000.
 
 ### Muttadiles (floor 3)
 
@@ -286,7 +293,9 @@ are healed to full (an `enemyHealed` each) and burrow at once; past a quarter a 
 UNCONFIRMED as OSRS's tornado) loops over the healthiest and the lowest. `enrage.partner.last`:
 only the last one standing enrages. Perfectly Balanced is a `kill` of `all` three without heals;
 Together We'll Fall a `killTogether` of the three within 10 seconds. The bot goes to the
-healthiest as they drift apart.
+healthiest as they drift apart. Room hitpoints 13,500 to 20,000 after the playtest that found
+fights too short; no phase of their own, since one held or out of reach would throw their balance
+and heal all three.
 
 ### Lizardman shamans (floor 1)
 
@@ -307,6 +316,11 @@ face. Their jumps are `spaced` with `shared`: no shaman begins one within 2.2 se
 so the landings come one after another, each its own to step out of. Shayzien Specialist is a `kill`
 of `all` of Normal's two without their four hits by name; the spawn's burst counts by its
 `bursts.name` (Spawn explosion), summed as a boss attack is.
+
+**Custom: the frenzy.** At half its hitpoints (held there, `BossOrdealDef.held`) each shaman
+can't be hurt for 5.4 seconds and does only Jump, every 1.8 seconds: three landings to keep
+moving through (one every 1.2 seconds over 6 made Challenge Mode's three shamans most of the
+bot's deaths there). Room hitpoints 12,000 to 15,000.
 
 ### Skeletal mystics (floor 3)
 
@@ -347,6 +361,12 @@ solid (off the Tombs, `stepTombsCover` runs from the main step). Charge is a lun
 already against doesn't. Dancing with Statues is a `kill` of either without a Rockfall. Their
 slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
 seen.
+
+**Custom: they crumble and reform.** At half its hitpoints (held there) a guardian can't be hurt
+for 10 seconds: it opens with Reform, four Rubble (the room's boulder, loc 29740, smaller) out 9
+tiles that roll straight back to it (Phosani's sleepwalkers' `walkTo`), each that gets there
+healing it 4% and adding 3 to the blast as the last is gone, with Rockfall still coming meanwhile.
+Room hitpoints 18,000 to 24,000.
 
 ### The Great Olm (the end)
 

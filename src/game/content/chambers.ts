@@ -689,6 +689,19 @@ function shaman(id: string, npcId: number, rest: Partial<EnemyDef> = {}): EnemyD
             // Two or three at once: each slower than one on its own
             attackInterval: 2.4,
             enrage: { at: 0, message: "" },
+            // Custom (OSRS's have none): at half each goes into a frenzy, out of reach, leaping
+            // onto you again and again. Held there, so a quick kill still dodges it
+            yellows: {
+                at: [0.5],
+                held: true,
+                // Three leaps: at one every 1.2 seconds over 6, Challenge Mode's three shamans
+                // were most of the bot's deaths there
+                seconds: 5.4,
+                attacks: ["Jump"],
+                interval: 1.8,
+                message: "A shaman goes into a frenzy! Keep moving!",
+                endMessage: "The shaman's frenzy is spent.",
+            },
             attacks: SHAMAN_ATTACKS,
         },
     };
@@ -1182,7 +1195,30 @@ const ABYSSAL_PORTAL: EnemyDef = {
             { hp: 1, enemyId: "vespula", count: 1, distance: 5 },
             { hp: 1, enemyId: "lux_grub", count: 4, distance: 7 },
         ],
+        // Custom: at two thirds and a third it surges, out of reach, soldiers pouring out to heal
+        // her and it while its bolts fly. Held there, so a quick kill still meets them
+        yellows: {
+            at: [0.66, 0.33],
+            held: true,
+            seconds: 10,
+            opener: "Swarm",
+            attacks: ["Abyssal bolt"],
+            interval: 0.8,
+            message: "The portal surges! Kill the soldiers before they heal it!",
+            endMessage: "The portal's surge dies down.",
+        },
         attacks: [
+            {
+                name: "Swarm",
+                kind: "summon",
+                ordeal: true,
+                damage: 1,
+                windup: 0.8,
+                cooldown: 0,
+                range: 40,
+                weight: 1,
+                summon: { enemyId: "vespine_soldier", count: 3 },
+            },
             {
                 name: "Abyssal bolt",
                 kind: "projectile",
@@ -1516,6 +1552,8 @@ const VASA: EnemyDef = {
         enrage: { at: 0, message: "Vasa Nistirio is enraged!" },
         retreat: {
             every: 5,
+            // And at two thirds and a third, held there till he's been: a quick kill skipped them
+            shares: [0.66, 0.33],
             at: VASA_SPOTS,
             walk: "Stomp",
             seconds: VASA_SIPHON_SECONDS,
@@ -1706,7 +1744,44 @@ const GUARDIAN_BOULDER: EnemyDef = {
     sounds: { attack: -1, hit: -1, death: -1 },
 };
 
+// Custom: what a guardian crumbles into at half (BossDef.yellows' opener, Reform), rolling back to
+// it to put it together again (BossAttackDef.summon walkTo), each that gets there healing it
+const GUARDIAN_RUBBLE: EnemyDef = {
+    id: "cox_guardian_rubble",
+    name: "Rubble",
+    npcId: 4502,
+    locLook: { locId: 29740, scale: 0.6 },
+    idleSeq: -1,
+    walkSeq: -1,
+    attackSeq: -1,
+    deathSeq: -1,
+    hp: 40,
+    damage: 0,
+    speed: 1.1,
+    radius: 0.6,
+    xp: 10,
+    sounds: { attack: -1, hit: 3836, death: 3847 },
+    knockbackResist: 1,
+    healthBar: true,
+};
+
 const GUARDIAN_ATTACKS: BossAttackDef[] = [
+    {
+        name: "Reform",
+        kind: "summon",
+        ordeal: true,
+        seq: GUARDIAN_SLAM,
+        damage: 4,
+        windup: 1,
+        cooldown: 0,
+        range: 40,
+        weight: 1,
+        summon: {
+            enemyId: GUARDIAN_RUBBLE.id,
+            count: 4,
+            walkTo: { distance: 9, perAbsorbed: 3, heals: 0.04 },
+        },
+    },
     {
         name: "Slash",
         kind: "swing",
@@ -1780,6 +1855,18 @@ function guardian(id: string, npcId: number, rest: Partial<EnemyDef> = {}): Enem
             attackInterval: 3,
             enrage: { at: 0, message: "" },
             guard: { damage: 2, stun: 3, stunGrace: 6 },
+            // Custom: at half it crumbles, out of reach, and its rubble rolls back to it with the
+            // roof still coming down. Held there (their room took the bot about a minute)
+            yellows: {
+                at: [0.5],
+                held: true,
+                seconds: 10,
+                opener: "Reform",
+                attacks: ["Rockfall"],
+                interval: 2.5,
+                message: "A guardian crumbles! Smash its rubble before it rolls back together!",
+                endMessage: "The guardian pulls itself back together!",
+            },
             attacks: GUARDIAN_ATTACKS,
         },
     };
@@ -2611,6 +2698,7 @@ const CHAMBERS_OWN: EnemyDef[] = [
     COX_GUARDIAN,
     COX_GUARDIAN_2,
     GUARDIAN_BOULDER,
+    GUARDIAN_RUBBLE,
     MUTTADILE,
     MUTTADILE_SUBMERGED,
     MUTTADILE_BIG,
@@ -2733,13 +2821,14 @@ const COX_ROOMS: RaidRoomDef[] = [
     room("shamans", "The Lizardman shamans", HALL_SECONDS, {
         boss: COX_SHAMAN.id,
         // Each: at 7500 the first playtest's geared hero had all three down in seconds
-        bossHp: 12000,
+        // Up from 12,000 with their frenzies: the room took the bot about a minute
+        bossHp: 15000,
         bossAt: SHAMAN_SPOTS[0],
         others: [
             { boss: COX_SHAMAN_2.id, at: SHAMAN_SPOTS[1] },
             { boss: COX_SHAMAN.id, at: SHAMAN_SPOTS[2], hard: true },
         ],
-        par: 90,
+        par: 120,
         roll: { floor: 0, kind: "combat" },
     }),
     // Each floor starts with its hall, paced about as far into the Theatre's halls as the raid has
@@ -2766,13 +2855,14 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vanguards", "The Vanguards", HALL_SECONDS * 2, {
         boss: VANGUARD_MELEE.id,
-        bossHp: 13500,
+        // Up from 13,500: their balance and burrows keep it busy, it was only short
+        bossHp: 20000,
         bossAt: VANGUARD_SPOTS[0],
         others: [
             { boss: VANGUARD_RANGED.id, at: VANGUARD_SPOTS[1] },
             { boss: VANGUARD_MAGIC.id, at: VANGUARD_SPOTS[2] },
         ],
-        par: 90,
+        par: 120,
         roll: { floor: 1, kind: "combat" },
     }),
     room("thieving", "Thieving", HALL_SECONDS * 2, {
@@ -2783,9 +2873,10 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("vespula", "Vespula", HALL_SECONDS * 2, {
         boss: "abyssal_portal",
-        bossHp: 22500,
+        // Up from 22,500 with its surges: the room took the bot about a minute
+        bossHp: 30000,
         bossAt: PORTAL_AT,
-        par: 90,
+        par: 120,
         roll: { floor: 1, kind: "combat" },
     }),
     room("tightrope", "The Tightrope", HALL_SECONDS * 2, {
@@ -2820,10 +2911,11 @@ const COX_ROOMS: RaidRoomDef[] = [
     }),
     room("guardians", "The Guardians", HALL_SECONDS * 3, {
         boss: COX_GUARDIAN.id,
-        bossHp: 18000,
+        // Up from 18,000 with their rubble: the room took the bot about a minute
+        bossHp: 24000,
         bossAt: GUARDIAN_SPOTS[0],
         others: [{ boss: COX_GUARDIAN_2.id, at: GUARDIAN_SPOTS[1] }],
-        par: 90,
+        par: 120,
         roll: { floor: 2, kind: "combat" },
     }),
     room("vasa", "Vasa Nistirio", HALL_SECONDS * 3, {
