@@ -6,7 +6,7 @@ import { StatPair, StatText } from "../content/stats";
 import { CrabColour, GearSlot, StatKey } from "../content/types";
 import { WeaponStatLine } from "../content/weaponStats";
 import { ChestAction } from "../core/Loot";
-import { RunResult, ScabarasPuzzleState } from "../core/Sim";
+import { BossHint, PuzzleHint, RunResult, ScabarasPuzzleState } from "../core/Sim";
 import type { GauntletRun } from "../core/gauntlet";
 import {
     GauntletRewards,
@@ -323,10 +323,16 @@ export type HudNumbers = {
     tombsCrondis?: { water: number; growth: number; goal: number };
     // The Chambers' Ice demon room: your kindling, and how much of the storm's gone (of 100)
     iceDemon?: { kindling: number; carry: number; melted: number };
+    // What a Chambers puzzle wants of you now (Sim.puzzleHint), said at the top of the screen as
+    // long as it's so, its spot under the game's hint arrow
+    puzzleHint?: { kind: PuzzleHint["kind"]; colour?: CrabColour };
+    // What a Chambers boss's mechanic wants of you now (Sim.bossHint), under its bar as long as
+    // it's so, what to hit or stand on under the game's hint arrow
+    bossHint?: BossHint["kind"];
     // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
     crabs?: { lit: number; total: number; wants?: CrabColour };
     // The Chambers' Tightrope: whether you've the keystone, or someone has
-    tightrope?: { carrying: boolean; taken: boolean };
+    tightrope?: { carrying: boolean; taken: boolean; brought: number; trips: number };
     // The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
     thieving?: { grubs: number; carry: number; fed: number; goal: number };
     // Seconds till Zebak roars, while he's about to
@@ -473,6 +479,7 @@ export type CombatView = {
 export type BossView = {
     name: string;
     fraction: number;
+    shielded?: boolean;
     enraged: boolean;
     fight?: {
         phase: number;
@@ -496,6 +503,18 @@ export type BossView = {
         curseAttacks?: number;
         parasiteSeconds?: number;
     };
+    // A raid room of several bosses, or in phases (getRaidBossGroup), shown in place of the bar
+    group?: BossGroupView;
+};
+
+// A raid room's bosses (getRaidBossGroup): its name, its phase where it has them (the Great Olm's
+// claws then his head, the Muttadiles), a bar for each boss, one that's down kept empty, and the
+// name of one that can't be hurt yet while others stand (the Olm's head, the big Muttadile)
+export type BossGroupView = {
+    title: string;
+    phase?: { phase: number; phases: number };
+    bars: { name: string; fraction: number; shielded: boolean; down: boolean }[];
+    waiting?: string;
 };
 
 export type BossKillView = { name: string; seconds: number };

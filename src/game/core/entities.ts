@@ -347,6 +347,8 @@ export type BossState = {
         startTick: number;
         endTick: number;
         stuck: boolean;
+        // The rock that stopped it (line.rocks), where it lies: it breaks as the dash ends
+        rockAt?: { x: number; y: number };
     };
     // BossDef.shadowRealm, exhumes or yellows: how many have begun, and the one it's in, until
     // endTick or, for exhumes, its exhumeds are all smothered (left, -1 for the others)
@@ -1658,6 +1660,8 @@ type SimEventBody =
     | { type: "enemyHealed"; enemyId: string; healerId: string }
     // A boss came down out of the air (BossDef.lands: Vespula)
     | { type: "bossLanded"; enemyId: string }
+    // Bosses kept level (BossDef.balance) let drift too far apart, and enraged: the Vanguards
+    | { type: "bossesDrifted" }
     // A random event's visitor came, went or did what they do; on screen for a
     // moment. sound: cache sound effect, -1 for none.
     | { type: "visitor"; message: string; sound: number }

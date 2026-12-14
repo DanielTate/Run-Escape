@@ -890,7 +890,8 @@ version and how to run it.
   light braziers to melt the Ice demon out, feed the corrupted scavenger grubs from the chests, and
   cross the Tightrope between the guards' volleys to bring back the keystone. The Olm rises on one
   side of his chamber with both claws, sinks to the other side each time they fall, and after the
-  third time fights with his head alone.
+  third time fights with his head alone. Each boss or puzzle room cleared levels you up three
+  times, and fire spells hit the Ice demon twice as hard.
 - **Beneath Cursed Sands**, the Tombs of Amascut's quest: a boss fight in four parts, open once the
   desert's beaten, played alone as the Sands Delver (desert robes and a Crystal bow). Coenus the
   Head Menaphite Guard, the two Scarab Mages, the Champion of Scabaras and the Menaphite Akh, each

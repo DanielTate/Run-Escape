@@ -5,10 +5,25 @@ the version in the corner).
 
 ## Unreleased
 
+### Added
+
+- Chambers of Xeric hints, by Okaeri: each puzzle and boss mechanic says what to do while it's on,
+  with the hint arrow over what to hit or stand on. Rooms of several bosses show a bar each, the
+  Olm and the Muttadiles show their phase, and the Ice demon's braziers show their time left.
+
 ### Changed
 
+- The Chambers of Xeric, by Okaeri: each boss or puzzle room cleared levels you up three times;
+  fire spells hit the Ice demon twice as hard; Challenge Mode has less health and quicker later
+  halls; the Vanguards enrage when drifting apart instead of healing (Perfectly Balanced now goes
+  by that), and protect by spot on Challenge Mode; a Guardian's charge breaks the rock it hits.
 - Raid loot, by Okaeri: it's seen flying to you as a room ends, before the supply chest and
   before the Tombs' Nexus.
+
+### Fixed
+
+- The Olm's portal stays up till his bolt lands, Vasa's, Tekton's and the shamans' floor marks
+  can be seen, and a Guardian's charge stops at the next rock. Fixed by Okaeri.
 
 ## 0.42.0 - 2026-12-14
 

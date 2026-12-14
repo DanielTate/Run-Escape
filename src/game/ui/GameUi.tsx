@@ -25,6 +25,7 @@ import { FRAME_RATES, FrameRate } from "../client/DisplaySettings";
 import type { GameClient } from "../client/GameClient";
 import { padLabel } from "../client/GamePad";
 import {
+    BossGroupView,
     BuffView,
     CombatTrackView,
     CombatView,
@@ -4451,18 +4452,18 @@ function CrabsInfo({ client }: { client: GameClient }): JSX.Element | null {
     );
 }
 
-// The Chambers' Tightrope: what to do with the keystone, or that someone has it
+// The Chambers' Tightrope: the keystones brought of how many (what to do is at the top: the
+// puzzle's hint)
 function TightropeInfo({ client }: { client: GameClient }): JSX.Element | null {
     const info = useHudNumber(client, (n) => n.tightrope);
     if (!info) {
         return null;
     }
-    const key = info.carrying
-        ? "ui.raid.tightrope_carrying"
-        : info.taken
-          ? "ui.raid.tightrope_taken"
-          : "ui.raid.tightrope";
-    return <div className="ui-round">{t(key)}</div>;
+    return (
+        <div className="ui-round">
+            {t("ui.raid.tightrope_keystones", { brought: info.brought, trips: info.trips })}
+        </div>
+    );
 }
 
 // The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
@@ -4762,7 +4763,16 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const bossIn = useHudNumber(client, (n) => n.bossIn);
     const raidRoom = useHudNumber(client, (n) => n.raidRoom);
     const objective = useHudNumber(client, (n) => n.objective);
+    const puzzle = useHudNumber(client, (n) => n.puzzleHint);
+    const bossHint = useHudNumber(client, (n) => n.bossHint);
     if (!boss) {
+        if (puzzle) {
+            return (
+                <div className="ui-raid-objective">
+                    <PuzzleHintText hint={puzzle} />
+                </div>
+            );
+        }
         if (raidRoom) {
             return raidRoom.waves && bossIn !== undefined ? (
                 <RaidObjective room={raidRoom} bossIn={bossIn} />
@@ -4783,8 +4793,11 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
             </div>
         ) : null;
     }
+    if (boss.group) {
+        return <BossGroup group={boss.group} hint={bossHint} />;
+    }
     return (
-        <div className="ui-boss">
+        <div className={puzzle || bossHint ? "ui-boss ui-boss-tall" : "ui-boss"}>
             <div className="ui-boss-name">
                 {tl(boss.name)}
                 {boss.enraged && (
@@ -4818,7 +4831,7 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
                 <div className="ui-boss-bar">
                     <div
                         className={
-                            boss.fight && boss.fight.stage !== "hp"
+                            (boss.fight && boss.fight.stage !== "hp") || boss.shielded
                                 ? "ui-boss-fill ui-boss-fill-shield"
                                 : "ui-boss-fill"
                         }
@@ -4866,6 +4879,76 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
                         </span>
                     )}
                 </div>
+            )}
+            {/* Frozen over again (the Ice demon's refreeze): what to do, under his bar */}
+            {puzzle && (
+                <div className="ui-boss-status">
+                    <PuzzleHintText hint={puzzle} />
+                </div>
+            )}
+            {bossHint && <div className="ui-boss-status">{t(`ui.raid.boss_hint.${bossHint}`)}</div>}
+        </div>
+    );
+}
+
+// What a Chambers puzzle wants of you now (Sim.puzzleHint): its spot has the hint arrow over it
+function PuzzleHintText({ hint }: { hint: NonNullable<HudNumbers["puzzleHint"]> }): JSX.Element {
+    return (
+        <>
+            {t(`ui.raid.hint.${hint.kind}`, {
+                colour: hint.colour ? t(`ui.raid.crab.${hint.colour}`) : "",
+            })}
+        </>
+    );
+}
+
+// A raid room's bosses (getRaidBossGroup): its phase, a bar for each, and which can't be hurt yet
+function BossGroup({
+    group,
+    hint,
+}: {
+    group: BossGroupView;
+    hint: HudNumbers["bossHint"];
+}): JSX.Element {
+    return (
+        <div className="ui-boss ui-boss-tall">
+            <div className="ui-boss-name">
+                {tl(group.title)}
+                {group.phase && (
+                    <>
+                        {" "}
+                        <span key={group.phase.phase} className="ui-boss-phase ui-boss-phase-new">
+                            {t("ui.hud.boss_phase", group.phase)}
+                        </span>
+                    </>
+                )}
+            </div>
+            <div className="ui-boss-row">
+                {group.bars.map((bar, i) => (
+                    <div key={i} className={"ui-boss-one" + (bar.down ? " ui-boss-one-down" : "")}>
+                        <div className="ui-boss-one-name">{tl(bar.name)}</div>
+                        <div className="ui-boss-bar ui-boss-one-bar">
+                            <div
+                                className={
+                                    bar.shielded
+                                        ? "ui-boss-fill ui-boss-fill-shield"
+                                        : "ui-boss-fill"
+                                }
+                                style={{ transform: `scaleX(${bar.fraction})` }}
+                            />
+                        </div>
+                    </div>
+                ))}
+            </div>
+            {hint ? (
+                // What its mechanic wants now says more than who's waiting (Sim.bossHint)
+                <div className="ui-boss-status">{t(`ui.raid.boss_hint.${hint}`)}</div>
+            ) : (
+                group.waiting && (
+                    <div className="ui-boss-status">
+                        {t("ui.hud.boss_waiting", { name: tl(group.waiting) })}
+                    </div>
+                )
             )}
         </div>
     );
