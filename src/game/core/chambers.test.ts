@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { coxMove } from "../../../scripts/game/coxBot";
+import { BossGroupSeen, getRaidBossGroup } from "../client/bossGroup";
 import { CHAMBERS_ENEMIES } from "../content/chambers";
 import { getCharacter } from "../content/characters";
 import { getRewards } from "../content/collectionLog";
@@ -24,6 +25,7 @@ import {
     TightropePuzzleDef,
     emptyStats,
 } from "../content/types";
+import { WEAPONS, getWeaponStyle } from "../content/weapons";
 import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND, ThievingRoom, TightropeRoom } from "./Sim";
 import { createSave, isHardUnlocked } from "./save";
 import { makeGrid } from "./world/testGrid";
@@ -177,6 +179,21 @@ describe("the Great Olm", () => {
         expect(first).toHaveLength(1);
         expect(sim.olm!.hands).toEqual([]);
         expect(sim.damageEnemy(head, 100, 0, head.x, head.y)).toBeGreaterThan(0);
+    });
+
+    it("keeps his portal up till his bolt's landed, safe to stand in (playtest)", () => {
+        const sim = fight(OLM_MAP);
+        seconds(sim, 1);
+        const head = boss(sim, TEST_OLM.id);
+        const attack = head.def.boss!.attacks.find((a) => a.name === "Teleport portals")!;
+        head.bossState!.windup = undefined;
+        sim["startBossAttack"](head, attack);
+        seconds(sim, 1);
+        const portal = sim.hazards.find((h) => h.attack === attack)!;
+        expect(portal).toBeDefined();
+        sim.player.x = portal.x;
+        sim.player.y = portal.y;
+        expect(sim["inSafeMark"](attack)).toBe(true);
     });
 
     it("keeps what's already out as it sinks, rather than wiping it", () => {
@@ -659,6 +676,32 @@ describe("the Vanguards", () => {
         expect(new Set(three.map((e) => e.bossState!.burrowSpot)).size).toBe(3);
     });
 
+    it("protect in Challenge Mode from their spot's style, and that moves as they do (playtest)", () => {
+        for (const hard of [false, true]) {
+            const sim = fight(map, hard);
+            seconds(sim, 0.5);
+            const three = vanguards(sim);
+            // The spots: south ranged, north-west melee, north-east magic, whoever's on them
+            expect(three.map((e) => sim.protectsOf(e)?.styles)).toEqual(
+                hard ? [["ranged"], ["melee"], ["magic"]] : [undefined, undefined, undefined],
+            );
+            if (hard) {
+                // Its hits too: a ranged one on the south spot does a share of a magic one's
+                const [first] = three;
+                const hit = (style: string) => {
+                    const weapon = WEAPONS.find((w) => getWeaponStyle(w) === style)!;
+                    (sim as unknown as { damageSource: string }).damageSource =
+                        `weapon:${weapon.id}`;
+                    return sim.damageEnemy(first, 100, 0, first.x, first.y);
+                };
+                expect(hit("ranged")).toBeLessThan(hit("magic") * 0.5);
+                first.x = spots[1].x;
+                first.y = spots[1].y;
+                expect(sim.protectsOf(first)?.styles).toEqual(["melee"]);
+            }
+        }
+    });
+
     it("burrow twice as often in Challenge Mode", () => {
         const sim = fight(map, true);
         seconds(sim, 0.5);
@@ -666,7 +709,7 @@ describe("the Vanguards", () => {
         expect(lead.nextBurrow! - sim.tick).toBeLessThanOrEqual(18 * TICKS_PER_SECOND);
     });
 
-    it("warn as their health drifts apart, and heal back to full past 40%", () => {
+    it("warn as their health drifts apart, and enrage past 40%, unhealed (playtest)", () => {
         const sim = fight(map);
         seconds(sim, 0.5);
         const [melee, ranged, magic] = vanguards(sim);
@@ -681,11 +724,19 @@ describe("the Vanguards", () => {
         ranged.hp = ranged.maxHp * 0.55;
         melee.hp = melee.maxHp * 0.9;
         sim.step();
-        const healed = sim.takeEvents().filter((e) => e.type === "enemyHealed");
-        expect(healed).toHaveLength(3);
+        const events = sim.takeEvents();
+        expect(events.filter((e) => e.type === "enemyHealed")).toHaveLength(0);
+        expect(events.filter((e) => e.type === "bossEnraged")).toHaveLength(3);
+        // What Perfectly Balanced goes by, once
+        expect(events.filter((e) => e.type === "bossesDrifted")).toHaveLength(1);
         for (const e of [melee, ranged, magic]) {
-            expect(e.hp).toBe(e.maxHp);
+            expect(e.bossState!.enraged).toBe(true);
         }
+        expect(ranged.hp).toBeCloseTo(ranged.maxHp * 0.55, 0);
+        // Nothing left to warn of: no swirl, no hint, no second drift
+        seconds(sim, 3);
+        expect(sim.takeEvents().some((e) => e.type === "bossesDrifted")).toBe(false);
+        expect(sim.bossHint?.kind).not.toBe("vanguards_level");
     });
 
     it("enrage only the last one standing", () => {
@@ -806,6 +857,20 @@ describe("the Ice demon's room", () => {
         sim.damageEnemy(demon, 1e9, 0, demon.x, demon.y);
         seconds(sim, 1);
         expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("points to a sapling, then with kindling to the brazier out soonest (playtest)", () => {
+        const sim = fight(ICE_MAP);
+        seconds(sim, 0.5);
+        expect(sim.puzzleHint).toEqual({ kind: "sapling", x: 1010.5, y: 1030.5 });
+        const cold = sim.cold!;
+        (sim.raidPuzzle as IceDemonRoom).kindling[0] = 2;
+        cold.braziers.forEach((b, i) => (b.litUntil = i === 2 ? -1 : sim.tick + 100));
+        expect(sim.puzzleHint).toEqual({
+            kind: "brazier",
+            x: cold.braziers[2].midX,
+            y: cold.braziers[2].midY,
+        });
     });
 
     it("has icefiends walk to a lit brazier and put it out", () => {
@@ -990,6 +1055,19 @@ describe("the Jewelled crabs' room", () => {
         }
     });
 
+    it("points to the crab the next orb turns off, and the colour to hold it at (playtest)", () => {
+        const sim = fight(CRABS_MAP);
+        seconds(sim, 0.5);
+        const path = sim.crabsNextPath!;
+        const crab = crabsOf(sim).crabs[path.crab!];
+        expect(sim.puzzleHint).toEqual({
+            kind: "crab",
+            x: crab.x,
+            y: crab.y,
+            colour: crabsOf(sim).def.crystals[path.crystal!].wants,
+        });
+    });
+
     it("is solved by the bot holding each crab in the colour its crystal wants", () => {
         const sim = fight(CRABS_MAP);
         sim.player.x = 1030.5;
@@ -1125,7 +1203,7 @@ describe("the Tightrope", () => {
             sim.player.y = TEST_PUZZLE.keystone.y;
             seconds(sim, 0.2);
             expect(room.carrier).toBe(0);
-            expect(sim.tightropeInfo).toEqual({ carrying: true, taken: true });
+            expect(sim.tightropeInfo).toMatchObject({ carrying: true, taken: true });
             sim.player.x = TEST_PUZZLE.barrier.x + 1;
             sim.player.y = TEST_PUZZLE.barrier.y;
             for (let i = 0; i < 6; i++) {
@@ -1141,6 +1219,16 @@ describe("the Tightrope", () => {
         );
         seconds(sim, 0.2);
         expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("points to the keystone, then with it in hand to the barrier (playtest)", () => {
+        const sim = fight(TIGHTROPE_MAP);
+        seconds(sim, 0.2);
+        const { keystone, barrier } = TEST_PUZZLE;
+        expect(sim.puzzleHint).toEqual({ kind: "keystone", x: keystone.x, y: keystone.y });
+        roomOf(sim).carrier = 0;
+        expect(sim.puzzleHint).toEqual({ kind: "barrier", x: barrier.x, y: barrier.y });
+        expect(sim.tightropeInfo).toMatchObject({ brought: 0, trips: TEST_PUZZLE.trips });
     });
 
     it("is crossed and back by the bot between volleys, hit by none", () => {
@@ -1229,6 +1317,18 @@ describe("the Thieving room", () => {
             sim.step();
         }
     }
+
+    it("points to a chest showing grubs, or with grubs to the trough (playtest)", () => {
+        const sim = fight(THIEVING_MAP);
+        seconds(sim, 0.2);
+        expect(sim.puzzleHint).toEqual({ kind: "chests" });
+        const room = roomOf(sim);
+        const i = chestOf(sim, "grubs");
+        Object.assign(room.chests[i], { open: true, grubs: 3 });
+        expect(sim.puzzleHint).toMatchObject({ kind: "chest", ...TEST_PUZZLE.chests[i] });
+        room.grubs[0] = 2;
+        expect(sim.puzzleHint).toEqual({ kind: "trough", x: 1021, y: 1030.5 });
+    });
 
     it("wants more grubs on Challenge Mode, from more poisoned chests", () => {
         const sim = fight(THIEVING_MAP, true);
@@ -1535,7 +1635,7 @@ describe("the Guardians", () => {
         expect(far).toBeGreaterThan(0);
     });
 
-    it("are stunned charging into a fallen rock, but not by one they start against", () => {
+    it("are stunned charging into a fallen rock, which breaks, but not by one they start against", () => {
         for (const against of [false, true]) {
             const sim = fight(map);
             seconds(sim, 0.5);
@@ -1549,13 +1649,14 @@ describe("the Guardians", () => {
             sim.player.x = guardian.x;
             sim.player.y = guardian.y + 7;
             const rockY = against ? guardian.y + guardian.radius + 0.5 : guardian.y + 4;
-            sim.tombsCover.push({
+            const rock = {
                 x: guardian.x,
                 y: rockY,
                 radius: 0.8,
                 endTick: sim.tick + 20 * TICKS_PER_SECOND,
                 look: "cox_guardian_boulder",
-            });
+            };
+            sim.tombsCover.push(rock);
             guardian.bossState!.windup = undefined;
             startAttack(sim, guardian, "Charge");
             let stunned = false;
@@ -1566,7 +1667,45 @@ describe("the Guardians", () => {
                 stunned ||= sim.isStunned(guardian);
             }
             expect(stunned).toBe(!against);
+            // The rock it ran into breaks (playtest: each stops one charge)
+            expect(sim.tombsCover.includes(rock)).toBe(against);
         }
+    });
+
+    it("are stopped by the next rock in a charge begun against another, which stays (review)", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const guardian = boss(sim, "cox_guardian");
+        for (const e of sim.enemies) {
+            if (e !== guardian && !e.dead) {
+                e.x = 1010.5;
+                e.y = 1010.5;
+            }
+        }
+        sim.player.x = guardian.x;
+        sim.player.y = guardian.y + 7;
+        const rock = (y: number) => ({
+            x: guardian.x,
+            y,
+            radius: 0.8,
+            endTick: sim.tick + 20 * TICKS_PER_SECOND,
+            look: "cox_guardian_boulder",
+        });
+        const against = rock(guardian.y + guardian.radius + 0.5);
+        const ahead = rock(guardian.y + 5);
+        sim.tombsCover.push(against, ahead);
+        guardian.bossState!.windup = undefined;
+        startAttack(sim, guardian, "Charge");
+        let stunned = false;
+        for (let i = 0; i < 3 * TICKS_PER_SECOND; i++) {
+            sim.player.x = guardian.x;
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            stunned ||= sim.isStunned(guardian);
+        }
+        expect(stunned).toBe(true);
+        expect(sim.tombsCover.includes(ahead)).toBe(false);
+        expect(sim.tombsCover.includes(against)).toBe(true);
     });
 });
 
@@ -2018,4 +2157,262 @@ describe("the Olmlet's forms", () => {
             expect(getPetTrophy(pet).name).toBe(pet.look!.name);
         }
     });
+});
+
+describe("the boss bars of a raid room", () => {
+    // A raid of one room of these bosses: the first at (30, 45), the rest along row 50
+    function raidOf(id: string, bosses: string[]): MapDef {
+        const map: MapDef = {
+            ...getMap("lumbridge"),
+            id,
+            events: [],
+            raid: {
+                rooms: [
+                    {
+                        name: "The room",
+                        par: 60,
+                        start: at(30, 30),
+                        arrive: at(30, 30),
+                        bossAt: at(30, 45),
+                        chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+                        at: 0,
+                        waves: [],
+                        events: [],
+                        boss: bosses[0],
+                        bossHp: 6000,
+                        others: bosses
+                            .slice(1)
+                            .map((boss, i) => ({ boss, at: at(20 + i * 10, 50) })),
+                    },
+                ],
+                minWaveSeconds: 0,
+            },
+        };
+        MAP_BY_ID.set(map.id, map);
+        return map;
+    }
+    const SHAMANS = raidOf("test_bars_shamans", ["cox_lizardman_shaman", "cox_lizardman_shaman_2"]);
+    const MUTTADILES = raidOf("test_bars_muttadiles", ["cox_muttadile", "cox_muttadile_submerged"]);
+    const OLM = raidOf("test_bars_olm", [TEST_OLM.id]);
+    afterAll(() => {
+        for (const map of [SHAMANS, MUTTADILES, OLM]) {
+            MAP_BY_ID.delete(map.id);
+        }
+    });
+    const bossUp = (sim: Sim) => {
+        for (let i = 0; i < 10 * TICKS_PER_SECOND && !sim.shownBoss; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+        }
+        expect(sim.shownBoss).toBeDefined();
+    };
+
+    it("has a bar for each of the room's bosses, one that's down kept empty (playtest)", () => {
+        const sim = fight(SHAMANS);
+        bossUp(sim);
+        const [first, second] = sim.enemies.filter((e) => e.boss && !e.dead);
+        // Out of reach a moment (a faded mystic): not waiting on the others
+        first.shieldEnd = sim.tick + 50;
+        const seen: BossGroupSeen = { key: "", bars: [] };
+        let group = getRaidBossGroup(sim, seen)!;
+        expect(group.title).toBe("The room");
+        expect(group.bars.map((bar) => [bar.shielded, bar.down])).toEqual([
+            [true, false],
+            [false, false],
+        ]);
+        expect(group.waiting).toBeUndefined();
+        first.dead = true;
+        expect(getRaidBossGroup(sim, seen)!.bars).toMatchObject([
+            { fraction: 0, down: true },
+            { down: false },
+        ]);
+        // Another room's boss: no bar
+        first.dead = false;
+        second.x = 900;
+        expect(getRaidBossGroup(sim, { key: "", bars: [] })).toBeUndefined();
+    });
+
+    it("says the Muttadiles' phase and what they want: the small one, then her tree (playtest)", () => {
+        const sim = fight(MUTTADILES);
+        bossUp(sim);
+        seconds(sim, 1);
+        const seen: BossGroupSeen = { key: "", bars: [] };
+        let group = getRaidBossGroup(sim, seen)!;
+        expect(group.phase).toEqual({ phase: 1, phases: 2 });
+        expect(group.waiting).toBe("Muttadile");
+        const small = boss(sim, "cox_muttadile");
+        expect(sim.bossHint).toEqual({ kind: "mutt_small", uids: [small.uid], spots: [] });
+        const tree = boss(sim, "cox_meat_tree");
+        small.bossState!.retreat = { nextAttack: 0, spot: 0, to: tree.uid };
+        expect(sim.bossHint).toMatchObject({ kind: "mutt_tree", uids: [tree.uid] });
+        // The small one down, the big one up out of the pool
+        small.dead = true;
+        boss(sim, "cox_muttadile_submerged").def = getEnemy("cox_muttadile_big");
+        group = getRaidBossGroup(sim, seen)!;
+        expect(group.phase).toEqual({ phase: 2, phases: 2 });
+        expect(group.bars.map((bar) => bar.down)).toEqual([true, false]);
+    });
+
+    it("counts the Great Olm's phases, and says to hit his claws, the right while the left's clenched (playtest)", () => {
+        const sim = fight(OLM);
+        bossUp(sim);
+        seconds(sim, 1);
+        const seen: BossGroupSeen = { key: "", bars: [] };
+        let group = getRaidBossGroup(sim, seen)!;
+        expect(group.phase).toEqual({ phase: 1, phases: 4 });
+        expect(group.waiting).toBe("Great Olm");
+        const [left, right] = sim.olm!.hands;
+        expect(sim.bossHint).toMatchObject({ kind: "olm_claws", uids: [left.uid, right.uid] });
+        left.shieldEnd = sim.tick + 100;
+        expect(sim.bossHint).toMatchObject({ kind: "olm_clench", uids: [right.uid] });
+        for (let phase = 1; phase < 4; phase++) {
+            for (const hand of sim.olm!.hands) {
+                hand.shieldEnd = 0;
+                sim.damageEnemy(hand, 1e7, 0, hand.x, hand.y);
+            }
+            seconds(sim, 1);
+            expect(sim.bossHint?.kind).toBe("olm_sink");
+            seconds(sim, 8);
+            group = getRaidBossGroup(sim, seen)!;
+            expect(group.phase).toEqual({ phase: phase + 1, phases: 4 });
+        }
+        // The head alone
+        expect(group.bars).toMatchObject([{ name: "Great Olm", shielded: false }]);
+    });
+});
+
+describe("the raid puzzles' hints (playtest)", () => {
+    it("takes fire spells twice over on the Ice demon (playtest)", () => {
+        const map: MapDef = { ...fightMap("ice_demon"), id: "test_ice_demon_fire" };
+        MAP_BY_ID.delete("test_ice_demon");
+        MAP_BY_ID.set(map.id, map);
+        try {
+            fireTwice(map);
+        } finally {
+            MAP_BY_ID.delete(map.id);
+        }
+    });
+
+    function fireTwice(map: MapDef): void {
+        const sim = fight(map);
+        seconds(sim, 1);
+        const demon = boss(sim, "ice_demon");
+        const hit = (weapon: string) => {
+            (sim as unknown as { damageSource: string }).damageSource = `weapon:${weapon}`;
+            return sim.damageEnemy(demon, 100, 0, demon.x, demon.y);
+        };
+        const fire = hit("fire_spells");
+        const weak = demon.def;
+        demon.def = { ...weak, weakTo: undefined };
+        // Armour takes its share off after, so a little under twice
+        expect(fire).toBeGreaterThan(hit("fire_spells") * 1.6);
+        demon.def = weak;
+    }
+});
+
+describe("a raid room cleared", () => {
+    // A rat's room, then a hall, then another: RaidDef.clearLevels on the rooms with a boss
+    const room = (boss: string | undefined): RaidRoomDef => ({
+        name: boss ?? "hall",
+        par: 60,
+        start: at(30, 30),
+        arrive: at(30, 30),
+        bossAt: at(30, 40),
+        chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+        at: 0,
+        waves: [],
+        events: [],
+        boss,
+        bossHp: 10,
+    });
+    const MAP: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_clear_levels",
+        events: [],
+        raid: {
+            rooms: [room("giant_rat"), room(undefined), room("giant_rat")],
+            minWaveSeconds: 0,
+            clearLevels: 3,
+        },
+    };
+    MAP_BY_ID.set(MAP.id, MAP);
+    afterAll(() => {
+        MAP_BY_ID.delete(MAP.id);
+    });
+
+    it("runs Challenge Mode's later halls on a quicker clock, all their waves and events in", () => {
+        const HALLS: MapDef = {
+            ...MAP,
+            id: "test_hard_halls",
+            raid: {
+                rooms: [
+                    { ...room(undefined), at: 240 },
+                    { ...room(undefined), at: 480 },
+                ],
+                minWaveSeconds: 0,
+                hardWaves: 0.625,
+            },
+        };
+        MAP_BY_ID.set(HALLS.id, HALLS);
+        for (const hard of [false, true]) {
+            const sim = fight(HALLS, hard);
+            seconds(sim, 0.1);
+            // The first hall as it is
+            expect(sim.timeLeftForBoss).toBeCloseTo(240, 0);
+            sim["beginRaidRoom"](1);
+            expect(sim.timeLeftForBoss).toBeCloseTo(hard ? 150 : 240, 0);
+            // Its clock at the hall's end, where its last event's due, either way
+            seconds(sim, hard ? 149.9 : 239.9);
+            expect(sim["directorSeconds"]).toBeCloseTo(240, 0);
+        }
+        MAP_BY_ID.delete(HALLS.id);
+    });
+
+    it("levels the party up, past its halls (playtest: too few levels by the seventh room)", () => {
+        for (const party of [1, 2]) {
+            levelsUp(party);
+        }
+    });
+
+    // Three levels for the room's clear, once for the party, whose levels are shared (review: a
+    // party of four went up twelve)
+    function levelsUp(party: number): void {
+        const sim =
+            party === 1
+                ? fight(MAP)
+                : new Sim({
+                      grid: makeGrid(field(), 1000, 1000),
+                      mapId: MAP.id,
+                      characterId: "",
+                      metaStats: emptyStats(),
+                      seed: 3,
+                      spawnX: 1030.5,
+                      spawnY: 1030.5,
+                      party: Array.from({ length: party }, (_, i) => ({
+                          name: `p${i}`,
+                          characterId: "warrior",
+                          metaStats: emptyStats(),
+                      })),
+                  });
+        for (let i = 0; i < 10 * TICKS_PER_SECOND && !sim.shownBoss; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+        }
+        const before = sim.level;
+        const rat = sim.shownBoss!;
+        sim.damageEnemy(rat, 1e6, 0, rat.x, rat.y);
+        const notices: string[] = [];
+        for (let i = 0; i < 2 * TICKS_PER_SECOND && sim.raidRoom === 0; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+            for (const e of sim.takeEvents()) {
+                if (e.type === "notice") {
+                    notices.push(e.message);
+                }
+            }
+        }
+        // The rat's own experience is a sliver of a level: three, not six
+        const xpFor = (level: number) =>
+            (sim as unknown as { xpForLevel(l: number): number }).xpForLevel(level);
+        expect(sim.xp).toBeGreaterThanOrEqual(xpFor(before + 3));
+        expect(sim.xp).toBeLessThan(xpFor(before + 4));
+        expect(notices.some((n) => n.endsWith("+3 levels."))).toBe(true);
+    }
 });

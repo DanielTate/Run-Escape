@@ -67,6 +67,9 @@ room's index never changes between modes: Combat Achievements, portals and the d
 
 Run length: a Normal raid is about 25 minutes, Challenge Mode about 40, as the Theatre is.
 
+Each room with a boss or a puzzle levels the party up 3 times as it's cleared
+(`RaidDef.clearLevels`): those rooms have no waves.
+
 ## 4. Points and the chest
 
 Raid points as the Theatre's (`getRoomPoints`): speed and safety per room, puzzles scored on how
@@ -286,12 +289,13 @@ Ours:
 
 - **Three bosses at once**, each with its style: melee slams, ranged rocks (3x3), magic lava
   balls (3x3).
-- **Health balance**: a gap of more than 40% heals all three. A swirl warns as the gap nears.
+- **Health balance**: a gap of more than 40% enrages all three, for good. A swirl warns first.
 - **Burrow**: they dive and come up in new corners, trampling lines between (`surge`).
 - **Borrowed, from the Scarab Mages (two bosses fought together, one's death enraging the other):
   the last one standing enrages.** Killing them together (within 10 seconds) is the way through,
   as in OSRS's Together We'll Fall.
-- **CM**: they swap places twice as often.
+- **CM**: they swap places twice as often, and each spot protects from a style
+  (`burrows.hardProtects`, `Sim.protectsOf`).
 
 Built as: the melee one (7527, tentacles raised) is the room's boss, and the ranged (7528, rock
 pile) and magic (7529, flat) ones come with it (`RaidRoomDef.others`, spawned as bosses, so the
@@ -300,13 +304,13 @@ weapons that aim themselves, where you stand is what you hit, as OSRS's safe spo
 three-slam `chain`, ranged and magic three 3 by 3 `blast`s each. `BossDef.burrows`: every 20 to 36
 seconds (half that on hard) they sink, cross as the shell (7526, `unhittable`) over a `surge`
 (Trample) each to the next spot round, and come up. `BossDef.balance`: more than 40% apart and all
-are healed to full (an `enemyHealed` each) and burrow at once; past a quarter a swirl (1359,
+are enraged (`bossesDrifted`, for Perfectly Balanced); past a quarter a swirl (1359,
 UNCONFIRMED as OSRS's tornado) loops over the healthiest and the lowest. `enrage.partner.last`:
-only the last one standing enrages. Perfectly Balanced is a `kill` of `all` three without heals;
+only the last one standing enrages. Perfectly Balanced is a `kill` of `all` three without drifting;
 Together We'll Fall a `killTogether` of the three within 10 seconds. The bot goes to the
 healthiest as they drift apart. Room hitpoints 13,500 to 20,000 after the playtest that found
 fights too short; no phase of their own, since one held or out of reach would throw their balance
-and heal all three.
+and enrage all three.
 
 ### Lizardman shamans (floor 1)
 
@@ -369,7 +373,8 @@ Rockfall is a `blast` under a `shadow` with a boulder (NPC 4502, loc 29740's mod
 it, `spaced` and `shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds,
 solid (off the Tombs, `stepTombsCover` runs from the main step). Charge is a lunge with
 `line.rocks`: a rock in its way stops it dead and stuns it (`guard`, `stunGrace`), one it's
-already against doesn't. Dancing with Statues is a `kill` of either without a Rockfall. Their
+already against doesn't; the rock it hits breaks.
+Dancing with Statues is a `kill` of either without a Rockfall. Their
 slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
 seen.
 
@@ -493,6 +498,16 @@ then) the storm comes back, every brazier out, and he can't be hurt till 10 more
 four lit have melted him (`Sim.stepRefreeze`, the puzzle's own step running again, him throwing
 snow meanwhile). The storm's drawn round him where he stands. The bot plays it as the puzzle.
 
+Fire spells do twice their damage to him (`EnemyDef.weakTo`), as in OSRS.
+
+### Hints and bars
+
+What a puzzle or a boss's mechanic wants now is a line on the HUD, with the hint arrow over what
+to hit or stand on (`Sim.puzzleHint`, `Sim.bossHint`). Rooms of several bosses show a bar each,
+with the Olm's and the Muttadiles' phases (`client/bossGroup.ts`), and the Ice demon's braziers
+show their kindling and time left (`drawBrazierTimers`). The Olm's portal lingers till his bolt
+lands.
+
 ### The Tightrope
 
 OSRS: deathly rangers and mages on platforms over a chasm. Cross the rope, bring the keystone
@@ -548,7 +563,8 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 
 ## 7. Challenge Mode
 
-- `MapDef.hard`: enemies' hitpoints and damage up, bullets up.
+- `MapDef.hard`: enemies' hitpoints (1.4 times) and damage up, bullets up.
+- Its second and third halls run their clock 1.6 times as fast (`RaidDef.hardWaves`).
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
 - Each boss's OSRS weakness, as `EnemyDef.hardProtects` (`CM_RESISTS` in `chambers.ts`): another
@@ -575,7 +591,7 @@ unique on the map.
 | Stop Drop and Roll             | master | Kill Vasa before his second teleport                     |
 | Redemption Enthusiast          | elite  | Kill the portal without Vespula landing                  |
 | Mutta-diet                     | elite  | Kill the Muttadiles with no heal from the meat tree      |
-| Perfectly Balanced             | elite  | Kill the Vanguards without them resetting                |
+| Perfectly Balanced             | elite  | Kill the Vanguards without them drifting too far apart   |
 | Together We'll Fall            | elite  | Kill all three Vanguards within 10 seconds               |
 | Shayzien Specialist            | elite  | Kill the shamans without being hit by one                |
 | Dancing with Statues           | elite  | Kill the Guardians without a falling rock hitting you    |

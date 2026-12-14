@@ -468,7 +468,12 @@ another once its partner's dead (`enrage.partner.into`: the big Muttadile out of
 a summon up at a spot of its own (`summonsAt` `at`). `EnemyDef.upClose` keeps a boss to blows from
 close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, `hardProtects` is
 a prayer for hard mode alone (Challenge Mode's resistances, `CM_RESISTS`), and a lunge with
-`line.rocks` is stunned by a rock `leavesCover` left in its way, as by a pillar.
+`line.rocks` is stunned by a rock `leavesCover` left in its way, as by a pillar, and breaks it.
+
+What a puzzle or a Chambers boss wants of the player now goes in `Sim.puzzleHint` or `Sim.bossHint`:
+a line on the HUD and the hint arrow. `EnemyDef.weakTo` takes more from some weapons,
+`RaidDef.clearLevels` levels the party as a boss or puzzle room clears, `hardWaves` runs hard mode's
+later halls faster, and `burrows.hardProtects` prays by spot on hard (`Sim.protectsOf`).
 
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in
 `docs/design/tombs-of-amascut.md`) is on the Raids tab, behind its quest, Beneath Cursed Sands

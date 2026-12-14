@@ -26,6 +26,14 @@ import {
 
 // The Chambers of Xeric (docs/design/chambers-of-xeric.md): its enemies, its bosses and its rooms.
 
+// A ground mark drawn plain, its reach outlined in red: the default's faint 0.1 couldn't be seen
+// on the Chambers' dark floors (playtests: the Ice demon's snow, then Vasa's boulders killed a
+// player who never saw them coming)
+const PLAIN_MARK = { alpha: 0.5, edge: true } as const;
+
+// What a style Challenge Mode's bosses resist does of its damage (CM_RESISTS, the Vanguards' spots)
+const CM_RESISTED = 0.3;
+
 // ---- Its enemies ----
 
 const SCAVENGER_BEAST: EnemyDef = {
@@ -195,6 +203,7 @@ const TEKTON_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "player" }, { shape: "scatter", count: 1, spread: 3 }],
             radius: 1.5,
             spotAnim: 1369,
+            ...PLAIN_MARK,
         },
     },
     {
@@ -479,8 +488,8 @@ const COX_ICEFIEND: EnemyDef = {
     chills: 8,
 };
 
-// White on his icy floor read too faint (playtest): drawn plainer, its reach outlined in red
-const ICE_MARK = { alpha: 0.5, edge: true } as const;
+// White on his icy floor read too faint (playtest)
+const ICE_MARK = PLAIN_MARK;
 
 // Snow at where you stood and an ice burst, 3 by 3 each: two tiles off and they miss
 const ICE_DEMON_ATTACKS: BossAttackDef[] = [
@@ -526,6 +535,8 @@ const ICE_DEMON: EnemyDef = {
     sounds: { attack: 534, hit: 536, death: 535 },
     knockbackResist: 1,
     spawnMessage: "The Ice demon breaks free of the ice!",
+    // As OSRS's, fire's what he's weak to: a playtester expected his fire spells to do more
+    weakTo: { weapons: ["fire_spells", "flames_of_zamorak"], damage: 2 },
     // Never enraged: OSRS's keeps to his two attacks throughout
     boss: { attackInterval: 1.8, enrage: { at: 0, message: "" }, attacks: ICE_DEMON_ATTACKS },
 };
@@ -637,6 +648,7 @@ const SHAMAN_ATTACKS: BossAttackDef[] = [
             radius: 1.3,
             lingers: { seconds: 5, interval: 0.6, damage: 0.35 },
             spotAnim: SHAMAN_ACID,
+            ...PLAIN_MARK,
         },
     },
     {
@@ -737,6 +749,9 @@ const VANGUARD_SPOTS = [
     vanguardRoom.at(3276, 5332),
     vanguardRoom.at(3284, 5332),
 ];
+// Challenge Mode: what each spot prays against (south, north-west, north-east), whoever's on it.
+// It was the same fight as Normal's; the playtester's idea, so one style can kill them all, slowly
+const VANGUARD_SPOT_STYLES: CombatStyle[] = ["ranged", "melee", "magic"];
 
 // OSRS's every 20 to 36 seconds (Challenge Mode's twice as often: Sim.burrowGap)
 const VANGUARD_BURROWS: NonNullable<BossDef["burrows"]> = {
@@ -752,8 +767,8 @@ const VANGUARD_BALANCE: NonNullable<BossDef["balance"]> = {
     gap: 0.4,
     warn: 0.25,
     spotAnim: VANGUARD_SWIRL,
-    message: "The Vanguards' health is drifting apart! Keep them level or they'll heal.",
-    resetMessage: "The Vanguards were too far apart, and heal back to full!",
+    message: "The Vanguards' health is drifting apart! Keep them level or they'll enrage.",
+    enrageMessage: "The Vanguards were too far apart, and are enraged!",
 };
 
 // One of the three: the rest's partners, enraged once they're the last standing (borrowed from
@@ -795,7 +810,12 @@ function vanguard(
                 message: "The last Vanguard is enraged!",
                 partner: { ids: others, last: true, tempo: 0.6 },
             },
-            burrows: { ...VANGUARD_BURROWS, sinkSeq: idleSeq + 3, riseSeq: idleSeq - 1 },
+            burrows: {
+                ...VANGUARD_BURROWS,
+                sinkSeq: idleSeq + 3,
+                riseSeq: idleSeq - 1,
+                hardProtects: { styles: VANGUARD_SPOT_STYLES, damage: CM_RESISTED },
+            },
             balance: VANGUARD_BALANCE,
             attacks: [attack],
         },
@@ -1425,7 +1445,7 @@ const VASA_ATTACKS: BossAttackDef[] = [
         cooldown: 0,
         range: 14,
         weight: 4,
-        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: VASA_ROCK },
+        ground: { spots: [{ shape: "player" }], radius: 1.5, spotAnim: VASA_ROCK, ...PLAIN_MARK },
     },
     {
         name: "Boulder volley",
@@ -1440,6 +1460,7 @@ const VASA_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "player" }, { shape: "scatter", count: 2, spread: 3 }],
             radius: 1.5,
             spotAnim: VASA_ROCK,
+            ...PLAIN_MARK,
         },
     },
     {
@@ -1827,7 +1848,8 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         weight: 2,
         line: { width: 2.2, length: 9, dash: 8, rocks: true },
         opens: 2,
-        message: "A guardian charges! Put a fallen rock between you and it to stop it dead.",
+        message:
+            "A guardian charges! Put a fallen rock between you and it: the rock stops it dead, and breaks.",
     },
 ];
 
@@ -2496,6 +2518,10 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "scatter", count: 1, spread: 6, awayFrom: 3 }],
             radius: 1.6,
             safe: true,
+            // Up till his bolt's landed (without it, a safe mark's spent the tick it's laid: no
+            // one could ever stand in it), and drawn as the mystics' curse's glow
+            lingers: { seconds: 8, interval: 60, damage: 0 },
+            spotAnim: 1581,
         },
     },
     // While he sinks and swaps sides: crystals shaken down all over the floor
@@ -2711,9 +2737,9 @@ const CHAMBERS_OWN: EnemyDef[] = [
 
 // Challenge Mode's resistances, as OSRS's bosses' defences go: another style's hit does
 // CM_RESISTED of its damage, so one style alone crawls and a second's worth finding (the Guardians
-// go by reach on both modes, Vespula and her portal by style). Not the Vanguards: with their
-// balance, one style held back two of them and they healed till the raid timed out.
-const CM_RESISTED = 0.3;
+// go by reach on both modes, Vespula and her portal by style). The Vanguards go by their spot
+// (VANGUARD_SPOT_STYLES), one each: resisting two each, one style held back two of them and their
+// balance healed them till the raid timed out.
 const CM_RESISTS: Record<string, CombatStyle[]> = {
     tekton: ["magic"],
     ice_demon: ["melee", "ranged"],
@@ -2985,8 +3011,10 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
     difficulty: { hp: 3.75, damage: 2.7 },
     // Challenge Mode: every room, in its fixed order, its bosses tougher and its crowds Normal's
     // (tougher, they ended half the wizard's raids in the first hall). Its hits went from 1.5 to
-    // 1.25 when Normal's close blows doubled: on top of them, three shamans ended most raids at once
-    hard: { hp: 2, damage: 1.25, bullets: 1.5, crowd: 1 },
+    // 1.25 when Normal's close blows doubled: on top of them, three shamans ended most raids at once.
+    // Hitpoints went from 2 to 1.4 after a playtester's raid ran 49 minutes to the thirteenth of
+    // its sixteen rooms: twice the Theatre's expert mode, on top of Challenge Mode's resistances
+    hard: { hp: 1.4, damage: 1.25, bullets: 1.5, crowd: 1 },
     ...allOf(COX_ROOMS),
     // About twice the Theatre's rooms to a Normal clear, so about twice its points for a purple
     raid: {
@@ -2994,6 +3022,12 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
         minWaveSeconds: 0,
         rolls: { combat: 2, puzzle: 1 },
         purplePoints: 4500,
+        // A playtester on the seventh room had most weapons at level 2 to 5 of 8: only the three
+        // halls and the puzzles' crowds gave experience
+        clearLevels: 3,
+        // Challenge Mode's later halls two and a half minutes, not four: its every room is long
+        // enough. The first keeps its four: shorter, the bot met Tekton at level 3 to 12 and died
+        hardWaves: 0.625,
     },
     finalBossWarning: "The chambers fall silent...",
     victoryText: "The Chambers of Xeric are complete!",

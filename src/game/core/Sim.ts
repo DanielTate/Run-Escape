@@ -646,6 +646,8 @@ const RELOCATE_DISTANCE = 34;
 const UNREACHABLE_RELOCATE_TICKS = 3 * TICKS_PER_SECOND;
 // A raid's room, cleared: seconds to gather what's on the ground before the next
 const RAID_CLEARED_SECONDS = 2;
+// ...and before the supply chest opens, so the loot's seen flying in
+const RAID_SHOP_DELAY_SECONDS = 1.5;
 // The waves a raid's room has at the least (RaidDef.minWaveSeconds)
 const RAID_MIN_WAVE_SECONDS = 60;
 // How close to a raid hall's teleporter asks to use it (tiles from its middle; it's 2 by 2 and solid)
@@ -1637,6 +1639,43 @@ export type ThievingRoom = {
     up: boolean;
 };
 type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
+// Sim.bossHint: what a Chambers boss's mechanic wants now, and what to hit (uids) or stand on
+export type BossHint = {
+    kind:
+        | "olm_sink"
+        | "olm_portal"
+        | "olm_pools"
+        | "olm_clench"
+        | "olm_claws"
+        | "olm_head"
+        | "mutt_eggs"
+        | "mutt_tree"
+        | "mutt_small"
+        | "vasa_crystal"
+        | "vasa_going"
+        | "vespula_soldiers"
+        | "vespula_portal"
+        | "vespula_flying"
+        | "guardian_rubble"
+        | "guardians_close"
+        | "vanguards_burrow"
+        | "vanguards_level"
+        | "tekton_anvil"
+        | "shaman_spawn"
+        | "shaman_frenzy"
+        | "mystic_curse";
+    uids: number[];
+    spots: { x: number; y: number }[];
+};
+// Sim.puzzleHint: where a raid puzzle wants the hero next (no spot: "chests", any of them)
+export type PuzzleHint =
+    | {
+          kind: "sapling" | "brazier" | "trough" | "chest" | "keystone" | "barrier";
+          x: number;
+          y: number;
+      }
+    | { kind: "crab"; x: number; y: number; colour: CrabColour }
+    | { kind: "chests" | "crabs" | "keystone_taken"; x?: undefined; y?: undefined };
 
 export type CrondisRoom = {
     palmUid: number;
@@ -4857,9 +4896,19 @@ export class Sim {
         return Math.max(length, raid.minWaveSeconds ?? RAID_MIN_WAVE_SECONDS);
     }
 
+    // How fast a raid room's clock runs: Challenge Mode's later halls faster (RaidDef.hardWaves)
+    private raidHallPace(index: number): number {
+        const raid = this.map.raid;
+        const room = raid?.rooms[index];
+        return this.hard && index > 0 && room && !room.boss && !room.puzzle
+            ? 1 / (raid.hardWaves ?? 1)
+            : 1;
+    }
+
     private get directorSeconds(): number {
         return this.map.raid
-            ? (this.tick - this.raidRoomStartTick) / TICKS_PER_SECOND
+            ? ((this.tick - this.raidRoomStartTick) / TICKS_PER_SECOND) *
+                  this.raidHallPace(this.raidRoom)
             : this.mapSeconds;
     }
 
@@ -9238,8 +9287,12 @@ export class Sim {
                 this.raidShopQueue = this.heroes
                     .filter((hero) => this.isUp(hero))
                     .map((hero) => hero.index);
-                this.openNextRaidShop();
             }
+        } else if (
+            this.raidShopQueue.length > 0 &&
+            this.tick - this.raidStageTick >= RAID_SHOP_DELAY_SECONDS * TICKS_PER_SECOND
+        ) {
+            this.openNextRaidShop();
         } else if (this.tick - this.raidStageTick >= RAID_CLEARED_SECONDS * TICKS_PER_SECOND) {
             let next = this.raidRoom + 1;
             while (this.raidSkipped[next]) {
@@ -9757,6 +9810,10 @@ export class Sim {
         const boss = this.enemies.find((e) => e.uid === fight.uid);
         if (!boss || boss.dead) {
             fight.beatenTick = this.tick;
+            for (const pickup of this.pickups) {
+                pickup.attracted = true;
+                pickup.speed = Math.max(pickup.speed, 0.15);
+            }
             this.emit({ type: "notice", message: "The path is done. Back to the Nexus..." });
             return;
         }
@@ -14805,7 +14862,9 @@ export class Sim {
         this.raidStage = "waves";
         this.raidStageTick = this.tick;
         this.raidRoomStartTick = this.tick;
-        this.raidBossDueTick = this.tick + this.raidWaveLength(index) * TICKS_PER_SECOND;
+        this.raidBossDueTick =
+            this.tick +
+            Math.round((this.raidWaveLength(index) * TICKS_PER_SECOND) / this.raidHallPace(index));
         this.raidShopQueue = [];
         this.eventIndex = 0;
         this.spawnAccumulator = 0;
@@ -14957,6 +15016,11 @@ export class Sim {
                 this.emit({
                     type: "notice",
                     message: `${boss.def.name} protects from ${styles.join(" and ")}!`,
+                });
+            } else if (this.hard && boss.def.boss?.burrows?.hardProtects) {
+                this.emit({
+                    type: "notice",
+                    message: "Each Vanguard protects from the style of the spot it's on!",
                 });
             }
         }
@@ -15816,13 +15880,244 @@ export class Sim {
         };
     }
 
-    // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across
-    get tightropeInfo(): { carrying: boolean; taken: boolean } | undefined {
+    // Where a raid puzzle wants the current hero next, for the HUD's line and hint arrow
+    get puzzleHint(): PuzzleHint | undefined {
+        const puzzle = this.raidPuzzle;
+        if (!puzzle || puzzle.done) {
+            return undefined;
+        }
+        const { x, y } = this.player;
+        const nearest = <T extends { x: number; y: number }>(spots: T[]): T | undefined => {
+            let best: T | undefined;
+            let bestD = Infinity;
+            for (const spot of spots) {
+                const d = fm.hypot(spot.x - x, spot.y - y);
+                if (d < bestD) {
+                    best = spot;
+                    bestD = d;
+                }
+            }
+            return best;
+        };
+        switch (puzzle.kind) {
+            case "ice_demon": {
+                if ((puzzle.kindling[this.hero.index] ?? 0) === 0) {
+                    const sapling = nearest(puzzle.def.saplings);
+                    return sapling && { kind: "sapling", x: sapling.x, y: sapling.y };
+                }
+                // The one out soonest, the nearest of those
+                const tick = this.tick;
+                const left = (b: { litUntil: number }) => Math.max(0, b.litUntil - tick);
+                const lowest = Math.min(...puzzle.cold.braziers.map(left));
+                const brazier = nearest(
+                    puzzle.cold.braziers
+                        .filter((b) => left(b) === lowest)
+                        .map((b) => ({ x: b.midX, y: b.midY })),
+                );
+                return brazier && { kind: "brazier", ...brazier };
+            }
+            case "thieving": {
+                if ((puzzle.grubs[this.hero.index] ?? 0) > 0) {
+                    const { trough } = puzzle.def;
+                    return { kind: "trough", x: trough.x, y: trough.y };
+                }
+                const chest = nearest(
+                    puzzle.def.chests.filter((_, i) => {
+                        const chest = puzzle.chests[i];
+                        return chest.open && chest.holds === "grubs" && chest.grubs > 0;
+                    }),
+                );
+                return chest ? { kind: "chest", x: chest.x, y: chest.y } : { kind: "chests" };
+            }
+            case "crabs": {
+                // The crab's to be held at the colour of the crystal at the orb's way's end
+                const path = this.crabsNextPath;
+                const crab = path?.crab === undefined ? undefined : puzzle.crabs[path.crab];
+                if (!crab || crab.lit || path?.crystal === undefined) {
+                    return { kind: "crabs" };
+                }
+                const colour = puzzle.def.crystals[path.crystal].wants;
+                return { kind: "crab", x: crab.x, y: crab.y, colour };
+            }
+            case "tightrope": {
+                const { keystone, barrier } = puzzle.def;
+                if (puzzle.carrier === this.hero.index) {
+                    return { kind: "barrier", x: barrier.x, y: barrier.y };
+                }
+                return puzzle.carrier === -1
+                    ? { kind: "keystone", x: keystone.x, y: keystone.y }
+                    : { kind: "keystone_taken" };
+            }
+        }
+    }
+
+    // What a Chambers boss's mechanic wants of the hero now, the most pressing first
+    get bossHint(): BossHint | undefined {
+        // Asked every frame: nothing to say in a hall's waves, or off a raid
+        if (!this.map.raid || this.raidStage !== "boss") {
+            return undefined;
+        }
+        const tick = this.tick;
+        const up = this.enemies.filter((e) => !e.dead);
+        const of = (id: string) => up.filter((e) => e.def.id === id);
+        const hint = (
+            kind: BossHint["kind"],
+            uids: number[] = [],
+            spots: { x: number; y: number }[] = [],
+        ): BossHint => ({ kind, uids, spots });
+        const uids = (enemies: Enemy[]) => enemies.map((e) => e.uid);
+        // A ground mark of this attack still out: landed and lingering, or still to land
+        const marks = (name: string, uid?: number) =>
+            this.hazards
+                .filter(
+                    (h) =>
+                        h.attack.name === name &&
+                        h.endTick !== -1 &&
+                        (uid === undefined || h.enemyUid === uid),
+                )
+                .map((h) => ({ x: h.x, y: h.y }));
+        // The Great Olm
+        const olm = this.olm;
+        const head = olm && up.find((e) => e.uid === olm.uid);
+        if (olm && head) {
+            // Only while his bolt's still to come: the portal lingers a while after
+            const portal = "Teleport portals";
+            if (
+                head.bossState?.windup?.attack.name === portal ||
+                this.enemyProjectiles.some((shot) => shot.attack?.name === portal)
+            ) {
+                const portals = marks(portal);
+                if (portals.length > 0) {
+                    return hint("olm_portal", [], portals);
+                }
+            }
+            const pools = marks("Life siphon");
+            if (pools.length > 0) {
+                return hint("olm_pools", [], pools);
+            }
+            if (olm.sinkUntil !== undefined) {
+                return hint("olm_sink");
+            }
+            const hands = olm.hands.filter((hand) => !hand.dead);
+            if (hands.length === 0) {
+                return hint("olm_head", [head.uid]);
+            }
+            const [left, right] = olm.hands;
+            if (left && !left.dead && left.shieldEnd > tick && right && !right.dead) {
+                return hint("olm_clench", [right.uid]);
+            }
+            return hint("olm_claws", uids(hands));
+        }
+        // The Muttadiles: her clutch, the tree she's gone to, the small one first
+        for (const big of of("cox_muttadile_big")) {
+            if (big.bossState?.ordeal) {
+                return hint("mutt_eggs", [], marks("Clutch", big.uid));
+            }
+        }
+        for (const mutt of [...of("cox_muttadile"), ...of("cox_muttadile_big")]) {
+            const tree = mutt.bossState?.retreat?.to;
+            if (tree !== undefined && up.some((e) => e.uid === tree)) {
+                return hint("mutt_tree", [tree]);
+            }
+        }
+        const small = of("cox_muttadile");
+        if (small.length > 0 && of("cox_muttadile_submerged").length > 0) {
+            return hint("mutt_small", uids(small));
+        }
+        // Vasa Nistirio at a crystal, or on his way to one
+        for (const vasa of of("vasa_nistirio")) {
+            const retreat = vasa.bossState?.retreat;
+            if (retreat?.until !== undefined) {
+                const crystals = (retreat.summons ?? []).filter((uid) =>
+                    up.some((e) => e.uid === uid),
+                );
+                if (crystals.length > 0) {
+                    return hint("vasa_crystal", crystals);
+                }
+            } else if (retreat) {
+                return hint("vasa_going");
+            }
+        }
+        // Vespula's room: soldiers to kill, her portal open, or her up and it shielded
+        const portal = of("abyssal_portal")[0];
+        if (portal) {
+            const soldiers = of("vespine_soldier");
+            if (soldiers.length > 0) {
+                return hint("vespula_soldiers", uids(soldiers));
+            }
+            if (of("vespula_grounded").length > 0) {
+                return hint("vespula_portal", [portal.uid]);
+            }
+            if (of("vespula").length > 0) {
+                return hint("vespula_flying");
+            }
+        }
+        // The Guardians: rubble rolling back together, or the hero hitting from too far off
+        const guardians = up.filter((e) => e.def.upClose && e.boss);
+        if (guardians.length > 0) {
+            const rubble = of("cox_guardian_rubble");
+            if (rubble.length > 0) {
+                return hint("guardian_rubble", uids(rubble));
+            }
+            const { x, y } = this.player;
+            const near = guardians.some(
+                (g) => fm.hypot(g.x - x, g.y - y) - g.radius <= g.def.upClose!.reach,
+            );
+            if (!near) {
+                return hint("guardians_close");
+            }
+        }
+        // The Vanguards: under the floor, or drifting apart (hit the healthiest)
+        const vanguards = up.filter((e) => e.def.boss?.burrows || e.bossState?.burrow);
+        if (vanguards.length > 0) {
+            if (vanguards.some((e) => e.bossState?.burrow)) {
+                return hint("vanguards_burrow");
+            }
+            const balance = vanguards[0].def.boss?.balance;
+            const share = (e: Enemy) => e.hp / e.maxHp;
+            const top = vanguards.reduce((a, b) => (share(b) > share(a) ? b : a));
+            const low = vanguards.reduce((a, b) => (share(b) < share(a) ? b : a));
+            const calm = vanguards.some((e) => !e.bossState?.enraged);
+            if (balance && calm && vanguards.length > 1 && share(top) - share(low) > balance.warn) {
+                return hint("vanguards_level", [top.uid]);
+            }
+        }
+        // Tekton at his anvil, or on his way back to it
+        for (const tekton of of("tekton")) {
+            if (tekton.bossState?.retreat) {
+                return hint("tekton_anvil", [tekton.uid]);
+            }
+        }
+        // The shamans' spawn, and a frenzy
+        const spawn = of("cox_shaman_spawn");
+        if (spawn.length > 0) {
+            return hint("shaman_spawn", uids(spawn));
+        }
+        if (up.some((e) => e.def.id.startsWith("cox_lizardman_shaman") && e.bossState?.ordeal)) {
+            return hint("shaman_frenzy");
+        }
+        // A mystic's curse: into its glow
+        const curses = marks("Curse");
+        if (curses.length > 0) {
+            return hint("mystic_curse", [], curses);
+        }
+        return undefined;
+    }
+
+    // The Tightrope for the HUD: who has the keystone, and how many are brought
+    get tightropeInfo():
+        | { carrying: boolean; taken: boolean; brought: number; trips: number }
+        | undefined {
         const puzzle = this.raidPuzzle;
         if (puzzle?.kind !== "tightrope" || puzzle.done) {
             return undefined;
         }
-        return { carrying: puzzle.carrier === this.hero.index, taken: puzzle.carrier !== -1 };
+        return {
+            carrying: puzzle.carrier === this.hero.index,
+            taken: puzzle.carrier !== -1,
+            brought: puzzle.brought,
+            trips: this.tightropeTrips(puzzle.def),
+        };
     }
 
     // Bones and coins still on the hall's floor when the boss comes would be lost, as the party
@@ -16004,9 +16299,28 @@ export class Sim {
         });
     }
 
+    // What an enemy prays against now: its def's, or on hard its spot's (burrows hardProtects)
+    protectsOf(enemy: Enemy): EnemyDef["protects"] {
+        const burrows = enemy.def.boss?.burrows;
+        const spots = burrows?.hardProtects;
+        if (this.hard && burrows && spots) {
+            let best = 0;
+            let bestD = Infinity;
+            burrows.at.forEach((at, i) => {
+                const d = fm.hypot(at.x - enemy.x, at.y - enemy.y);
+                if (d < bestD) {
+                    best = i;
+                    bestD = d;
+                }
+            });
+            return { styles: [spots.styles[best]], damage: spots.damage };
+        }
+        return getProtects(enemy.def, this.hard);
+    }
+
     // The share of a weapon's hit an enemy takes, praying against its style (EnemyDef.protects)
     private prayedAgainst(enemy: Enemy): number {
-        const protects = getProtects(enemy.def, this.hard);
+        const protects = this.protectsOf(enemy);
         // On expert, a Nylocas takes its own style in full (EnemyDef.onlyStyle). A boss's colour
         // (BossDef.colours) goes on to the rule below as on normal: its own style through its
         // prayer's ownStyle, and expert never lets another style this far (wrongStyle)
@@ -16051,6 +16365,13 @@ export class Sim {
         const scale = this.expert ? EXPERT_RAID_COINS : this.hard ? HARD_RAID_COINS : 1;
         const coins = Math.round(average * RAID_COINS_PER_POINT * scale);
         this.gainCoins(coins);
+        // A boss or puzzle room levels the party up (RaidDef.clearLevels)
+        const room = this.raidRoomDef;
+        const levels = room?.boss || room?.puzzle ? (this.map.raid?.clearLevels ?? 0) : 0;
+        // Once: the party's levels are shared
+        if (levels > 0) {
+            this.xp += this.xpForLevel(this.level + levels) - this.xpForThisLevel;
+        }
         for (const hero of this.heroes) {
             this.use(hero);
             const points = Math.round(scores[hero.index] * this.petPoints(hero));
@@ -16061,12 +16382,13 @@ export class Sim {
                     type: "notice",
                     // A hall that's only waves, or a puzzle with no boss, had no boss to time
                     message:
-                        (this.raidRoomDef?.boss
+                        (room?.boss
                             ? `Room cleared! Boss down in ${minutes}:${seconds}: `
-                            : this.raidRoomDef?.puzzle
+                            : room?.puzzle
                               ? "Puzzle solved! "
                               : "Waves cleared! ") +
-                        `+${points} raid points, +${coins.toLocaleString("en-GB")} coins.`,
+                        `+${points} raid points, +${coins.toLocaleString("en-GB")} coins` +
+                        (levels > 0 ? `, +${levels} levels.` : "."),
                 },
                 true,
             );
@@ -18288,9 +18610,21 @@ export class Sim {
 
     // Whether a circle's into one of Ba-Ba's boulders' rocks (BossAttackDef.leavesCover)
     private inCoverRock(x: number, y: number, radius: number): boolean {
-        return this.tombsCover.some(
+        return this.coverRockAt(x, y, radius) !== undefined;
+    }
+
+    // The rock a circle's into, but this one
+    private coverRockAt(
+        x: number,
+        y: number,
+        radius: number,
+        but?: Sim["tombsCover"][number],
+    ): Sim["tombsCover"][number] | undefined {
+        return this.tombsCover.find(
             (rock) =>
-                this.tick < rock.endTick && fm.hypot(x - rock.x, y - rock.y) < rock.radius + radius,
+                rock !== but &&
+                this.tick < rock.endTick &&
+                fm.hypot(x - rock.x, y - rock.y) < rock.radius + radius,
         );
     }
 
@@ -20545,8 +20879,8 @@ export class Sim {
         return secondsToTicks(this.rng.range(least, most) * (this.hardBosses ? 0.5 : 1));
     }
 
-    // Their hitpoints kept level (BossDef.balance): too far apart and they're all back to full, and
-    // burrow at once; nearly, and a swirl over the healthiest and the lowest says so
+    // Their hitpoints kept level (BossDef.balance): too far apart and they're all enraged, for good;
+    // nearly, and a swirl over the healthiest and the lowest says so
     private stepBalance(group: Enemy[], balance: NonNullable<BossDef["balance"]>): void {
         let top = group[0];
         let low = group[0];
@@ -20560,16 +20894,30 @@ export class Sim {
         }
         const gap = top.hp / top.maxHp - low.hp / low.maxHp;
         const lead = group[0].bossState!;
-        if (gap > balance.gap) {
+        // Enraged rather than OSRS's heal (enrage()'s message is the last one standing's)
+        if (gap > balance.gap && group.some((e) => !e.bossState!.enraged)) {
             for (const e of group) {
-                e.hp = e.maxHp;
-                this.emit({ type: "enemyHealed", enemyId: e.def.id, healerId: e.def.id });
+                const state = e.bossState!;
+                if (!state.enraged) {
+                    state.enraged = true;
+                    e.speed *= ENRAGED_SPEED;
+                    e.tint = ENRAGED_TINT;
+                    this.emit({
+                        type: "bossEnraged",
+                        enemyId: e.def.id,
+                        message: "",
+                        x: e.x,
+                        y: e.y,
+                    });
+                }
             }
-            this.emit({ type: "notice", message: balance.resetMessage });
-            lead.nextBurrow = this.tick;
+            this.emit({ type: "notice", message: balance.enrageMessage });
+            this.emit({ type: "bossesDrifted" });
             return;
         }
-        if (gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {
+        // No warning once they're all enraged
+        const calm = group.some((e) => !e.bossState!.enraged);
+        if (calm && gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {
             const ticks = secondsToTicks(BALANCE_SWIRL);
             lead.swirlUntil = this.tick + ticks;
             for (const e of top === low ? [top] : [top, low]) {
@@ -22251,10 +22599,10 @@ export class Sim {
         dirY: number,
         length: number,
         rocks = false,
-    ): { x: number; y: number; stuck: boolean } {
+    ): { x: number; y: number; stuck: boolean; rock?: { x: number; y: number } } {
         const pillars = this.map.features?.pillars;
-        // A rock it's already against doesn't stop it (line.rocks): only one it runs into
-        const against = rocks && this.inCoverRock(enemy.x, enemy.y, enemy.radius);
+        // The rock it's already against doesn't stop it (line.rocks), only one it runs into
+        const against = rocks ? this.coverRockAt(enemy.x, enemy.y, enemy.radius) : undefined;
         let x = enemy.x;
         let y = enemy.y;
         for (let along = DASH_STEP; along <= length + 1e-9; along += DASH_STEP) {
@@ -22265,10 +22613,14 @@ export class Sim {
             }
             // One of Ba-Ba's boulders' rocks: stopped short of it. Only her Rampage is stunned by one
             // (stepSurge), so hiding behind a rock from her lunges doesn't stun her every time.
-            if (this.tombsCover.length > 0 && this.inCoverRock(nx, ny, enemy.radius)) {
-                if (!against) {
-                    return { x, y, stuck: rocks };
-                }
+            const rock =
+                this.tombsCover.length > 0
+                    ? this.coverRockAt(nx, ny, enemy.radius, against)
+                    : undefined;
+            if (rock) {
+                return { x, y, stuck: rocks, rock: rocks ? { x: rock.x, y: rock.y } : undefined };
+            }
+            if (against && this.coverRockAt(nx, ny, enemy.radius) === against) {
                 continue;
             }
             const inTheWay = this.heroes.some(
@@ -22302,6 +22654,7 @@ export class Sim {
             startTick: this.tick,
             endTick: this.tick + Math.max(1, Math.round((length / DASH_SPEED) * TICKS_PER_SECOND)),
             stuck: end.stuck,
+            rockAt: end.rock,
         };
     }
 
@@ -22333,6 +22686,12 @@ export class Sim {
                 enemy.y + (dy / length) * enemy.radius,
             );
             this.dropGuard(enemy, guard.stun, true, dash.attack.line?.rocks ? "Rubble" : "Pillar");
+            // And breaks the rock that stopped it
+            const at = dash.rockAt;
+            const rock = at && this.tombsCover.find((r) => r.x === at.x && r.y === at.y);
+            if (rock) {
+                rock.endTick = this.tick;
+            }
         }
     }
 
@@ -28286,7 +28645,14 @@ export class Sim {
                 upClose.reach
                 ? upClose.share
                 : 1;
-        const prayed = this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far;
+        // A weapon it's weak to (EnemyDef.weakTo: fire on the Ice demon)
+        const weakTo = enemy.def.weakTo;
+        const weak =
+            weakTo && !poison && weakTo.weapons.some((id) => this.damageSource === `weapon:${id}`)
+                ? weakTo.damage
+                : 1;
+        const prayed =
+            this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far * weak;
         // Damage that ignores the damage bonus (mightScale 0: the nuke's share
         // of a boss's hitpoints, a ruby bolt's) ignores this one too
         const bossMight = enemy.boss && mightScale > 0 ? this.stats.bossMight : 0;
