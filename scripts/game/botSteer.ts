@@ -662,6 +662,51 @@ function walkTiles(sim: Sim, x: number, y: number): number | undefined {
     return Math.max(straight, field.getCost(tileX, tileY) / 10);
 }
 
+// To the open tile beside the nearest of what a boss on its retreat called up (BossDef.retreat
+// summon) that's the shortest walk, off its tether, and there to stand; undefined with none up
+function toSummon(sim: Sim, boss: Enemy): { x: number; y: number } | undefined {
+    const uids = boss.bossState?.retreat?.summons;
+    if (!uids) {
+        return undefined;
+    }
+    const player = sim.player;
+    let best: { x: number; y: number } | undefined;
+    let bestWalk = Infinity;
+    for (const summon of sim.enemies) {
+        if (summon.dead || !uids.includes(summon.uid)) {
+            continue;
+        }
+        const reach = summon.radius + 1.2;
+        for (let y = Math.floor(summon.y - reach); y <= summon.y + reach; y++) {
+            for (let x = Math.floor(summon.x - reach); x <= summon.x + reach; x++) {
+                if (
+                    grid.isSolid(x, y) ||
+                    Math.hypot(x + 0.5 - summon.x, y + 0.5 - summon.y) > reach
+                ) {
+                    continue;
+                }
+                const walk = walkTiles(sim, x + 0.5, y + 0.5);
+                // and further from him than it is, so it's what the weapons go for
+                const near = Math.hypot(x + 0.5 - boss.x, y + 0.5 - boss.y);
+                if (walk !== undefined && walk < bestWalk && near > reach) {
+                    best = { x: x + 0.5, y: y + 0.5 };
+                    bestWalk = walk;
+                }
+            }
+        }
+    }
+    if (!best) {
+        return undefined;
+    }
+    const away = Math.hypot(best.x - player.x, best.y - player.y);
+    if (away < 0.4) {
+        return offTether(sim) ?? { x: 0, y: 0 };
+    }
+    const to = wayTo(sim, best.x, best.y);
+    const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+    return offTether(sim) ?? { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+}
+
 // Where to head for to get to (x, y): straight there when nothing's in the way,
 // or else the furthest tile back along the walk from it (the flow field's steps
 // towards the player) that the player can walk to straight
@@ -745,6 +790,28 @@ function closeSwing(boss: Enemy, phaseIndex: number, reach: number): number | un
 // phased or not.
 // Without DODGE it only goes where the fight needs it to: the totems and the
 // sleepwalkers, without which it can't be won at all.
+// Up to the healthiest of bosses kept level (BossDef.balance) once they're a tenth apart, till
+// it's the nearest of them
+function balanceMove(sim: Sim): { x: number; y: number } | undefined {
+    const group = sim.enemies.filter((e) => !e.dead && e.boss && e.def.boss?.balance);
+    if (group.length < 2) {
+        return undefined;
+    }
+    const share = (e: (typeof group)[number]) => e.hp / e.maxHp;
+    const top = group.reduce((a, b) => (share(b) > share(a) ? b : a));
+    const low = group.reduce((a, b) => (share(b) < share(a) ? b : a));
+    const player = sim.player;
+    if (
+        share(top) - share(low) < 0.1 ||
+        Math.hypot(top.x - player.x, top.y - player.y) < top.radius + 2.5
+    ) {
+        return undefined;
+    }
+    const to = wayTo(sim, top.x, top.y);
+    const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+    return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+}
+
 export function fightMove(sim: Sim): { x: number; y: number } | undefined {
     // A chase between a boss's phases (Ocellus's Rift): run, as nothing else will win it
     const chased = chaseMove(sim);
@@ -797,6 +864,62 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
         if (way) {
             return way;
         }
+    }
+    const blast = dodges ? coxBlastDodge(sim) : undefined;
+    if (blast) {
+        return blast;
+    }
+    // Over to the healthiest of bosses kept level (BossDef.balance: the Vanguards) as they drift
+    // apart, so the weapons go for it: nothing else picks what they hit
+    const level = balanceMove(sim);
+    if (level) {
+        return level;
+    }
+    // Over to what a boss is drawing on to break it, as it can't be hurt meanwhile (Vasa's
+    // crystals, BossDef.retreat summon)
+    const crystal = boss && !boss.dead ? toSummon(sim, boss) : undefined;
+    if (crystal) {
+        return crystal;
+    }
+    // Up to a boss only hurt up close (EnemyDef.upClose: the Guardians), the nearest of them, as
+    // from further off the weapons only chip it
+    let close: Enemy | undefined;
+    for (const e of sim.enemies) {
+        if (
+            e.boss &&
+            !e.dead &&
+            e.def.upClose &&
+            (!close ||
+                Math.hypot(e.x - player.x, e.y - player.y) <
+                    Math.hypot(close.x - player.x, close.y - player.y))
+        ) {
+            close = e;
+        }
+    }
+    if (close && Math.hypot(close.x - player.x, close.y - player.y) - close.radius > 2.2) {
+        const to = wayTo(sim, close.x, close.y);
+        const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+        return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+    }
+    // Up to a shielded boss while what shields it is down, as that's the time to break it
+    // (Vespula landed: her portal's open, BossDef.pact), out of its partner's strafe first
+    const pact = boss && !boss.dead && boss.def.boss?.provokes ? boss.def.boss.pact : undefined;
+    const partner = pact && sim.enemies.find((e) => !e.dead && e.bossState?.surge && !e.boss);
+    const strafe = dodges && partner ? laneStep(sim, partner) : undefined;
+    if (strafe) {
+        return strafe;
+    }
+    if (pact && !sim.enemies.some((e) => !e.dead && pact.enemyIds.includes(e.def.id))) {
+        const away = Math.hypot(boss!.x - player.x, boss!.y - player.y);
+        if (away > boss!.radius + 1.5) {
+            const to = wayTo(sim, boss!.x, boss!.y);
+            const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+            return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+        }
+    }
+    const walker = dodges ? coxFightMove(sim) : undefined;
+    if (walker) {
+        return walker;
     }
     if (!boss || !state || !phase || boss.dead) {
         return undefined;
@@ -1130,6 +1253,168 @@ export function fightMove(sim: Sim): { x: number; y: number } | undefined {
         return nearest < 2 ? { x: 0, y: 0 } : towards(target.x, target.y);
     }
     return undefined;
+}
+
+// Out from under a Chambers of Xeric boss's blast as it falls (the Vanguards' rocks and lava, under
+// their shadows), before going over to the healthiest of them (balanceMove)
+function coxBlastDodge(sim: Sim): { x: number; y: number } | undefined {
+    if (sim.map.id !== "chambers_of_xeric") {
+        return undefined;
+    }
+    const player = sim.player;
+    for (const e of sim.enemies) {
+        const windup = e.boss && !e.dead ? e.bossState?.windup : undefined;
+        if (windup?.attack.kind !== "blast") {
+            continue;
+        }
+        const reach = (windup.attack.radius ?? 1) + player.radius + 0.5;
+        for (const spot of windup.targets) {
+            const away = Math.hypot(player.x - spot.x, player.y - spot.y);
+            if (away < reach) {
+                return openWay(
+                    sim,
+                    away > 0.001 ? (player.x - spot.x) / away : 1,
+                    away > 0.001 ? (player.y - spot.y) / away : 0,
+                );
+            }
+        }
+    }
+    return undefined;
+}
+
+// Which way round a walking boss the bot's going (coxFightMove), so it doesn't flip each look
+const roundSide = new WeakMap<Sim, number>();
+
+// The Chambers of Xeric's bosses, which have no phases for fightMove's read, as a person fights
+// them. One that walks up to a hero (Tekton, the shamans, the Muttadiles): out of a swing as it
+// winds up, then at its weapons' reach from the nearest, round it towards the room's middle rather
+// than straight back. Every room's way in is a dead end a big boss corners a hero in, and
+// botMove's push off a boss backed it in there to die.
+function coxFightMove(sim: Sim): { x: number; y: number } | undefined {
+    if (sim.map.id !== "chambers_of_xeric" || sim.raidStage !== "boss") {
+        return undefined;
+    }
+    const player = sim.player;
+    // The Olm's lightning, through its gaps (it says to find them), and off a bolt's line (his
+    // burning one), as the phased fights' read does
+    const gap = wallGap(sim);
+    if (gap) {
+        return gap;
+    }
+    for (const projectile of sim.enemyProjectiles) {
+        if (!projectile.hit) {
+            continue;
+        }
+        const speed = Math.max(0.001, Math.hypot(projectile.vx, projectile.vy));
+        const step = stripStep(
+            sim,
+            projectile.x,
+            projectile.y,
+            projectile.vx / speed,
+            projectile.vy / speed,
+            projectile.radius,
+            inSquare(sim),
+        );
+        if (step) {
+            return step;
+        }
+    }
+    const melee = sim.weapons.filter((w) => getWeaponStyle(w.def) === "melee").length;
+    const close = melee * 2 > sim.weapons.length;
+    // The Olm in his wall: from his claws' reach for melee, and well back otherwise, where his
+    // spreads and orbs can be stepped round rather than taken at his mouth (botMove walks up to
+    // a boss that can't come to it, to 2.5 tiles, as the Theatre's Maiden wants)
+    const olm = sim.olm;
+    if (olm) {
+        const head = sim.enemies.find((e) => e.uid === olm.uid && !e.dead);
+        const sides = head?.def.boss?.olm?.sides;
+        // Sunk into the wall: the chamber's middle, out of his way back up on the other side
+        if (olm.sinkUntil !== undefined && sides) {
+            const x = (sides[0].head.x + sides[1].head.x) / 2;
+            const y = (sides[0].head.y + sides[1].head.y) / 2;
+            const to = Math.hypot(x - player.x, y - player.y);
+            return to < 1
+                ? { x: 0, y: 0 }
+                : slide(sim, { x: (x - player.x) / to, y: (y - player.y) / to }, SLIDE_LOOK);
+        }
+        // Not a clenched claw, which nothing hurts
+        const alive = olm.hands.filter((hand) => !hand.dead);
+        const open = alive.filter((hand) => hand.shieldEnd <= sim.tick);
+        const hands = open.length > 0 ? open : alive;
+        let target: Enemy | undefined;
+        let near = Infinity;
+        for (const e of hands.length > 0 ? hands : head ? [head] : []) {
+            const d = Math.hypot(e.x - player.x, e.y - player.y);
+            if (d < near) {
+                target = e;
+                near = d;
+            }
+        }
+        if (!target) {
+            return undefined;
+        }
+        const want = target.radius + player.radius + (close ? 0.8 : 5);
+        if (Math.abs(near - want) < 0.5) {
+            return { x: 0, y: 0 };
+        }
+        const out = near > want ? -1 : 1;
+        const move = {
+            x: ((player.x - target.x) / Math.max(0.001, near)) * out,
+            y: ((player.y - target.y) / Math.max(0.001, near)) * out,
+        };
+        return slide(sim, move, SLIDE_LOOK);
+    }
+    let boss: Enemy | undefined;
+    let away = Infinity;
+    for (const e of sim.enemies) {
+        if (!e.boss || e.dead || e.def.stationary || e.def.flies || e.bossState?.phase) {
+            continue;
+        }
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        const windup = e.bossState?.windup;
+        if (
+            windup?.attack.kind === "swing" &&
+            windup.attack.world === undefined &&
+            d < (windup.attack.radius ?? 2) + player.radius + 0.5
+        ) {
+            const out = swingDodge(sim, e);
+            if (out) {
+                return out;
+            }
+        }
+        if (d < away) {
+            boss = e;
+            away = d;
+        }
+    }
+    if (!boss || away < 0.001) {
+        return undefined;
+    }
+    const want = boss.radius + player.radius + (close ? 0.8 : 3);
+    // Far off (the Muttadiles at their meat tree, round a corner): the walk there
+    if (away > want + 3) {
+        const to = wayTo(sim, boss.x, boss.y);
+        const length = Math.max(0.001, Math.hypot(to.x - player.x, to.y - player.y));
+        return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+    }
+    const ax = (player.x - boss.x) / away;
+    const ay = (player.y - boss.y) / away;
+    // Out (or in) to its reach, and round: the side towards the room's middle, kept till it's
+    // clearly the wrong one
+    const radial = Math.max(-1, Math.min(1, (want - away) / 1.5));
+    const middle = sim.map.raid!.rooms[sim.raidRoom].bossAt;
+    const mx = middle.x - player.x;
+    const my = middle.y - player.y;
+    const toMiddle = Math.max(0.001, Math.hypot(mx, my));
+    let side = roundSide.get(sim) ?? 1;
+    if ((-ay * side * mx + ax * side * my) / toMiddle < -0.3) {
+        side = -side;
+        roundSide.set(sim, side);
+    }
+    const x = ax * radial - ay * side * 0.8 + (mx / toMiddle) * 0.4;
+    const y = ay * radial + ax * side * 0.8 + (my / toMiddle) * 0.4;
+    const length = Math.max(0.001, Math.hypot(x, y));
+    return slide(sim, { x: x / length, y: y / length }, SLIDE_LOOK);
 }
 
 // A hero with buttons of their own (CharacterDef.abilities: Justiciar Zachariah's) against a boss

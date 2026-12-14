@@ -236,6 +236,25 @@ const FOUND_PIECE_TROPHIES: Record<string, number[]> = {
     ghommals_hilt_6: [],
 };
 
+// Pieces the store sells only once their trophy's found: the find opens them to buy, at the
+// store's price (the Chambers of Xeric's chest: its capes, and its Twisted ancestral look). One
+// bought before the find was needed stays bought.
+const UNLOCKED_PIECE_TROPHIES: Record<string, number[]> = {
+    xerics_capes: [22388, 22390, 22392, 22394, 22396],
+    twisted_ancestral_colour_kit: [24664, 24666, 24668],
+};
+
+const UNLOCKED_PIECES = new Map<number, TrophyDef>(
+    Object.entries(UNLOCKED_PIECE_TROPHIES).flatMap(([id, pieces]) =>
+        pieces.map((objId) => [objId, TROPHY_BY_ID.get(id)!] as const),
+    ),
+);
+
+// The trophy that has to be found before the store sells this piece, if one does
+export function getPieceUnlock(objId: number): TrophyDef | undefined {
+    return UNLOCKED_PIECES.get(objId);
+}
+
 const FOUND_PIECES = new Map<number, TrophyDef>(
     Object.entries(FOUND_PIECE_TROPHIES).flatMap(([id, also]) => {
         const trophy = TROPHY_BY_ID.get(id)!;

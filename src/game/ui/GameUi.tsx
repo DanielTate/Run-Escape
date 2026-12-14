@@ -24,7 +24,6 @@ import { cloudKeepsCopy } from "../client/CloudSave";
 import { FRAME_RATES, FrameRate } from "../client/DisplaySettings";
 import type { GameClient } from "../client/GameClient";
 import { padLabel } from "../client/GamePad";
-import { importFromApp } from "../client/saveFile";
 import {
     BuffView,
     CombatTrackView,
@@ -42,6 +41,7 @@ import {
 } from "../client/GameStore";
 import { RUN_ANALYTICS_URL } from "../client/RunAnalytics";
 import { CHAT_MODES } from "../client/coop/chat";
+import { importFromApp } from "../client/saveFile";
 import {
     ACT_BY_ID,
     ActDef,
@@ -85,7 +85,14 @@ import {
     takesInvocations,
     takesRelics,
 } from "../content/maps";
-import { PETS, PET_BY_ID, getFoundPets, getPetTrophy, isPetFound } from "../content/pets";
+import {
+    PETS,
+    PET_BY_ID,
+    PetRaidDef,
+    getFoundPets,
+    getPetTrophy,
+    isPetFound,
+} from "../content/pets";
 import { RARITIES } from "../content/rarity";
 import { RELIC_BY_ID, cleanRelics, getOpenRelicTiers, relicName } from "../content/relics";
 import {
@@ -1430,7 +1437,7 @@ function CharacterScreen({ ui, client }: ScreenProps): JSX.Element {
     const runBoardOpen = isInvocationsUnlocked(ui.save, map.id);
     const shownMapName = remixedMapName(map, ui.remixes);
     // A raid's expert mode, solo only for now (GameClient.toggleExpert)
-    const expertShown = map.raid !== undefined && ui.coop.status === "offline";
+    const expertShown = !!map.raid?.expert && ui.coop.status === "offline";
     const endlessShown = ui.endless && !map.fun && !map.tombs;
     const mode = !map.tombs && ui.hard ? (ui.expert && expertShown ? "expert" : "hard") : undefined;
     const enterKey = mode
@@ -1805,13 +1812,19 @@ function RaidObjective({
                 bossIn <= 60 ? "ui-raid-objective ui-raid-objective-soon" : "ui-raid-objective"
             }
         >
-            <div>{t("ui.raid.survive_waves", { boss, time: formatTime(Math.ceil(bossIn)) })}</div>
-            {room.portal && (
+            <div>
+                {room.hall
+                    ? t("ui.raid.survive_hall", { time: formatTime(Math.ceil(bossIn)) })
+                    : t("ui.raid.survive_waves", { boss, time: formatTime(Math.ceil(bossIn)) })}
+            </div>
+            {room.portal && !room.hall && (
                 <div className="ui-raid-objective-hint">{t("ui.raid.portal_hint", { boss })}</div>
             )}
             {room.first && room.number === 1 && (
                 <div className="ui-raid-objective-hint">
-                    {t("ui.raid.first_room_hint", { count: room.count })}
+                    {room.hall
+                        ? t("ui.raid.first_hall_hint")
+                        : t("ui.raid.first_room_hint", { count: room.count })}
                 </div>
             )}
         </div>
@@ -2070,8 +2083,19 @@ export function PickerHeading({
     );
 }
 
+// What a pet's raid passive (PetDef.raid) does, said on the pet row
+const PET_RAID_TEXT: Record<PetRaidDef["kind"], string> = {
+    bossDamage: "ui.pet.raid_boss_damage",
+    bossGuard: "ui.pet.raid_boss_guard",
+    regen: "ui.pet.raid_regen",
+    bossLifesteal: "ui.pet.raid_boss_lifesteal",
+    speed: "ui.pet.raid_speed",
+    points: "ui.pet.raid_points",
+};
+
 // The pet to take along, from those found: none until one's been found. Most are looks only; a
-// fighting one (PetDef.power) says what it does
+// fighting one (PetDef.power) says what it does, and one with a raid passive (PetDef.raid) that
+// too
 function PetRow({
     ui,
     client,
@@ -2102,6 +2126,7 @@ function PetRow({
           )
         : t("ui.common.none");
     const power = chosen ? PET_BY_ID.get(chosen)?.power : undefined;
+    const raid = chosen ? PET_BY_ID.get(chosen)?.raid : undefined;
     return (
         <div className="ui-pet-row">
             <span className="ui-pet-label">
@@ -2177,7 +2202,23 @@ function PetRow({
                                   share: Math.round(power.share * 100),
                                   push: power.push,
                               })
-                            : t("ui.pet.power_leap", { every: power.every, reach: power.reach })}
+                            : power.kind === "crystals"
+                              ? t("ui.pet.power_crystals", {
+                                    crowd: power.crowd,
+                                    reach: power.reach,
+                                    count: power.count,
+                                    every: power.every,
+                                })
+                              : t("ui.pet.power_leap", { every: power.every, reach: power.reach })}
+                </span>
+            )}
+            {raid && (
+                <span className="ui-pet-power">
+                    {t(PET_RAID_TEXT[raid.kind], {
+                        // to a tenth: Vasa Minirio's is half a percent
+                        amount: Math.round(raid.amount * 1000) / 10,
+                        every: raid.every ?? 0,
+                    })}
                 </span>
             )}
         </div>
@@ -3235,7 +3276,7 @@ function MapModes({
             open: false,
         });
     }
-    if (map.raid && expertShown) {
+    if (map.raid?.expert && expertShown) {
         const expertOpen = isExpertUnlocked(save, map.id);
         modes.push({
             key: "expert",
@@ -4073,6 +4114,10 @@ const Hud = memo(function Hud({
                             <TombsScabarasInfo client={client} />
                             <TombsHetInfo client={client} />
                             <TombsCrondisInfo client={client} />
+                            <IceDemonInfo client={client} />
+                            <CrabsInfo client={client} />
+                            <TightropeInfo client={client} />
+                            <ThievingInfo client={client} />
                             <TombsRoarInfo client={client} />
                         </>
                     )}
@@ -4379,6 +4424,54 @@ function TombsCrondisInfo({ client }: { client: GameClient }): JSX.Element | nul
             {t("ui.tombs.crondis", { water: info.water, growth: info.growth, goal: info.goal })}
         </div>
     );
+}
+
+// The Chambers' Ice demon room: your kindling, and how much of the storm's gone
+function IceDemonInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.iceDemon);
+    if (!info) {
+        return null;
+    }
+    return <div className="ui-round">{t("ui.raid.ice_demon", info)}</div>;
+}
+
+// The Chambers' crabs room: the crystals lit, and the colour of orb the one it's headed for wants
+function CrabsInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.crabs);
+    if (!info) {
+        return null;
+    }
+    const { lit, total, wants } = info;
+    return (
+        <div className="ui-round">
+            {wants
+                ? t("ui.raid.crabs_wants", { lit, total, colour: t(`ui.raid.crab.${wants}`) })
+                : t("ui.raid.crabs", { lit, total })}
+        </div>
+    );
+}
+
+// The Chambers' Tightrope: what to do with the keystone, or that someone has it
+function TightropeInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.tightrope);
+    if (!info) {
+        return null;
+    }
+    const key = info.carrying
+        ? "ui.raid.tightrope_carrying"
+        : info.taken
+          ? "ui.raid.tightrope_taken"
+          : "ui.raid.tightrope";
+    return <div className="ui-round">{t(key)}</div>;
+}
+
+// The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
+function ThievingInfo({ client }: { client: GameClient }): JSX.Element | null {
+    const info = useHudNumber(client, (n) => n.thieving);
+    if (!info) {
+        return null;
+    }
+    return <div className="ui-round">{t("ui.raid.thieving", info)}</div>;
 }
 
 // The Het room: the mirrors you're holding, and the caster's charge till its beam goes

@@ -95,7 +95,7 @@ go stale. Add anything that cost you time to work out.
 | The Awakened Whisperer: Blackstone, siphon, screech    | `content/whisperer.ts`, `docs/design/awakened-whisperer.md`            |
 | Awakened Duke Sucellus: his room, Kindle, the cold     | `content/duke.ts`, `scaperune/maps/dukesRoom.ts`, `awakened-duke.md`   |
 | The Awakened Leviathan: Shadow, the wreck, the torrent | `content/leviathan.ts`, `docs/design/awakened-leviathan.md`            |
-| Fighting pets (Butch, the Wisp, Baron, Lil'viathan)    | `PetDef.power` in `content/pets.ts`, `Sim.stepPets`                    |
+| Fighting pets (Butch, the Wisp, Baron, the Olmlet...)  | `PetDef.power` in `content/pets.ts`, `Sim.stepPets`                    |
 | An act's ending: told once, its card, the save         | `ActDef.ending`, `takeActEnding` in `save.ts`, `ActEndingModal`        |
 | The Forgotten Four gauntlet: climb, camp, records      | `content/gauntlet.ts`, `core/gauntlet.ts`, `ui/Gauntlet.tsx`           |
 | Awakened invasions: who invades, their pockets         | `content/invasions.ts`, `invaders.ts`, `core/rules/invasion.ts`        |
@@ -129,7 +129,7 @@ go stale. Add anything that cost you time to work out.
 | The card generator: PNG cards drawn from the cache     | `scripts/cards/` (its README), `renderItemModel` in `ItemIconLoader`   |
 | A cape's emblem and other decals behind their cloth    | `src/rs/model/player/liftDecals.ts`, `docs/DEVELOPMENT.md`             |
 | A player in layers: a cape over armour poking through  | `actor/actor.vert.glsl` (`seenFromBehind`), `docs/DEVELOPMENT.md`      |
-| Wooden bases under Karamja's and Barrows' plants       | `src/mapviewer/webgl/loc/PlantBarriers.ts`                             |
+| Wooden bases under blocking plants and bones           | `src/mapviewer/webgl/loc/SceneryBarriers.ts`                           |
 | Save data and migrations                               | `src/game/core/save.ts`                                                |
 | One tab saving, newer saves, unreadable ones           | `docs/DEVELOPMENT.md`, Saves                                           |
 | The title's reminder to export the save                | `src/game/ui/exportReminder.ts`, `docs/DEVELOPMENT.md` Saves           |
@@ -184,6 +184,8 @@ go stale. Add anything that cost you time to work out.
 | What the slim cache loads, and what it reuses          | `scripts/cache/slim-plan.ts`, `docs/DEVELOPMENT.md` (Hosting)          |
 | ScapeRune: making maps that aren't in OSRS             | `src/game/scaperune/CLAUDE.md`                                         |
 | Raids: rooms, points, chests, teleporters, expert      | `src/game/content/raids.ts`                                            |
+| The Chambers of Xeric: its rooms, bosses and design    | `content/chambers.ts`, `chambersOfXeric.ts`, `chambers-of-xeric.md`    |
+| A raid room's puzzle (the Ice demon, Thieving), bot    | `RaidRoomDef.puzzle`, `Sim.stepRaidPuzzle`, `scripts/game/coxBot.ts`   |
 | The Theatre of Blood's bosses                          | `src/game/content/theatre.ts`                                          |
 | The Tombs of Amascut (a raid, behind its quest)        | `docs/design/tombs-of-amascut.md`, `content/invocations.ts`            |
 | The Tombs' bot, and its sim of puzzle rooms and bosses | `scripts/game/tombsBot.ts`, `scripts/game/simulate-tombs.ts`           |

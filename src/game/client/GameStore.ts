@@ -3,7 +3,7 @@ import { Rarity } from "../content/rarity";
 import type { RemixId } from "../content/remixes";
 import type { About } from "../content/statLore";
 import { StatPair, StatText } from "../content/stats";
-import { GearSlot, StatKey } from "../content/types";
+import { CrabColour, GearSlot, StatKey } from "../content/types";
 import { WeaponStatLine } from "../content/weaponStats";
 import { ChestAction } from "../core/Loot";
 import { RunResult, ScabarasPuzzleState } from "../core/Sim";
@@ -174,7 +174,8 @@ export type StatRowView = {
 
 export type GearSlotView = { slot: GearSlot; name: string; item?: ItemView };
 
-export type InventorySlotView = { item: ItemView; count: number } | null;
+// locked: why it can't be used now (the Dark relic while a boss is up, Sim.canUseItem)
+export type InventorySlotView = { item: ItemView; count: number; locked?: string } | null;
 
 export type BuffView = {
     id: string;
@@ -294,6 +295,8 @@ export type HudNumbers = {
         waves: boolean;
         portal: boolean;
         first: boolean;
+        // A hall that's only waves, with no boss to come (the Chambers' scavengers)
+        hall: boolean;
     };
     // What the map wants of the players now (MapDef.objectives), and how many of its lairs are
     // beaten
@@ -318,6 +321,14 @@ export type HudNumbers = {
     tombsHet?: { held: number; charge: number };
     // The Crondis room: your water, and the palm's growth against what it needs
     tombsCrondis?: { water: number; growth: number; goal: number };
+    // The Chambers' Ice demon room: your kindling, and how much of the storm's gone (of 100)
+    iceDemon?: { kindling: number; carry: number; melted: number };
+    // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
+    crabs?: { lit: number; total: number; wants?: CrabColour };
+    // The Chambers' Tightrope: whether you've the keystone, or someone has
+    tightrope?: { carrying: boolean; taken: boolean };
+    // The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
+    thieving?: { grubs: number; carry: number; fed: number; goal: number };
     // Seconds till Zebak roars, while he's about to
     tombsRoar?: number;
     // Dev server only: god mode's on (GameClient.toggleDevGod)

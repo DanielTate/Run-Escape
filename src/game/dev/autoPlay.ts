@@ -13,6 +13,7 @@ import {
     uncursed,
     useKit,
 } from "../../../scripts/game/botSteer";
+import { coxMove } from "../../../scripts/game/coxBot";
 import { tombsMove, useItems } from "../../../scripts/game/tombsBot";
 import type { Sim } from "../core/Sim";
 
@@ -40,7 +41,7 @@ export class AutoPlay {
         if (sim.tick % 25 === 0) {
             useItems(sim);
         }
-        const planned = tombsMove(sim);
+        const planned = tombsMove(sim) ?? coxMove(sim);
         const kit = planned ? undefined : kitPlan(sim);
         if (planned) {
             this.move = planned;

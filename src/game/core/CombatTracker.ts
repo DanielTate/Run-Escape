@@ -9,7 +9,7 @@ import {
 import { ENEMY_BY_ID } from "../content/enemies";
 import { ITEM_BY_ID } from "../content/items";
 import { isDevMap, isFunMap } from "../content/maps";
-import { CombatGoal, CombatStyle, CombatTaskDef } from "../content/types";
+import { CombatGoal, CombatStyle, CombatTaskDef, RaidRoomDef } from "../content/types";
 import { Sim, TICKS_PER_SECOND } from "./Sim";
 import { Enemy, SimEvent } from "./entities";
 import { fm } from "./fmath";
@@ -44,7 +44,8 @@ type Watch = {
     // as it's looked at between ticks too (a casket, an item, the fight's button).
     outSince: number;
     // killEachWithin: arrival ticks, the ones killed in time, and the ones that weren't (until
-    // they arrive again); killTogether: kill ticks; killBeforeNext: the bosses killed
+    // they arrive again); killTogether: kill ticks; killBeforeNext, and a kill of all: the bosses
+    // killed
     arrived?: Map<string, number>;
     inTime?: Set<string>;
     late?: Set<string>;
@@ -201,6 +202,16 @@ export class CombatTracker {
                 );
             case "endlessRound":
                 return sim.endless && (!goal.hard || sim.hard);
+            case "killCount":
+                return !goal.hard || sim.hard;
+            case "kill":
+                return this.roomPlayed(sim, (room) =>
+                    [room.boss, ...(room.others ?? []).map((o) => o.boss)].some(
+                        (id) => id !== undefined && goal.bossIds.includes(id),
+                    ),
+                );
+            case "cleanPuzzle":
+                return this.roomPlayed(sim, (room) => room.puzzle?.kind === goal.puzzle);
             case "stayInReach":
                 return sim.map.fight?.strikeReach !== undefined;
             case "artefacts":
@@ -215,6 +226,12 @@ export class CombatTracker {
             default:
                 return true;
         }
+    }
+
+    // A task's raid room skipped this raid (RaidDef.rolls) takes the task with it
+    private roomPlayed(sim: Sim, isIts: (room: RaidRoomDef) => boolean): boolean {
+        const rooms = sim.map.raid?.rooms ?? [];
+        return !rooms.some(isIts) || rooms.some((room, i) => isIts(room) && !sim.raidSkipped[i]);
     }
 
     // After every tick (and anything else that drains the sim's events), with those events.
@@ -347,7 +364,7 @@ export class CombatTracker {
             case "killTogether": {
                 const kills = (watch.kills ??= []);
                 for (const e of events) {
-                    if (e.type === "kill" && e.enemyId === goal.bossId) {
+                    if (e.type === "kill" && goal.bossIds.includes(e.enemyId)) {
                         kills.push(sim.tick);
                     }
                 }
@@ -445,6 +462,19 @@ export class CombatTracker {
                 }
                 return watch.reason === undefined && room.doneTick !== undefined;
             }
+            case "cleanPuzzle": {
+                // Its room's own while it's there; the room's played once a run
+                const puzzle = sim.raidPuzzle;
+                if (puzzle?.kind !== goal.puzzle) {
+                    return false;
+                }
+                if (
+                    events.some((e) => e.type === "raidPuzzleMistake" && e.puzzle === goal.puzzle)
+                ) {
+                    watch.reason = { kind: "puzzleMistake" };
+                }
+                return watch.reason === undefined && puzzle.done;
+            }
             case "allOf": {
                 const parts = watch.parts!;
                 for (const part of parts) {
@@ -528,7 +558,9 @@ export class CombatTracker {
         ) {
             return { kind: "usedSupply" };
         }
-        if (rules.noDeaths && sim.tombsDeaths > 0) {
+        // The Tombs count their wipes; elsewhere (the Chambers) a revive is the death
+        const died = sim.map.tombs ? sim.tombsDeaths > 0 : events.some((e) => e.type === "revive");
+        if (rules.noDeaths && died) {
             return { kind: "died" };
         }
         if (
@@ -557,6 +589,7 @@ export class CombatTracker {
                         : e.type === "bossSpawned" && goal.bossIds.includes(e.enemyId);
                 if (opens) {
                     this.openWindow(watch, sim);
+                    watch.killed = undefined;
                 }
                 continue;
             }
@@ -570,6 +603,18 @@ export class CombatTracker {
                 continue;
             }
             if (e.type === "kill" && goal.bossIds.includes(e.enemyId)) {
+                // Every one of them (the Vanguards), and none left up: Challenge Mode's third shaman
+                // is the first's id again
+                if (goal.all) {
+                    const killed = (watch.killed ??= new Set());
+                    killed.add(e.enemyId);
+                    const left = sim.enemies.some(
+                        (enemy) => enemy.boss && !enemy.dead && goal.bossIds.includes(enemy.def.id),
+                    );
+                    if (killed.size < goal.bossIds.length || left) {
+                        continue;
+                    }
+                }
                 watch.open = false;
                 const why =
                     this.whatSpoilt(watch, goal, hero, sim, events) ??
@@ -787,6 +832,10 @@ function whatSpoils(
         (!goal.healers || goal.healers.includes(e.healerId))
     ) {
         return { kind: "healed", enemyId: e.enemyId };
+    }
+    // Vespula down, her portal's open (BossDef.lands)
+    if (e.type === "bossLanded" && without.includes("landed")) {
+        return { kind: "landed", enemyId: e.enemyId };
     }
     return undefined;
 }

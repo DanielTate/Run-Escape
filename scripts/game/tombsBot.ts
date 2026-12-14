@@ -236,7 +236,9 @@ export function useItems(sim: Sim): void {
             (use === "cure" && (player.poisonEnd !== -1 || sim.debuffs.length > 0)) ||
             use === "buff" ||
             use === "bones" ||
-            use === "xp"
+            use === "xp" ||
+            // The Dark relic: at once, the old head start
+            use === "levels"
         ) {
             sim.useItem(index);
         }

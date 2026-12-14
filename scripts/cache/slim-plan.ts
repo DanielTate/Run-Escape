@@ -226,6 +226,8 @@ function getContentObjIds(): number[] {
             ALL_MAPS,
             SHOP_UPGRADES,
             TROPHIES,
+            // A pet's other forms' icons (PetDef.look)
+            PETS,
             RELICS,
             RAID_SUPPLIES,
             GAUNTLET_BLESSINGS,

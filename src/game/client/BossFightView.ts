@@ -1144,6 +1144,19 @@ export class BossFightView {
         }
     }
 
+    // What falls (BossAttackDef.falls): an enemy's model playing its walk, or a spot animation
+    private fallingLook(
+        falls: NonNullable<BossAttackDef["falls"]>,
+    ): { model: ActorModel; anim: ActorAnim } | undefined {
+        if (falls.look === undefined) {
+            const model = this.assets.get("spot:" + falls.spotAnim);
+            return model && { model, anim: model.anims[0] };
+        }
+        const def = getEnemy(falls.look);
+        const model = this.assets.get(getEnemyModelKey(def, 0));
+        return model && { model, anim: model.getAnim(def.walkSeq) };
+    }
+
     // What a blast drops (BossAttackDef.falls), falling faster and faster into each of its
     // circles, to land as the blast does
     private drawFalling(actors: ActorRenderer, sim: Sim, alpha: number): void {
@@ -1153,12 +1166,11 @@ export class BossFightView {
             if (!falls || sim.tick >= hazard.landTick) {
                 continue;
             }
-            const def = getEnemy(falls.look);
-            const model = this.assets.get(getEnemyModelKey(def, 0));
-            if (!model) {
+            const look = this.fallingLook(falls);
+            if (!look) {
                 continue;
             }
-            const anim = model.getAnim(def.walkSeq);
+            const { model, anim } = look;
             const t = Math.min(
                 1,
                 Math.max(
@@ -1211,12 +1223,11 @@ export class BossFightView {
             if (!windup || !falls || enemy.dead) {
                 continue;
             }
-            const def = getEnemy(falls.look);
-            const model = this.assets.get(getEnemyModelKey(def, 0));
-            if (!model) {
+            const look = this.fallingLook(falls);
+            if (!look) {
                 continue;
             }
-            const anim = model.getAnim(def.walkSeq);
+            const { model, anim } = look;
             const t = Math.min(
                 1,
                 Math.max(
@@ -2637,7 +2648,7 @@ export class BossFightView {
                 continue;
             }
             // A colour of Nylocas Vasilias shows the two styles it holds back, not its prayer
-            const styles = getBossPrayerStyles(enemy.def);
+            const styles = getBossPrayerStyles(enemy.def, sim.hard);
             const frame = styles.length > 0 ? getPrayerHeadicon(styles) : undefined;
             const sprite =
                 frame === undefined

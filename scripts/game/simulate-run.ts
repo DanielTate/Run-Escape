@@ -12,6 +12,7 @@
 //   ENDLESS=1 bun run tsx scripts/game/simulate-run.ts       # an endless run (up to 90 minutes)
 //   HARD=1 bun run tsx scripts/game/simulate-run.ts          # on hard mode
 //   PET=butch bun run tsx scripts/game/simulate-run.ts       # with a fighting pet along
+//   TROPHIES=dark_relic MAP=theatre_of_blood ...             # with raid chest finds had
 //   EXPERT=1 MAP=theatre_of_blood ...  # a raid's expert mode (hard, and the Nylocas's colours)
 //   WEAPON=crystal_bow bun run tsx scripts/game/simulate-run.ts ranger  # start with this weapon instead
 //   FINAL_BOSS=the_nightmare BOSS_ARENA=48 bun run tsx ...   # another final boss, on a square of the map
@@ -100,6 +101,7 @@ import { chestAction, choiceScore, eventChoice } from "../../src/game/dev/autoPi
 import { pressButton } from "./bossReads";
 import { botMove, configureBot, fightMove, kitPlan, setBotMap, uncursed, useKit } from "./botSteer";
 import { loadRegionData } from "./collision-snapshot";
+import { coxMove } from "./coxBot";
 import { StuckReport } from "./stuckReport";
 import { TombsLog, tombsMove, useItems } from "./tombsBot";
 
@@ -209,6 +211,8 @@ configureBot({
 });
 // A pet taken along (PET=butch): a fighting one's power plays (PetDef.power)
 const pet = process.env.PET || undefined;
+// Raid chests' finds already had (TROPHIES=dark_relic): the Dark relic in the bag in a raid, used at once
+const trophiesFound = process.env.TROPHIES ? new Set(process.env.TROPHIES.split(",")) : undefined;
 if (finalBoss) {
     map.events = map.events.map((e) =>
         e.kind === "finalBoss" ? { at: e.at, kind: e.kind, enemyId: finalBoss, hp: e.hp } : e,
@@ -268,8 +272,10 @@ function runSeconds(): number {
     if (map.tombs) {
         return 90 * 60;
     }
+    // A raid: its waves, and three minutes a room for its fight (the Chambers of Xeric's rooms
+    // have no waves at all)
     const rooms = map.raid?.rooms;
-    return (rooms ? rooms[rooms.length - 1].at : RUN_LENGTH) + 120;
+    return rooms ? rooms[rooms.length - 1].at + rooms.length * 180 : RUN_LENGTH + 120;
 }
 
 // Where a run starts: at a map's lair, as a retry does (getRetryLair), or its spawn; at LAIR's
@@ -327,6 +333,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
         armoury,
         invocations,
         pet,
+        trophiesFound,
         relics,
         remixes,
         // A fight in parts (MapDef.stages): which, STAGE=0 for the first
@@ -464,9 +471,15 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
                 bossTick = sim.tick;
             } else if (raidStage === "boss") {
                 const seconds = Math.round((sim.tick - bossTick) / TICKS_PER_SECOND);
+                // A puzzle room with no boss (the Chambers' crabs) is in its boss stage while it's on
+                const room = sim.map.raid!.rooms[sim.raidRoom];
+                const done = room.boss
+                    ? `${room.boss} down in ${seconds}s`
+                    : room.puzzle
+                      ? `${room.puzzle.kind} solved in ${seconds}s`
+                      : "waves cleared";
                 console.log(
-                    `  room ${sim.raidRoom + 1}: ${sim.map.raid!.rooms[sim.raidRoom].boss} down in ${seconds}s, ` +
-                        `${sim.raidPoints} raid points`,
+                    `  room ${sim.raidRoom + 1}: ${done}, ${sim.raidPoints} raid points (${sim.heroes[0].raidPointsEarned} earned), level ${sim.level}`,
                 );
             }
             raidStage = sim.raidStage;
@@ -483,7 +496,7 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
         }
         // The Tombs' bot steers every tick: plates and mirrors want it exact; so does a hero with
         // buttons of their own (CharacterDef.abilities), turned to what each lands on
-        const planned = tombsMove(sim);
+        const planned = tombsMove(sim) ?? coxMove(sim);
         const kit = planned ? undefined : kitPlan(sim);
         if (planned) {
             move = planned;
@@ -925,6 +938,14 @@ function runOnce(characterId: string, seed: number, gauntlet?: GauntletFightOpti
             `  sets: ${[...started].map((s) => s + (finished.has(s) ? " (bonus)" : "")).join(", ")}`,
         );
     }
+    // How far into the Great Olm a raid got: his claws' phases, then the head alone
+    const olm = sim.olm;
+    if (olm && !result.victory) {
+        const head = sim.enemies.find((e) => e.uid === olm.uid);
+        console.log(
+            `  the Great Olm: phase ${olm.phase + 1}, ${Math.round((sim.tick - bossTick) / TICKS_PER_SECOND)}s in, head at ${Math.round(head?.hp ?? 0)}`,
+        );
+    }
     console.log(
         `${characterId} seed ${seed}: ${result.victory || lair?.state === "beaten" ? "VICTORY" : sim.state === "dead" ? "died" : "timed out"} at ` +
             `${Math.floor(result.seconds / 60)}:${String(Math.floor(result.seconds % 60)).padStart(2, "0")}, ` +
@@ -989,6 +1010,7 @@ function runParty(characterId: string, seed: number) {
             unlockedItems,
             armoury,
             pet,
+            trophiesFound,
             relics,
         })),
         remixes,
@@ -1028,7 +1050,7 @@ function runParty(characterId: string, seed: number) {
                 if (sim.tick % 25 === 0) {
                     useItems(sim);
                 }
-                const planned = tombsMove(sim);
+                const planned = tombsMove(sim) ?? coxMove(sim);
                 const kit = planned ? undefined : kitPlan(sim);
                 if (planned) {
                     moves[hero.index] = planned;
@@ -1083,7 +1105,11 @@ function runParty(characterId: string, seed: number) {
             ", worn gear " +
             (gear.reduce((a, b) => a + b, 0) / gear.length).toFixed(1) +
             " each" +
-            (fightTicks > 0 ? ", fight " + (fightTicks / TICKS_PER_SECOND).toFixed(0) + "s" : ""),
+            (fightTicks > 0 ? ", fight " + (fightTicks / TICKS_PER_SECOND).toFixed(0) + "s" : "") +
+            // Where a raid that timed out was held up
+            (outcome === "timed out" && sim.map.raid
+                ? `, in ${sim.map.raid.rooms[sim.raidRoom].name} (${sim.raidStage})`
+                : ""),
     );
 }
 

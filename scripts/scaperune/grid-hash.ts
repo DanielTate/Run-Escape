@@ -24,8 +24,8 @@ const SHIPPED_HASHES: Record<string, string> = {
     phosani: "4f6fcdf2dee1830db95a1c3e1cac27549d1bcaac9ccc1242fce3c148479625c1",
     theatre_of_blood: "e846bfdc8dc8abf583ebe7de484d248c1cd31ba35393ada5b24893517c510973",
     zachariah: "9486e1585cc223d81ed5ddc042d01a189265aa84e3f0de61bf32d41a0747a508",
-    // Mountain rock and steep faces stay blocked when the undergrowth opens
-    stranglewood: "a8411caeae6087241190cbb1486d51050b7e93d86214593b9b44adc1e9cdce1c",
+    // Mountain rock, steep faces and the clearing's cliff stay blocked
+    stranglewood: "8646156cb0a92ec943d8faf31dba02bd8483f3cb3c832fe3504f356f599b76fe",
     // The city and its Shadow Realm together, with bare void blocked before sealing the streets
     lassar_undercity: "f9b53114c4485676669334bd6bade07f40ba263a19c20f5c9d7aff01f7b576d0",
     ghorrock: "2bc1030c05a631ca65534e2f12f78c618566c16badbdca9f8eb45251d0600520",
@@ -41,6 +41,7 @@ const SHIPPED_HASHES: Record<string, string> = {
     // the Rift's braziers the floor's since H5, not the map's). Since H6 the Rift's whole box is
     // floor (each run keeps its own way of it, FloorDef.carve), not its islands alone
     ocellus: "63073742537ac80f65274cd79fc2d1e5889aac9960243b300ea56090efad2af0",
+    chambers_of_xeric: "6feea1fa60249f8ecffdbb16b5e42d07c63d7f1857279fccb2f0feb0dc2f7e7f",
 };
 
 const check = !!process.env.CHECK;

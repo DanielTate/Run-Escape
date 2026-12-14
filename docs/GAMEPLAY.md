@@ -592,7 +592,19 @@ version and how to run it.
   cloud for 4 seconds that slows what's in it by 45% and poisons it, then sleeps for 15 seconds.
   **Lil'viathan**, from the Awakened Leviathan, blows a bubble round you every 20 seconds that takes
   the next enemy's hit, up to a quarter of your hitpoints, and pops, knocking back what's within
-  2.5 tiles. Not in boss fights, where your kit is the whole run.
+  2.5 tiles. Not in boss fights, where your kit is the whole run. **The Olmlet**, the Chambers
+  of Xeric chest's rarest purple, brings three of the Olm's crystals down on the thickest of
+  a crowd when 5 or more enemies are within 6 tiles of you, every 8 seconds, and in a raid (the Theatre, the Tombs, the Chambers) its bosses take
+  5% more damage from you. Challenge Mode's Metamorphic dust brings his other forms, each with a
+  passive in a raid instead of his: Puppadile 1% of your hitpoints back every 5 seconds, Tektiny
+  8% off the bosses' hits, Vanguard 15% more raid points, Vasa Minirio 0.5% of the damage you do
+  to the bosses back as hitpoints, Vespina 8% faster.
+- **The Chambers of Xeric's chest** rolls a purple by your raid points, never one you've found: the
+  Dark relic (in the bag every raid, and only a raid, to go up 4 levels when no boss is up), Xeric's
+  capes (all five, for sale in the Wardrobe once found), an Onyx (the Collection log's), and rarest
+  the Olmlet. Challenge Mode (open once you've beaten Normal: every room, tougher, with extra
+  attacks) has a roll of its own for the Metamorphic dust, the Twisted ancestral colour kit (its
+  look in the Wardrobe) and the Enhanced dark relic (7 levels, in its place).
 - **Random events** come every two or three minutes, the first between 1:30 and 2:30, and never the
   same one twice in a row. Most are someone appearing 7 to 11 tiles away, with an orange beam, a
   minimap dot and an arrow if they're off screen. They wait 30 seconds, blinking for the last 5, and
@@ -655,8 +667,9 @@ version and how to run it.
       into three, Jal-ImKot that dig in when left behind and come up near you (slowly, and one
       after another, so you can get away), Jal-Xil, and Jal-Zek that raise the dead.
     - **The Stranglewood** (Act II, open once the Inferno's beaten): the real wood round
-      Vardorvis's arena, its undergrowth opened up so there's room to fight, with the wood itself
-      round its edge and in thickets, and its mountain rock and steep faces too. The Strangled,
+      Vardorvis's arena, its undergrowth opened up so there's room to fight. The wood still
+      stands round the edge and in thickets, and the cliff between the clearing and the ruined
+      town is impassable, like the mountain rock and steep faces elsewhere. The Strangled,
       Strangled Boars from 2:00, Strangled Lynxes from 4:00 that rush the last few tiles, and the
       Strangled Bear, an elite that leaves roots behind it. Played by its **roots** (below).
     - **The Lassar Undercity** (Act II, open once the Inferno's beaten): the real sunken city
@@ -868,6 +881,16 @@ version and how to run it.
       turns faces where he'll stare and says which side, and hurts whoever hits him from in front,
       and Verzik's spider throws a ball that kills anyone outside its glowing circle. Twice the
       coins, and one of Lil' Zik's looks each clear (one you haven't got, till you have all five).
+- **The Chambers of Xeric**, on the Bosses tab, open from the start: three floors under Mount
+  Quidamortem, each a hall of scavengers and then its rooms, and the Great Olm at the bottom. Each
+  raid rolls which rooms it has: Tekton and the Lizardman shamans with the Jewelled crabs or the
+  Ice demon on the first floor; the Vanguards and Vespula with Thieving or the Tightrope on the
+  second; two of the Guardians, Vasa Nistirio, the Skeletal mystics and the Muttadiles on the
+  third. The puzzles: bounce the crabs' orbs into the crystals of their colour, cut kindling and
+  light braziers to melt the Ice demon out, feed the corrupted scavenger grubs from the chests, and
+  cross the Tightrope between the guards' volleys to bring back the keystone. The Olm rises on one
+  side of his chamber with both claws, sinks to the other side each time they fall, and after the
+  third time fights with his head alone.
 - **Beneath Cursed Sands**, the Tombs of Amascut's quest: a boss fight in four parts, open once the
   desert's beaten, played alone as the Sands Delver (desert robes and a Crystal bow). Coenus the
   Head Menaphite Guard, the two Scarab Mages, the Champion of Scabaras and the Menaphite Akh, each

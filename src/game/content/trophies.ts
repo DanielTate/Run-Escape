@@ -38,6 +38,22 @@ export type TrophyDef = {
     from: TrophySource;
 };
 
+// The Dark relics: the level each takes a run from level 1, as a bag item in a raid alone
+// (DARK_RELIC_ITEMS), so the campaign's balance is untouched. The enhanced one in place of the
+// other, never both
+export const DARK_RELIC_LEVEL = 5;
+export const ENHANCED_DARK_RELIC_LEVEL = 8;
+
+// The bag's Dark relic for a raid (items.ts, DARK_RELIC_ITEMS), from the relics found: the
+// enhanced one's in place of the other
+export function darkRelicItem(found: ReadonlySet<string> | undefined): string | undefined {
+    return found?.has("enhanced_dark_relic")
+        ? "enhanced_dark_relic_item"
+        : found?.has("dark_relic")
+          ? "dark_relic_item"
+          : undefined;
+}
+
 const NIGHTMARE = { kind: "boss", enemyId: "the_nightmare", mapId: "halloween" } as const;
 const TOB = { kind: "raid", mapId: "theatre_of_blood" } as const;
 const PURPLE = "From the Theatre of Blood's chest, more often the more raid points you earned.";
@@ -390,6 +406,68 @@ TROPHIES.push(
         objId: 30893,
         how: "Very rarely in the Tombs of Amascut's chest, at raid level 500. Unlocks the Keris partisan of amascut as a weapon.",
         from: { kind: "tombs", level: 500, chance: 1 / 50 },
+    },
+);
+
+// The Chambers of Xeric's chest (chambers-of-xeric.md, section 4). Its other uniques are in the
+// game by other routes already, so these are the purples, the Olmlet the rarest. The dust, the
+// kit and the enhanced relic are Challenge Mode's own (hard).
+const COX = { kind: "raid", mapId: "chambers_of_xeric" } as const;
+const COX_PURPLE =
+    "From the Chambers of Xeric's chest, more often the more raid points you earned.";
+const COX_CM_PURPLE = "From the Chambers of Xeric's chest, on Challenge Mode only.";
+TROPHIES.push(
+    {
+        id: "dark_relic",
+        name: "Dark relic",
+        objId: 21027,
+        how: `${COX_PURPLE} Once it's found, every raid starts with it in your bag: use it whenever no boss is up to go up ${DARK_RELIC_LEVEL - 1} levels.`,
+        from: { ...COX, weight: 6 },
+    },
+    // One find for all five capes (wardrobe.ts, FOUND_PIECE_TROPHIES)
+    {
+        id: "xerics_capes",
+        name: "Xeric's capes",
+        objId: 22388,
+        how: `${COX_PURPLE} Unlocks Xeric's guard, warrior, sentinel, general and champion in the Wardrobe.`,
+        from: { ...COX, weight: 4 },
+    },
+    // Tekton's drop in OSRS
+    {
+        id: "onyx",
+        name: "Onyx",
+        objId: 6573,
+        how: COX_PURPLE,
+        from: { ...COX, weight: 4 },
+    },
+    {
+        id: "olmlet",
+        name: "Olmlet",
+        objId: 20851,
+        how: `${COX_PURPLE} The rarest of them. A pet that brings the Olm's crystals down on a crowd, and in a raid its bosses take 5% more damage from you.`,
+        from: { ...COX, weight: 1 },
+    },
+    {
+        id: "metamorphic_dust",
+        name: "Metamorphic dust",
+        objId: 22386,
+        how: `${COX_CM_PURPLE} Unlocks the Olmlet's other forms as pets, each with its own passive in a raid: Puppadile gives 1% of your hitpoints back every 5 s, Tektiny takes 8% off the bosses' hits, Vanguard earns 15% more raid points, Vasa Minirio heals 0.5% of the damage you do to the bosses and Vespina makes you 8% faster.`,
+        from: { ...COX, weight: 1, hard: true },
+    },
+    {
+        id: "twisted_ancestral_colour_kit",
+        name: "Twisted ancestral colour kit",
+        objId: 24670,
+        how: `${COX_CM_PURPLE} Unlocks the Twisted ancestral look in the Wardrobe.`,
+        from: { ...COX, weight: 1, hard: true },
+    },
+    // No item of its own in the cache: the Dark relic's
+    {
+        id: "enhanced_dark_relic",
+        name: "Enhanced dark relic",
+        objId: 21027,
+        how: `${COX_CM_PURPLE} Once it's found, every raid starts with it in your bag in place of the Dark relic: use it whenever no boss is up to go up ${ENHANCED_DARK_RELIC_LEVEL - 1} levels.`,
+        from: { ...COX, weight: 1, hard: true },
     },
 );
 

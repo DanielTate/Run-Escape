@@ -1,9 +1,10 @@
-import { TROPHY_BY_ID } from "./trophies";
+import { TROPHY_BY_ID, TrophyDef } from "./trophies";
 
 // Pets: a trophy that follows its finder around once it's taken along (SaveData.pet), drawn by
 // the game (client/PetFollowers.ts). Most are looks only. Act II's Awakened fights' pets fight
 // (PetDef.power): the sim plays that for the hero who took it, on its own ticks, in co-op too,
-// and never in a boss fight. A run with a looks-only pet, or none, plays exactly as without.
+// and never in a boss fight. The Olmlet's forms each have a passive in a raid (PetDef.raid). A
+// run with a looks-only pet, or none, plays exactly as without.
 export type PetDef = {
     // Its trophy's id: finding the trophy is what earns it
     id: string;
@@ -19,6 +20,22 @@ export type PetDef = {
     // does), and every soul seconds, once its hero's hurt, sends them a soul that heals heal of
     // their hitpoints as it reaches them, travel seconds later
     power?: PetPowerDef;
+    // Another pet's look, found with a trophy of its own (the Olmlet's, all five with the
+    // Metamorphic dust): its name and icon, as it has no trophy of its own
+    look?: { trophy: string; name: string; objId: number };
+    // Its passive for its hero in a raid (the Theatre, the Tombs, the Chambers), and nowhere else
+    raid?: PetRaidDef;
+};
+
+// A pet's passive in a raid (Sim's Hero.raidPet), amount a share. bossDamage: the raid's bosses
+// take that much more from its hero; bossGuard: its hero takes that much less from them; regen:
+// that much of its hero's hitpoints back every `every` seconds; bossLifesteal: that much of what
+// its hero does to the bosses back as hitpoints; speed: that much faster; points: that many
+// more raid points
+export type PetRaidDef = {
+    kind: "bossDamage" | "bossGuard" | "regen" | "bossLifesteal" | "speed" | "points";
+    amount: number;
+    every?: number;
 };
 
 export type PetPowerDef =
@@ -41,7 +58,24 @@ export type PetPowerDef =
     // bubble: every `every` seconds it blows a bubble round its hero that takes the next enemy's
     // hit, up to share of their most hitpoints, and pops, knocking back what's within push tiles
     // (knockback as a weapon's)
-    | { kind: "bubble"; every: number; share: number; push: number; knockback: number };
+    | { kind: "bubble"; every: number; share: number; push: number; knockback: number }
+    // crystals: once crowd enemies are within reach tiles of its hero, count crystals (spotAnim)
+    // fall from fall tiles up over fallSeconds onto the thickest of them, one on it and the rest
+    // spread tiles round it, each hitting what's within radius for damage (scaled as power-ups'
+    // damage is); then every seconds before the next
+    | {
+          kind: "crystals";
+          every: number;
+          crowd: number;
+          reach: number;
+          count: number;
+          spread: number;
+          radius: number;
+          damage: number;
+          spotAnim: number;
+          fall: number;
+          fallSeconds: number;
+      };
 
 export const PETS: PetDef[] = [
     { id: "little_nightmare", npcId: 9399, idleSeq: 8593, walkSeq: 8634 },
@@ -100,18 +134,81 @@ export const PETS: PetDef[] = [
         power: { kind: "bubble", every: 20, share: 0.25, push: 2.5, knockback: 3 },
     },
     { id: "chompy_chick", npcId: 4002, idleSeq: 6764, walkSeq: 6765 },
+    // The Chambers of Xeric's: a little Olm, who brings the Olm's crystals down on a crowd (his
+    // own, not Baron's gas). He and his other forms each have a passive in a raid, so the form's
+    // a choice
+    {
+        id: "olmlet",
+        npcId: 7520,
+        idleSeq: 7396,
+        walkSeq: 7395,
+        power: {
+            kind: "crystals",
+            every: 8,
+            crowd: 5,
+            reach: 6,
+            count: 3,
+            spread: 1.5,
+            radius: 1.5,
+            damage: 15,
+            // The Olm's falling crystal
+            spotAnim: 1340,
+            fall: 8,
+            fallSeconds: 0.6,
+        },
+        raid: { kind: "bossDamage", amount: 0.05 },
+    },
+    // The Olmlet's other forms, the Metamorphic dust's (the followers, 8201-8205): a passive in a
+    // raid each, and no power
+    ...(
+        [
+            [
+                "puppadile",
+                "Puppadile",
+                22376,
+                8201,
+                7417,
+                7982,
+                { kind: "regen", amount: 0.01, every: 5 },
+            ],
+            ["tektiny", "Tektiny", 22378, 8202, 7476, 7983, { kind: "bossGuard", amount: 0.08 }],
+            ["vanguard", "Vanguard", 22380, 8203, 7430, 7984, { kind: "points", amount: 0.15 }],
+            [
+                "vasa_minirio",
+                "Vasa Minirio",
+                22382,
+                8204,
+                7416,
+                7985,
+                { kind: "bossLifesteal", amount: 0.005 },
+            ],
+            ["vespina", "Vespina", 22384, 8205, 7449, 7986, { kind: "speed", amount: 0.08 }],
+        ] as const
+    ).map(([id, name, objId, npcId, idleSeq, walkSeq, raid]) => ({
+        id,
+        npcId,
+        idleSeq,
+        walkSeq,
+        look: { trophy: "metamorphic_dust", name, objId },
+        raid,
+    })),
 ];
 
 export const PET_BY_ID: Map<string, PetDef> = new Map(PETS.map((p) => [p.id, p]));
 
-// Its name and icon are its trophy's
-export function getPetTrophy(pet: PetDef) {
+// Its name and icon are its trophy's, or a look's own over the trophy that brings it
+export function getPetTrophy(pet: PetDef): TrophyDef {
+    if (pet.look) {
+        const { trophy, name, objId } = pet.look;
+        return { ...TROPHY_BY_ID.get(trophy)!, id: pet.id, name, objId };
+    }
     return TROPHY_BY_ID.get(pet.id)!;
 }
 
 // Whether this is a pet, and its trophy's been found: what it takes to be taken along
 export function isPetFound(trophies: readonly string[], id: string): boolean {
-    return PET_BY_ID.has(id) && trophies.includes(id);
+    const pet = PET_BY_ID.get(id);
+    return pet !== undefined && trophies.includes(pet.look?.trophy ?? id);
 }
 
 // The pets a save has found, in PETS' order

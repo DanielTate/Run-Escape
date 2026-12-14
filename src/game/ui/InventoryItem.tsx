@@ -24,13 +24,22 @@ export function InventoryItem({
     return (
         <DescriptionButton
             itemId={slot?.item.id}
-            className={touch ? "ui-touch-item" : "ui-inv-slot" + (slot ? "" : " ui-inv-slot-empty")}
+            className={
+                (touch ? "ui-touch-item" : "ui-inv-slot" + (slot ? "" : " ui-inv-slot-empty")) +
+                (slot?.locked ? " ui-inv-slot-locked" : "")
+            }
             style={slot ? { borderColor: slot.item.rarity.color } : undefined}
             disabled={!slot || disabled}
             aria-label={slot ? tl(slot.item.name) : t("ui.hud.empty_item_slot", { n: index + 1 })}
             onUse={onUse}
             touch={touch}
-            description={slot && <ItemDescription item={slot.item} rarity />}
+            description={
+                slot && (
+                    <ItemDescription item={slot.item} rarity>
+                        {slot.locked && <span className="ui-bad">{slot.locked}</span>}
+                    </ItemDescription>
+                )
+            }
         >
             {!touch && (
                 <KeyHint

@@ -438,6 +438,38 @@ only the attacks they name meanwhile (`stepOrdeal` in `Sim.ts`), after its `open
 only then. The balance bot has to know how to play a new one (`fightMove` in `scripts/game/botSteer.ts`), or
 its sims can't win the fight.
 
+A room can have a puzzle first (`RaidRoomDef.puzzle`, the Chambers' Ice demon): its boss comes once
+it's solved, and the room clears as any other; one with no boss (the Jewelled crabs) clears as
+soon as it's solved (the Tightrope, once its keystone's brought). A new kind goes in
+`RaidPuzzleDef`, with its state on `Sim.raidPuzzle` (by its `kind`), its start and step from
+`Sim.startRaidPuzzle` and `stepRaidPuzzle`, and its steps for the bot in `scripts/game/coxBot.ts`.
+A mistake in one emits `raidPuzzleMistake`, for a `cleanPuzzle` Combat Achievement. A rule just
+for the room (the Ice demon's cold) is added as it starts and taken away after, as an invader's
+pocket is. Scenery the puzzle changes (the Tightrope's keystone, Thieving's chests) is left out of
+the room's cut (`chambersOfXeric.ts`) and drawn by `GameView` from the puzzle's state, its locs
+added in `GameAssets` with the crabs' crystal; a way across cut solid (the Tightrope's rope) is
+opened there too.
+
+A room of several bosses (`RaidRoomDef.others`, the Vanguards, the shamans, the mystics) is
+cleared once they're all down; an entry with `hard` is only in hard mode (Challenge Mode's extra
+shaman). Their attacks of a `spaced` group with `shared` take turns across all of them (the
+shamans' jumps, one mystic faded at a time), and an attack with `fades` is out of reach and drawn
+dark for its windup (the mystics' Fade, a teleport). A summon's `bursts.name` counts its burst by
+name, as a boss attack's, for Combat Achievements. An entry's `hp` is its own hitpoints rather
+than the room's.
+
+A boss can eat from something (`BossDef.retreat` with `below` and `to`: the Muttadiles at their
+meat tree, below half, three times, only while it stands, each stay an `enemyHealed`; with
+`shares`, at shares of its hitpoints as well as every so many attacks, a hit held at the next
+till it's been, so a quick kill can't skip it, and `breakable`, a stay broken off by enough
+hits there: Tekton's anvil), hold a hit at an ordeal's next share till it's begun
+(`BossOrdealDef.held`: the Muttadile's clutch, the mystics' curse), come up as
+another once its partner's dead (`enrage.partner.into`: the big Muttadile out of her pool), or call
+a summon up at a spot of its own (`summonsAt` `at`). `EnemyDef.upClose` keeps a boss to blows from
+close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, `hardProtects` is
+a prayer for hard mode alone (Challenge Mode's resistances, `CM_RESISTS`), and a lunge with
+`line.rocks` is stunned by a rock `leavesCover` left in its way, as by a pillar.
+
 The Tombs of Amascut (`scaperune/maps/tombsOfAmascut.ts`, to the plan in
 `docs/design/tombs-of-amascut.md`) is on the Raids tab, behind its quest, Beneath Cursed Sands
 (`MapDef.requires`). A new invocation goes in `INVOCATIONS`
@@ -453,14 +485,16 @@ works a puzzle two would undo between them.
 
 ## Pet
 
-A pet is a trophy that follows its finder (most are looks only). Add the trophy to `trophies.ts` with a drop
-(`from`), then an entry in `PETS` (`pets.ts`) with its id, the follower NPC and its idle and walk
-animations from `scripts/cache/find-npcs.ts`. A pet has two NPCs in the cache: use the one the
-script marks `follower`, not the other one. It's baked as it's wanted (and by `slim-cache.ts`) and
-offered once found, with nothing else to add. A looks-only pet never goes in the sim; a fighting
-one (`PetDef.power`, Butch's leap, the Wisp's call, Baron's gas, Lil'viathan's bubble) is played by `Sim.stepPets`, and a new kind
-of power needs its case there and its line on the Pet row (`ui.pet.power_<kind>`): see Pets in
-`docs/DEVELOPMENT.md`.
+A pet is a trophy that follows its finder (most are looks only). Add the trophy to `trophies.ts`
+with a drop (`from`), then an entry in `PETS` (`pets.ts`) with its id, the follower NPC and its idle
+and walk animations from `scripts/cache/find-npcs.ts`. A pet has two NPCs in the cache: use the one
+the script marks `follower`, not the other one. It's baked as it's wanted (and by `slim-cache.ts`)
+and offered once found, with nothing else to add. A looks-only pet never goes in the sim; a fighting
+one (`PetDef.power`, Butch's leap, the Wisp's call, Baron's gas, Lil'viathan's bubble, the Olmlet's
+crystals) is played by `Sim.stepPets`, and a new kind of power needs its case there and its line on
+the Pet row (`ui.pet.power_<kind>`): see Pets in `docs/DEVELOPMENT.md`. A passive in a raid alone is
+`PetDef.raid` (the Olmlet's forms), a new kind read where its effect is and said on the Pet row
+(`PET_RAID_TEXT`); another form of a pet, found with one trophy, is a pet with `look`.
 
 A trophy (`trophies.ts`) shows in the Collection log under the map its `from` names (a pumpkin's
 under the Hallowed Night), with an entry of its own for a new map, and so do weapons whose

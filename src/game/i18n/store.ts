@@ -210,6 +210,16 @@ const SENTENCES: Sentence[] = [
         key: "notice.room_cleared",
         params: ["time", "points", "coins"],
     },
+    {
+        pattern: /^Waves cleared! \+(\d+) raid points, \+([0-9,.]+) coins\.$/,
+        key: "notice.waves_cleared",
+        params: ["points", "coins"],
+    },
+    {
+        pattern: /^Puzzle solved! \+(\d+) raid points, \+([0-9,.]+) coins\.$/,
+        key: "notice.puzzle_solved",
+        params: ["points", "coins"],
+    },
     // Before "protects from", which matches it too
     {
         pattern: /^Akkha turns to (\w+), and protects from (\w+)!$/,

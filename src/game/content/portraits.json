@@ -625,6 +625,23 @@
         "offsetX": 33,
         "offsetY": 14.5
     },
+    "cox_hall_mage": {
+        "model": "body",
+        "seqId": 813,
+        "yaw": 210,
+        "pitch": 125,
+        "zoom": 1.454,
+        "offsetY": 12.5
+    },
+    "cox_hall_ranger": {
+        "model": "body",
+        "seqId": 808,
+        "yaw": 210,
+        "pitch": 125,
+        "zoom": 1.454,
+        "offsetX": -3,
+        "offsetY": 17.5
+    },
     "cracked_boulder": {
         "model": "body",
         "seqId": 9518,

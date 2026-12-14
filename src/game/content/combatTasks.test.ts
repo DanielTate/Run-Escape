@@ -24,10 +24,10 @@ function goalEnemies(goal: CombatGoal): string[] {
         case "reachPhase":
         case "stayInReach":
         case "guardDown":
-        case "killTogether":
             return [goal.bossId];
         case "kill":
         case "killEachWithin":
+        case "killTogether":
             return goal.bossIds;
         case "coinsBack":
             return [goal.enemyId];
@@ -77,9 +77,15 @@ describe("Combat Achievements' tasks", () => {
                 continue;
             }
             const own = goal.bossIds.flatMap((id) => ENEMY_BY_ID.get(id)!.boss!.attacks);
-            const summoned = own.flatMap((a) =>
-                a.summon ? (ENEMY_BY_ID.get(a.summon.enemyId)!.boss?.attacks ?? []) : [],
-            );
+            // and a summon's burst, by its name (EnemyDef.bursts: a Lizardman shaman's spawn)
+            const summoned = own.flatMap((a) => {
+                const summon = a.summon && ENEMY_BY_ID.get(a.summon.enemyId)!;
+                const burst = summon?.bursts?.name;
+                return [
+                    ...(summon?.boss?.attacks ?? []),
+                    ...(burst ? [{ name: burst, damage: summon.bursts!.damage }] : []),
+                ];
+            });
             const attacks = [...own, ...summoned];
             for (const avoid of goal.without ?? []) {
                 if (typeof avoid === "object") {
@@ -172,7 +178,10 @@ describe("Combat Achievements' tasks", () => {
                 // A raid's rooms', a fight in parts' (MapDef.stages) and the Tombs' paths'
                 const due = [
                     ...map.events.map((e) => e.enemyId),
-                    ...(map.raid?.rooms.map((r) => r.boss) ?? []),
+                    ...(map.raid?.rooms.flatMap((r) => [
+                        r.boss,
+                        ...(r.others ?? []).map((o) => o.boss),
+                    ]) ?? []),
                     ...(map.stages ?? []).flatMap((s) => s.events.map((e) => e.enemyId)),
                     ...(map.tombs?.paths.flatMap((p) => p.room?.boss?.enemyId ?? []) ?? []),
                 ];
@@ -264,12 +273,6 @@ describe("Combat Achievements' tasks", () => {
             if (goal.rules?.noFreezing) {
                 expect(
                     maps.every((map) => map.rule?.kind === "cold"),
-                    task.id,
-                ).toBe(true);
-            }
-            if (goal.rules?.noDeaths) {
-                expect(
-                    maps.every((map) => map.tombs),
                     task.id,
                 ).toBe(true);
             }

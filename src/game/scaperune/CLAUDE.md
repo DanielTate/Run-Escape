@@ -1926,6 +1926,14 @@ and `sisterhoodSanctuary.ts` (one region, her square, with `min` its whole area)
 region that isn't a rectangle of open ground: the court, a bridge and a terrace in one `rect`, with the void and the blocked
 rims and dais in it blocked first, so `maxSealed: 0` says nothing open was cut off.
 
+**The Chambers of Xeric** (`chambersOfXeric.ts`) cuts each room from the raid's own instance templates (map squares 50 to 52
+by 80 to 89, a 32 by 32 quadrant on level 0, 1 or 2 to each room, read with `dump-square.ts`), laid out floor by floor from
+map square 80, 168. The Olm's chamber is widened by copying its floor's middle columns outwards (`OLM_WIDER`), skipping the
+barrier ring's locs. Its scavengers' halls aren't cut, as the real caves' corridors came out as dead ends: `coxHall.ts`
+(`buildCoxHall`) draws a cave to measure, a blob with bays, rock islands and a pool, and copies the rock round it tile by
+tile from the real rooms' layers (floor, a band of rock tiles, then the dark), so it reads as the raid's. A seed per hall
+gives each floor its own.
+
 **Walkways over a void, as the Hallowed Sepulchre is built** (`owlsCourt.ts`, Justiciar Zachariah's arena): every walkway
 tile is a type 22 stone tile over a plain overlay of the stones' own dark blue-grey (141), and the void has no floor at all,
 so it draws the renderer's black. The Sepulchre's own floor under its tiles is the hidden overlay (359), which showed the
@@ -2120,7 +2128,9 @@ room is upstairs, so it's cut with `plane: 1` (see [Prefabs](#prefabs)).
   (`getRecipe`, `installRecipe`) and the slim cache won't find the recipe for the fight's id and draw nothing there.
 - Opening a cut's undergrowth (the Stranglewood) must not open its mountains: exclude rock overlays as well as
   steep faces, and explicitly block them before `sealFrom`. Leaving their original flags alone isn't enough;
-  some real faces have no floor block. Bridges still use their deck's collision, not the slope below them.
+  some real faces have no floor block. The cliff between the clearing and the ruined town also has shallow ledges:
+  block its dark overlay within that stretch only, since the same overlay paints ordinary ground elsewhere.
+  Bridges still use their deck's collision, not the slope below them.
 - A map whose rule reads places off it (Ghorrock's braziers, vents, ice pools and the statues that hide you from the
   Duke's gaze, `maps/ghorrock.ts`) exports them in grid tiles, and the content turns them into world tiles for the rule
   (`ColdRuleDef`) and the `MapDef`'s `features`. What the game draws in their place (the braziers, which it lights and

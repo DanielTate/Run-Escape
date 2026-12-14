@@ -6,6 +6,7 @@ import {
     ActorRenderer,
     NO_TINT,
 } from "../../mapviewer/webgl/actor/ActorRenderer";
+import { OLM_WALL } from "../content/chambers";
 import { getCharacter } from "../content/characters";
 import { REVIVE_SECONDS, REVIVE_SEQ } from "../content/coop";
 import { getEnemy } from "../content/enemies";
@@ -36,6 +37,7 @@ import {
     ZEBAK,
 } from "../content/tombs";
 import {
+    CrabColour,
     EnemyDef,
     HeroNpcLookDef,
     MapPropDef,
@@ -214,6 +216,11 @@ function getSealFlames(sealed: number[], spacing: number | undefined): number[] 
 
 // What's running from a boss's entrance fades out this many ticks before it goes
 const LEAVING_FADE_TICKS = 20;
+// A boss faded into the dark (BossAttackDef.fades): drawn this dark, flickering to the lighter one
+// every so many ticks. A tint, as an actor's alpha only blends its see-through faces.
+const FADED_TINT = 0x1c1a2a;
+const FADED_FLICKER_TINT = 0x4a4466;
+const FADED_FLICKER_TICKS = 7;
 
 // Heights above the ground, in tiles
 const PROJECTILE_HEIGHT = 0.9;
@@ -1116,9 +1123,14 @@ export class GameView {
             this.drawTeleporter(actors, sim, teleporter);
         }
         this.drawTombsGate(actors, sim);
+        this.drawOlm(actors, sim);
         this.drawTombsPeels(actors, sim);
         this.drawSarcophagi(actors, sim);
         this.drawHet(actors, sim);
+        this.drawIceStorm(actors, sim);
+        this.drawCrabs(actors, sim);
+        this.drawTightrope(actors, sim);
+        this.drawThieving(actors, sim);
         this.drawAkkha(actors, sim);
         this.drawScabaras(actors, sim);
         this.drawKephri(actors, sim, alpha);
@@ -1162,7 +1174,12 @@ export class GameView {
                 effect.hero !== undefined
                     ? getPlayerPose(sim, effect.hero, alpha, this.localPlayerPose)
                     : effect;
-            const height = this.ground(sim, pose.x, pose.y) - effect.height;
+            const fall = effect.fall ?? 0;
+            const t = Math.min(
+                1,
+                (tick + alpha - effect.startTick) / Math.max(1, effect.endTick - effect.startTick),
+            );
+            const height = this.ground(sim, pose.x, pose.y) - effect.height - fall * (1 - t * t);
             const fit = effect.fitRadius;
             actors.draw(
                 model,
@@ -1254,9 +1271,21 @@ export class GameView {
         const clientTicks = Math.floor((tick / TICKS_PER_SECOND) * 50);
         // The realm has none (the Frozen and Shadow remixes together)
         const braziers = sim.realm?.layer === 1 ? [] : cold.braziers;
+        // The map's own braziers, drawn lit while they burn, a shade bigger than the unlit one
+        // under it so the two don't fight
+        const litLoc = look.litLocId === undefined ? undefined : getRealmLocKey(look.litLocId);
+        const lit = litLoc === undefined ? undefined : this.assets.get(litLoc);
         for (const brazier of braziers) {
             const { midX, midY } = brazier;
             const ground = this.ground(sim, midX, midY);
+            if (litLoc !== undefined) {
+                if (lit && cold.isLit(brazier, tick)) {
+                    const anim = lit.anims[0];
+                    const frame = anim ? anim.getFrame(clientTicks, true) : 0;
+                    actors.draw(lit, anim, frame, midX, ground, midY, 0, { scale: 1.03 });
+                }
+                continue;
+            }
             if (bowl) {
                 actors.draw(bowl, bowl.anims[0], 0, midX, ground, midY, 0, {
                     scale: look.brazierScale ?? 1,
@@ -1701,6 +1730,53 @@ export class GameView {
         }
     }
 
+    // The Great Olm in his frames in the wall: in the one he's risen in, with his claws while they
+    // stand, and the rest empty (before he rises, and while he sinks to the other side)
+    private drawOlm(actors: ActorRenderer, sim: Sim): void {
+        const room = sim.map.raid?.rooms.find((r) => r.boss === "great_olm");
+        const olmDef = room && getEnemy(room.boss!).boss?.olm;
+        if (!olmDef?.frames) {
+            return;
+        }
+        const olm = sim.olm;
+        const head = olm && sim.enemies.find((e) => e.uid === olm.uid);
+        olmDef.frames.forEach((frame, side) => {
+            const up = olm?.side === side && olm.sinkUntil === undefined && head && !head.dead;
+            const parts = [
+                [frame.head, up ? OLM_WALL.head.up : OLM_WALL.head.empty],
+                [
+                    frame.left,
+                    up && olm.hands[0] && !olm.hands[0].dead
+                        ? OLM_WALL.left.up
+                        : OLM_WALL.left.empty,
+                ],
+                [
+                    frame.right,
+                    up && olm.hands[1] && !olm.hands[1].dead
+                        ? OLM_WALL.right.up
+                        : OLM_WALL.right.empty,
+                ],
+            ] as const;
+            for (const [at, locId] of parts) {
+                const model = this.assets.get("loc:" + locId);
+                if (!model) {
+                    continue;
+                }
+                const anim = model.anims[0];
+                const height = this.ground(sim, at.x, at.y);
+                actors.draw(
+                    model,
+                    anim,
+                    anim.getFrame(sim.tick, true),
+                    at.x,
+                    height,
+                    at.y,
+                    frame.yaw,
+                );
+            }
+        });
+    }
+
     // The Het room: its mirrors (dirty ones as they look), the beam's last pulse for a moment,
     // tile by tile along its way, and the Orbs of Darkness rolling
     private drawHet(actors: ActorRenderer, sim: Sim): void {
@@ -1814,6 +1890,143 @@ export class GameView {
                 );
             }
         }
+    }
+
+    // The Chambers' Ice demon frozen in his storm, where he'll rise, till he's melted out (and
+    // round him again in a refreeze)
+    private drawIceStorm(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        const room = sim.map.raid?.rooms[sim.raidRoom];
+        if (puzzle?.kind !== "ice_demon" || puzzle.done || !room) {
+            return;
+        }
+        const storm = this.assets.get(getRealmLocKey(puzzle.def.stormLocId));
+        const anim = storm?.anims[0];
+        // Frozen over again once he's out (IceDemonPuzzleDef refreeze): round him where he stands
+        const demon = puzzle.up
+            ? sim.enemies.find((e) => !e.dead && e.def.id === room.boss)
+            : undefined;
+        if (storm && anim) {
+            const { x, y } = demon ?? room.bossAt;
+            const frame = anim.getFrame(sim.tick, true);
+            actors.draw(storm, anim, frame, x, this.ground(sim, x, y), y, 0);
+        }
+    }
+
+    // The Chambers' crabs room: its lit crystals (the cache's white crystal, a shade bigger than
+    // the dark one under it), a glow under each crab held, over each unlit crystal the colour it
+    // wants, the orb, and its way ahead (Sim.crabsPath)
+    // as a string of little orbs in the colour it'll be there. The coloured Energy focuses are
+    // only a faint sparkle from above, so every orb's the white one's gem, tinted its colour.
+    private drawCrabs(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "crabs") {
+            return;
+        }
+        const { def } = puzzle;
+        const lit = this.assets.get(getRealmLocKey(def.litLocId));
+        puzzle.crabs.forEach((crab, i) => {
+            const crystal = def.crystals[i];
+            if (crab.lit && lit) {
+                const ground = this.ground(sim, crystal.x, crystal.y);
+                actors.draw(lit, lit.anims[0], 0, crystal.x, ground, crystal.y, 0, { scale: 1.03 });
+            } else if (!crab.lit && sim.tick < crab.heldUntil) {
+                this.drawGlowCircle(actors, sim, crab.x, crab.y, 1.4);
+            }
+        });
+        // Solved, the crystals stay lit
+        if (puzzle.done) {
+            return;
+        }
+        const focus = getEnemy(def.orb.look);
+        const gem = this.assets.get(getEnemyModelKey(focus, 0));
+        if (!gem) {
+            return;
+        }
+        const anim = gem.getAnim(focus.idleSeq);
+        const frame = anim.getFrame(sim.tick, true);
+        const orb = (x: number, y: number, colour: CrabColour, lift: number, scale: number) =>
+            actors.draw(gem, anim, frame, x, this.ground(sim, x, y) + lift, y, 0, {
+                scale,
+                unlit: 1,
+                ...(colour !== "white" && { tint: CRAB_TINTS[colour], flash: -0.8 }),
+            });
+        // Over each crystal not lit yet, the colour of orb it wants: unlit, they're all dark alike
+        puzzle.crabs.forEach((crab, i) => {
+            const crystal = def.crystals[i];
+            if (!crab.lit) {
+                orb(crystal.x, crystal.y, crystal.wants, -2, 1.2);
+            }
+        });
+        const path = sim.crabsPath;
+        // Every other tile: a string, not a bar
+        for (let i = 1; i < (path?.tiles.length ?? 0); i += 2) {
+            const tile = path!.tiles[i];
+            orb(tile.x, tile.y, tile.colour, 0.3, 0.6);
+        }
+        const out = puzzle.orb;
+        if (out) {
+            orb(out.x + 0.5 + out.dx * out.part, out.y + 0.5 + out.dy * out.part, out.colour, 0, 1);
+        }
+    }
+
+    // The Chambers' Tightrope: the barrier across the way in till the keystone's brought, the
+    // keystone on its pedestal or over its carrier's head, and the rope's tiles each guard's next
+    // volley will hit, glowing for its warning
+    private drawTightrope(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "tightrope" || puzzle.done) {
+            return;
+        }
+        const { def } = puzzle;
+        const loc = (locId: number, x: number, y: number, lift: number, yaw: number) => {
+            const model = this.assets.get(getRealmLocKey(locId));
+            const anim = model?.anims[0];
+            if (model && anim) {
+                const frame = anim.getFrame(sim.tick, true);
+                actors.draw(model, anim, frame, x, this.ground(sim, x, y) + lift, y, yaw);
+            }
+        };
+        loc(def.barrier.locId, def.barrier.x, def.barrier.y, 0, def.barrier.yaw);
+        const carrier = sim.heroes[puzzle.carrier]?.player;
+        if (carrier) {
+            loc(def.keystone.locId, carrier.x, carrier.y, -2.2, 0);
+        } else {
+            loc(def.keystone.locId, def.keystone.x, def.keystone.y, 0, 0);
+        }
+        if (puzzle.nextVolleyTick - sim.tick > def.warn * TICKS_PER_SECOND) {
+            return;
+        }
+        def.guards.forEach((guard, i) => {
+            const uid = puzzle.guards[i].uid;
+            if (!sim.enemies.some((e) => e.uid === uid && !e.dead)) {
+                return;
+            }
+            const [x0, x1] = sim.tightropeLane(guard);
+            for (let x = x0; x < x1; x++) {
+                this.drawGlowCircle(actors, sim, x + 0.5, def.rope.y, 0.9);
+            }
+        });
+    }
+
+    // The Chambers' Thieving room: its chests (cut out of the room), shut, open with grubs still
+    // in, or open and empty
+    private drawThieving(actors: ActorRenderer, sim: Sim): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "thieving") {
+            return;
+        }
+        const { def } = puzzle;
+        const looks = [def.look.closed, def.look.grubs, def.look.open].map((id) =>
+            this.assets.get(getRealmLocKey(id)),
+        );
+        puzzle.chests.forEach((chest, i) => {
+            const model = looks[!chest.open ? 0 : chest.grubs > 0 ? 1 : 2];
+            if (model) {
+                const { x, y } = def.chests[i];
+                actors.draw(model, model.anims[0], 0, x, this.ground(sim, x, y), y, 0);
+            }
+        });
     }
 
     // Zebak's island: his acid, a puddle of it on each tile a pool covers, and his tidal waves,
@@ -3134,6 +3347,29 @@ export class GameView {
 
     private drawEnemy(actors: ActorRenderer, sim: Sim, enemy: Enemy, alpha: number): void {
         const def = enemy.def;
+        if (def.unseen) {
+            return;
+        }
+        if (def.locLook) {
+            const { locId, spotAnim } = def.locLook;
+            const model = this.assets.get(
+                locId !== undefined ? "loc:" + locId : "spot:" + spotAnim,
+            );
+            if (model && !enemy.dead) {
+                const anim = model.anims[0];
+                actors.draw(
+                    model,
+                    anim,
+                    anim.getFrame(sim.tick, true),
+                    enemy.x,
+                    this.ground(sim, enemy.x, enemy.y),
+                    enemy.y,
+                    0,
+                    { scale: def.locLook.scale ?? 1 },
+                );
+            }
+            return;
+        }
         const tick = sim.tick;
         // As a sheep (or whatever else it's been turned into) while it's polymorphed, dying as one
         // if it's killed as one, and as itself until the animal's model is in
@@ -3241,8 +3477,14 @@ export class GameView {
             height -= FLUNG_ARC_HEIGHT * 4 * f * (1 - f);
         }
         let tint = enemy.tint;
+        // Faded into the dark, flickering (BossAttackDef.fades: a Skeletal mystic)
+        const faded =
+            !enemy.dead && enemy.shieldEnd > tick && enemy.bossState?.windup?.attack.fades === true;
         if (enemy.frozen > 0 && !enemy.dead) {
             tint = FROZEN_TINT;
+        } else if (faded) {
+            tint =
+                Math.floor(tick / FADED_FLICKER_TICKS) % 3 === 0 ? FADED_FLICKER_TINT : FADED_TINT;
         } else if (
             enemy.shieldEnd > tick &&
             !enemy.leaving &&
@@ -4924,6 +5166,13 @@ function drawArrow(
 }
 // Drawn at full brightness on a lit map (ActorDrawOptions.unlit): warnings and effects
 const UNLIT: ActorDrawOptions = { unlit: 1 };
+// The crabs room's orbs, by colour (drawCrabs)
+const CRAB_TINTS: Record<CrabColour, number> = {
+    white: 0xffffff,
+    red: 0xff2a1a,
+    green: 0x2aff3a,
+    blue: 0x2a6aff,
+};
 // A lantern in hand (drawLantern): tiles out to the left, ahead, and up, and how big
 const LANTERN_SIDE = 0.38;
 // Avian Assaulter's size on Thanksgiving Harvest

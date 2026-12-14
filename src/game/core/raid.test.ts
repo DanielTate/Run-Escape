@@ -3,7 +3,13 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ENEMIES, getEnemy } from "../content/enemies";
 import { getMapEnemies } from "../content/mapEnemies";
 import { MAP_BY_ID, RAID_MAPS, getMap } from "../content/maps";
-import { NYLOCAS_HALL_CROWD, NYLOCAS_RING, getRoomPoints } from "../content/raids";
+import {
+    HARD_UNIQUE_CHANCE,
+    NYLOCAS_HALL_CROWD,
+    NYLOCAS_RING,
+    PURPLE_CHANCE,
+    getRoomPoints,
+} from "../content/raids";
 import { EXPERT_HAGIOS_KEEP, RAID_NYLOCAS_SPEED, RING_REST } from "../content/theatre";
 import {
     TROPHIES,
@@ -206,6 +212,144 @@ describe("raids", () => {
         expect(chest.chance).toBe(0);
     });
 
+    it("keeps a room of several bosses on till they're all down (RaidRoomDef.others)", () => {
+        const several: MapDef = {
+            ...TEST_RAID,
+            id: "test_several_raid",
+            raid: {
+                rooms: [
+                    {
+                        ...room(1018, "giant_rat", 30),
+                        others: [{ boss: "giant_rat", at: { x: 1012.5, y: 1056.5 } }],
+                    },
+                    room(1054, "giant_rat", 80),
+                ],
+                minWaveSeconds: 0,
+            },
+        };
+        MAP_BY_ID.set(several.id, several);
+        try {
+            const sim = new Sim({
+                grid: makeGrid(field(), 1000, 1000),
+                mapId: several.id,
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                seed: 1,
+                spawnX: 1018.5,
+                spawnY: 1010.5,
+            });
+            sim.heroes[0].weapons = [];
+            toRoomSecond(sim, 31);
+            const bosses = sim.enemies.filter((enemy) => enemy.boss && !enemy.dead);
+            expect(bosses).toHaveLength(2);
+            sim.damageEnemy(bosses[0], 1e9, 0, sim.player.x, sim.player.y);
+            sim.step();
+            expect(sim.raidStage).toBe("boss");
+            sim.damageEnemy(bosses[1], 1e9, 0, sim.player.x, sim.player.y);
+            sim.step();
+            expect(sim.raidStage).toBe("cleared");
+        } finally {
+            MAP_BY_ID.delete(several.id);
+        }
+    });
+
+    it("brings a room's hard-mode extra only in hard mode (the third shaman)", () => {
+        const several: MapDef = {
+            ...TEST_RAID,
+            id: "test_hard_extra_raid",
+            raid: {
+                rooms: [
+                    {
+                        ...room(1018, "giant_rat", 30),
+                        others: [
+                            { boss: "giant_rat", at: { x: 1012.5, y: 1056.5 } },
+                            { boss: "giant_rat", at: { x: 1024.5, y: 1056.5 }, hard: true },
+                        ],
+                    },
+                    room(1054, "giant_rat", 80),
+                ],
+                minWaveSeconds: 0,
+            },
+        };
+        MAP_BY_ID.set(several.id, several);
+        try {
+            for (const hard of [false, true]) {
+                const sim = new Sim({
+                    hard,
+                    grid: makeGrid(field(), 1000, 1000),
+                    mapId: several.id,
+                    characterId: "warrior",
+                    metaStats: emptyStats(),
+                    seed: 1,
+                    spawnX: 1018.5,
+                    spawnY: 1010.5,
+                });
+                sim.heroes[0].weapons = [];
+                sim.player.invulnerable = 1e6;
+                toRoomSecond(sim, 31);
+                const bosses = sim.enemies.filter((enemy) => enemy.boss && !enemy.dead);
+                expect(bosses).toHaveLength(hard ? 3 : 2);
+            }
+        } finally {
+            MAP_BY_ID.delete(several.id);
+        }
+    });
+
+    it("plays one of a floor's rolled rooms off hard, and skips to it; hard mode plays them all", () => {
+        const rolled: MapDef = {
+            ...TEST_RAID,
+            id: "test_rolled_raid",
+            raid: {
+                rooms: [
+                    room(1018, "giant_rat", 30),
+                    { ...room(1054, "giant_rat", 30), roll: { floor: 1, kind: "combat" } },
+                    { ...room(1018, "giant_rat", 30), roll: { floor: 1, kind: "combat" } },
+                    room(1054, "giant_rat", 80),
+                ],
+                minWaveSeconds: 0,
+                rolls: { combat: 1, puzzle: 0 },
+            },
+        };
+        MAP_BY_ID.set(rolled.id, rolled);
+        try {
+            const kept = new Set<number>();
+            for (let seed = 1; seed <= 8; seed++) {
+                const sim = new Sim({
+                    grid: makeGrid(field(), 1000, 1000),
+                    mapId: rolled.id,
+                    characterId: "warrior",
+                    metaStats: emptyStats(),
+                    seed,
+                    spawnX: 1018.5,
+                    spawnY: 1010.5,
+                });
+                sim.heroes[0].weapons = [];
+                const skipped = [1, 2].filter((i) => sim.raidSkipped[i]);
+                expect(skipped.length).toBe(1);
+                toRoomSecond(sim, 31);
+                killBosses(sim);
+                toRoomSecond(sim, 38);
+                expect(sim.raidRoom).toBe(skipped[0] === 1 ? 2 : 1);
+                kept.add(sim.raidRoom);
+            }
+            // Both get their turn
+            expect(kept.size).toBe(2);
+            const hard = new Sim({
+                grid: makeGrid(field(), 1000, 1000),
+                mapId: rolled.id,
+                hard: true,
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                seed: 1,
+                spawnX: 1018.5,
+                spawnY: 1010.5,
+            });
+            expect(hard.raidSkipped.some(Boolean)).toBe(false);
+        } finally {
+            MAP_BY_ID.delete(rolled.id);
+        }
+    });
+
     it("rolls the Theatre's uniques from its chest, more often with more points", () => {
         const sim = raid();
         Object.assign(sim, { map: getMap("theatre_of_blood") });
@@ -320,23 +464,26 @@ describe("raids", () => {
                     (e) => e.type === "notice" && e.message.includes("nothing you haven't found"),
                 ),
         ).toBe(true);
-        // Every purple found but a hard one left: no chance to show, the hard roll still made
+        // Every purple found but a hard one left: the points' roll is for it too, beside the hard
+        // roll, and the chance shown is both
         sim.trophies.clear();
         sim.trophies.add(normal[0].id);
+        const both = 1 - (1 - PURPLE_CHANCE[1]) * (1 - HARD_UNIQUE_CHANCE);
         let hardGiven = 0;
         for (let i = 0; i < 200; i++) {
             sim.trophies.delete(hard[0].id);
             sim.takeEvents();
             sim["openRaidChest"]();
-            expect(sim.heroes[0].raidChest!.chance).toBe(0);
-            expect(sim.heroes[0].raidChest!.purpleLeft).toBe(false);
+            expect(sim.heroes[0].raidChest!.chance).toBeCloseTo(both);
+            expect(sim.heroes[0].raidChest!.purpleLeft).toBe(true);
+            expect(sim.heroes[0].raidChest!.allFound).toBe(false);
             const found = sim.heroes[0].raidChest!.found;
             hardGiven += found.length;
             if (found.length === 0) {
                 expect(sim.takeEvents()).toContainEqual(
                     expect.objectContaining({
                         type: "notice",
-                        message: "The chest holds no unique this time.",
+                        message: `The chest holds no unique this time (${Math.round(both * 100)}% chance).`,
                     }),
                 );
             }
@@ -352,6 +499,7 @@ describe("raids", () => {
         const notices = all.takeEvents().flatMap((e) => (e.type === "notice" ? [e.message] : []));
         expect([...all.trophies]).toEqual([]);
         expect(all.getResult().raidChest!.chance).toBe(0);
+        expect(all.getResult().raidChest!.allFound).toBe(true);
         expect(notices.some((m) => m.includes("nothing you haven't found"))).toBe(true);
     });
 
@@ -390,7 +538,7 @@ describe("raids", () => {
 
     it("has every raid boss call in the raid's Nylocas, which shoot", () => {
         const tob = MAP_BY_ID.get("theatre_of_blood")!;
-        const bosses = new Set(tob.raid!.rooms.map((r) => r.boss));
+        const bosses = new Set(tob.raid!.rooms.map((r) => r.boss!));
         for (const id of [...bosses]) {
             const rises = getEnemy(id).boss?.rises?.into;
             if (rises) {
@@ -481,7 +629,7 @@ describe("raids", () => {
         }
     });
 
-    it("lists its raids' rooms in order, each with a boss", () => {
+    it("lists its raids' rooms in order, each with a boss, a puzzle or only waves, the last a boss", () => {
         // The Theatre's rooms; the Tombs of Amascut's paths are its own (MapDef.tombs)
         for (const map of RAID_MAPS.filter((m) => m.raid)) {
             const rooms = map.raid!.rooms;
@@ -489,7 +637,13 @@ describe("raids", () => {
             const bossEvents = map.events.filter(
                 (e) => e.kind === "boss" || e.kind === "finalBoss",
             );
-            expect(bossEvents.map((e) => e.enemyId)).toEqual(rooms.map((r) => r.boss));
+            expect(bossEvents.map((e) => e.enemyId)).toEqual(
+                rooms.flatMap((r) => (r.boss ? [r.boss] : [])),
+            );
+            for (const r of rooms.filter((r) => !r.boss && !r.puzzle)) {
+                expect(r.waves.length).toBeGreaterThan(0);
+            }
+            expect(rooms.at(-1)!.boss).toBeDefined();
             expect(bossEvents.at(-1)!.kind).toBe("finalBoss");
         }
     });
@@ -1313,6 +1467,17 @@ describe("expert mode", () => {
         boss.hp = Math.floor(boss.maxHp * realm.at[1]);
         sim["stepOrdeal"](boss);
         expect(boss.bossState!.ordeal).toBeDefined();
+    });
+
+    it("leaves every pool to smother on the floor, harmless (the Olm's siphon had neither)", () => {
+        const pools = ENEMIES.flatMap((e) => e.boss?.attacks ?? []).filter(
+            (a) => a.ground?.smother,
+        );
+        expect(pools.length).toBeGreaterThan(1);
+        for (const attack of pools) {
+            expect(attack.ground!.lingers, attack.name).toBeDefined();
+            expect(attack.damage, attack.name).toBe(0);
+        }
     });
 
     it("has Xarpus rise only once his exhumeds are smothered, those left healing him", () => {

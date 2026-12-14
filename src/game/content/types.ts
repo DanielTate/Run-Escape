@@ -158,6 +158,9 @@ export type EnemyDef = {
     // Prays against these styles: weapons' hits of them do this share of their
     // damage (the Theatre of Blood's bosses, in a raid that's melee's)
     protects?: { styles: CombatStyle[]; damage: number };
+    // Hard mode's prayer in its place (the Chambers' Challenge Mode, where each boss resists what
+    // it does in OSRS, so one style alone crawls): getProtects
+    hardProtects?: { styles: CombatStyle[]; damage: number };
     // On a raid's expert mode, only this style's weapons hurt it (the Nylocas:
     // grey melee, green ranged, blue magic). Everything else still does.
     onlyStyle?: CombatStyle;
@@ -178,6 +181,19 @@ export type EnemyDef = {
     // message: the notice when it drops. look: an NPC it's drawn as while
     // shielded instead, as the game has a shielded version of it (Pest
     // Control's portals).
+    // Drawn by its fight, not as its NPC (the Great Olm's head and claws, which are locs in the wall:
+    // the NPC's only what's hit)
+    unseen?: boolean;
+    // Only hurt up close: a hit from a hero further than reach tiles from its edge does share of
+    // its damage (the Guardians: OSRS's pickaxes, as a reach rule)
+    upClose?: { reach: number; share: number };
+    // Challenge Mode: once killed, it grows back where it stood this many seconds later, once
+    // (the Muttadiles' meat tree)
+    regrows?: number;
+    // Drawn as this loc's model instead of its NPC's, or this spot animation's, scaled (Vasa's
+    // Glowing crystal: the NPC's model is an invisible hitbox, and OSRS shows the crystal as
+    // scenery; Vespula's portal, whose model draws nothing here)
+    locLook?: { locId?: number; spotAnim?: number; scale?: number };
     shield?: {
         seconds: number;
         spotAnim?: number;
@@ -241,6 +257,8 @@ export type EnemyDef = {
         arm?: number;
         damage: number;
         radius: number;
+        // Its hit's name, as a boss attack's, for Combat Achievements (a Lizardman shaman's spawn)
+        name?: string;
         floor?: FloorActionDef;
         sound?: number;
         shatter?: {
@@ -739,6 +757,44 @@ export type GroundPatternDef = {
     smother?: { seconds: number; heal: number; healSpotAnim?: number; smotheredSpotAnim?: number };
 };
 
+// The Great Olm (the Chambers of Xeric): a head in one wall that can't be hurt while either of
+// its claws stands, `left` and `right` (enemy ids), risen at the first of `sides` (world tiles of
+// each) and swapped to the other each time both fall, `handPhases` times (`hardHandPhases` on hard
+// mode, Challenge Mode's fourth); then the head alone.
+// Each of those phases has one of `powers` (its attacks with BossAttackDef.power), the last of
+// them all. While it sinks and swaps (`sink`), it does only `sink.attack`, every `sink.every`
+// seconds. Every `specialEvery` seconds it does the next of `specials`, in order, unless its left
+// claw's clenched: taking `clench.share` of its hitpoints within `clench.window` seconds, it
+// can't be hurt for `clench.seconds`.
+export type OlmDef = {
+    left: string;
+    right: string;
+    sides: {
+        head: { x: number; y: number };
+        left: { x: number; y: number };
+        right: { x: number; y: number };
+    }[];
+    handPhases: number;
+    hardHandPhases?: number;
+    powers: string[];
+    sink: { seconds: number; attack: string; every: number; message: string };
+    specials: string[];
+    specialEvery: number;
+    hardSpecialEvery?: number;
+    clench: { share: number; window: number; seconds: number; message: string };
+    // Its frames in the wall as the game draws them (GameView.drawOlm, OLM_WALL), a side each: their
+    // middles in world tiles, turned yaw
+    frames?: {
+        yaw: number;
+        head: { x: number; y: number };
+        left: { x: number; y: number };
+        right: { x: number; y: number };
+    }[];
+    // On screen as each phase begins, with its power's name in place of {power}, and the last's
+    riseMessage: string;
+    headMessage: string;
+};
+
 // One of Akkha's four quadrants' elements: what it does to whoever's hit in it (on top of the
 // damage), its spot animation, the trailing orb dropped in it (an enemy, only drawn), its symbol,
 // and its colour: its symbol's and the funnel of light round it as it lights up for Memory Blast,
@@ -966,6 +1022,8 @@ export type BossOrdealDef = {
     opener?: string;
     message: string;
     endMessage: string;
+    // A hit stops at its next share till that one's begun, so no build skips it (the Chambers')
+    held?: boolean;
 };
 
 // A boss's corpse flowers: lines cross near the player, and the quarters but
@@ -1065,6 +1123,8 @@ export type BossAttackDef = {
     radius?: number;
     // Surges: total length of the lane; otherwise it runs across the arena.
     surgeLength?: number;
+    // The Great Olm's: used only in phases with this power (OlmDef.powers)
+    power?: string;
     // Swings: hits only a wedge this many radians across, in the way the boss
     // faced as it began, and under the boss (around it, underRadius tiles).
     // coneAlpha: how much more solid its wedge and the circle under the boss are drawn: a big
@@ -1157,6 +1217,9 @@ export type BossAttackDef = {
     // Blasts: the boss jumps onto the spot the player stood on, landing as it
     // hits (one of several, the first)
     leap?: boolean;
+    // Faded into the dark for its windup: out of reach (Enemy.shieldEnd) and drawn dark till it
+    // lands (a teleport's: the Skeletal mystics, borrowed from Ocellus)
+    fades?: boolean;
     // Used again this many more times straight after, each wound up for
     // windup seconds, before the boss's usual interval: dashes back to back,
     // claws again and again. A surge's lane and a ground attack's spots are
@@ -1207,8 +1270,12 @@ export type BossAttackDef = {
         look?: string;
     };
     // Blasts: what lands, drawn falling into each circle from height tiles up over the windup,
-    // as this enemy's model playing its walk (Ba-Ba's boulder, spinning), scale times its size
-    falls?: { look: string; height: number; scale: number };
+    // as this enemy's model playing its walk (Ba-Ba's boulder, spinning), or this spot animation
+    // (the Olm's crystals), scale times its size
+    falls?: { height: number; scale: number } & (
+        | { look: string }
+        | { spotAnim: number; look?: never }
+    );
     // Blasts: marked by a shadow on the floor rather than a red circle, with this spot animation
     // played at each spot over the windup (the debris coming down ahead of Ba-Ba's boulder)
     shadow?: { debrisSpotAnim?: number };
@@ -1280,10 +1347,11 @@ export type BossAttackDef = {
     // the way it faced as it began, rather than round it (a lunge)
     // dash: the boss goes that far along it as it lands, stopping short at anything in its
     // way, and stunned if that's one of the map's pillars (BossDef.guard); a rock left by
-    // leavesCover only stops it short (a surge's stopped and stunned by such a rock)
+    // leavesCover only stops it short (a surge's stopped and stunned by such a rock), unless
+    // rocks: then it's stunned by one as by a pillar (the Guardians' charge into their rockfall)
     // track: for this many seconds of its windup the strip turns after the nearest player (no
     // quicker than LINE_TRACK_TURN), then it's locked: a step taken too soon is followed
-    line?: { width: number; length: number; dash?: number; track?: number };
+    line?: { width: number; length: number; dash?: number; track?: number; rocks?: boolean };
     // A miss (no one's hit) leaves its guard down for this many seconds (BossDef.guard): a swing
     // or blast, a wave or boomerang that reached no one, a surge that crossed without hitting
     // anyone, a ground mark that landed on no one
@@ -1530,7 +1598,9 @@ export type BossAttackDef = {
     };
     // At most one of the attacks in this group every seconds (whichever it was): void entities
     // that come every 20 s, a Rift or a Siphon
-    spaced?: { group: string; seconds: number };
+    // shared: kept by every boss with the group, so several fought together take turns (the
+    // Lizardman shamans' jumps)
+    spaced?: { group: string; seconds: number; shared?: boolean };
     cycle?: {
         period: number;
         stagger: number;
@@ -2177,12 +2247,22 @@ export type BossDef = {
     // faster, and uses its enraged attacks too. What it says when it is.
     // partner: when a boss with one of these ids dies, it's enraged at once (if it's up), with
     // shout and message, its interval times tempo rather than the usual enraged one (the Scarab
-    // Mages: kill one and the other's furious)
+    // Mages: kill one and the other's furious); last: only once every one of them's dead (the
+    // last Vanguard standing). into: it comes up as this enemy instead of enraging, on the
+    // nearest free ground, playing seq (the big Muttadile out of her pool once her baby's dead)
     enrage: {
         message: string;
         shout?: string;
         at?: number;
-        partner?: { ids: string[]; shout?: string; message?: string; tempo?: number };
+        partner?: {
+            ids: string[];
+            shout?: string;
+            message?: string;
+            tempo?: number;
+            last?: boolean;
+            into?: string;
+            seq?: number;
+        };
     };
     // Calls in enemies around itself as its hitpoints drop to each fraction
     // (Kree'arra's bodyguards); a form it gets up as (rises.into)
@@ -2197,9 +2277,52 @@ export type BossDef = {
         shout?: string;
         // Pulls the party into the realm first, on a map of two worlds (RealmRuleDef)
         realm?: boolean;
+        // At this spot (world tiles) rather than round the boss (the Muttadiles' meat tree)
+        at?: { x: number; y: number };
     }[];
     // While any of these enemies is up, it takes this share of what hits it (K'ril's bodyguards)
     pact?: { enemyIds: string[]; taken: number };
+    // Hit while its pact holds, it sends its pact's first enemy (enemyId) across its front with
+    // that one's attack (by name, a surge), every seconds at most, the other way each time
+    // (Vespula's strafe before her portal)
+    provokes?: { enemyId: string; attack: string; every: number };
+    // Down to below of its hitpoints, it lands as into (an enemy: its grounded look, with these
+    // same boss rules) for seconds, doing nothing, then flies again as itself with heal of its
+    // hitpoints back. It never goes below 1 hitpoint (Vespula: only her portal's end is hers).
+    lands?: {
+        below: number;
+        seconds: number;
+        into: string;
+        heal: number;
+        seq?: number;
+        riseSeq?: number;
+        message: string;
+        riseMessage: string;
+    };
+    // Fought with others that burrow too (the Vanguards): every `every` seconds (between the two,
+    // half that on hard mode) they all sink (sinkSeq, each its own) and cross under the floor as
+    // into (an enemy: the shell they cross as, unhittable, with these same burrows) over walk (its
+    // attack, a surge), each to the next of at's spots round from where it was, and come up
+    // there (riseSeq). The first of them alive keeps the time.
+    burrows?: {
+        every: [number, number];
+        at: { x: number; y: number }[];
+        into: string;
+        walk: string;
+        sinkSeq?: number;
+        riseSeq?: number;
+        message: string;
+    };
+    // Kept level with the others that have one (the Vanguards): the healthiest more than gap of
+    // its hitpoints ahead of the lowest and they're all healed to full, and burrow (burrows) at
+    // once. Past warn, spotAnim swirls over those two, and message is said the first time.
+    balance?: {
+        gap: number;
+        warn: number;
+        spotAnim: number;
+        message: string;
+        resetMessage: string;
+    };
     // A shield that slides back and forth between the boss and the player,
     // which its blockable attacks can't get through (like TzKal-Zuk's
     // ancestral glyph in OSRS). Its line is distance tiles from the boss towards where the
@@ -2270,6 +2393,8 @@ export type BossDef = {
     akkha?: AkkhaDef;
     kephri?: KephriDef;
     zebak?: ZebakDef;
+    // The Great Olm (OlmDef): a head in the wall and its two claws
+    olm?: OlmDef;
     // Ba-Ba's rolling stones (the Tombs of Amascut): at each of these shares of her hitpoints she
     // can't be hurt for seconds, and does only these: boulders rolling across the arena in rows
     rollingStones?: BossOrdealDef;
@@ -2284,6 +2409,54 @@ export type BossDef = {
         seq: number;
         message: string;
         wakeMessage: string;
+    };
+    // Every `every` of its attacks it goes back to `at` (world tiles; one of them, picked each
+    // time) with its `walk` attack (a surge, through whoever's in its way), and stays there
+    // `seconds` with `seq`, healing `heal` of its hitpoints a second and doing only `attack`, every
+    // `interval` seconds. Then it's enraged (its `enraged` attacks, quicker, tinted) for `fury`
+    // attacks, if it has a fury (Tekton at his anvil).
+    retreat?: {
+        every: number;
+        at: { x: number; y: number }[];
+        walk: string;
+        seconds: number;
+        seq: number;
+        heal: number;
+        attack: string;
+        // On hard mode, every other one of its attacks there is this instead (Tekton's lava)
+        hardAttack?: string;
+        interval: number;
+        fury?: number;
+        message: string;
+        // What it draws on there (Vasa's crystals): enemyId called up at the spot of summon.at that
+        // goes with its spot in at, as it gets there, with its tether (an attack, by name) cast at
+        // once. It can't be hurt while one stands, and killing them ends its stay, unhealed: it
+        // heals (all of seconds' heal at once) only for a whole stay. On hard mode every hardEvery
+        // stays, a second one comes up at the spot across from it.
+        summon?: {
+            enemyId: string;
+            at: { x: number; y: number }[];
+            tether: string;
+            hardEvery?: number;
+        };
+        // An attack (by name) it opens the fight with, and uses as it leaves after a whole stay
+        // (Vasa's teleport)
+        then?: string;
+        // It goes once its hitpoints are down to share of them rather than every `every`
+        // attacks, at most times times (the Muttadiles, below half)
+        below?: { share: number; times: number };
+        // It goes at each of these shares of its hitpoints too, whichever comes first, these or
+        // `every`, and a hit stops at the next till a stay at or under it is over: however hard
+        // it's hit, it's to the anvil and back (Tekton's, so a quick kill still sees his lava)
+        shares?: number[];
+        // Hit for share of its hitpoints while it's there (counted past any share's floor) and
+        // its stay's broken off: no more heal, no fury, stunned for stun seconds and its guard
+        // down for open (BossDef.guard), saying shout. Tekton's repair, so his anvil's a race
+        breakable?: { share: number; open: number; stun: number; shout?: string; message?: string };
+        // It goes to this enemy (by id) rather than to at, standing beside it, and only while
+        // one's up: killed, there's no going, and a stay's over unhealed from then. Each stay's
+        // heal is an enemyHealed from it (the Muttadiles' meat tree)
+        to?: string;
     };
     // Further than this from the player, it blinks back to about keep tiles
     // from them (a fight across a big arena stays on the screen). With jump,
@@ -2839,14 +3012,15 @@ export type CombatTaskType =
 
 // What a kill has to be without, from its boss's arrival to its kill: hits from the boss,
 // damage from these attacks by name, any damage at all, a hit while cursed, a sleepwalker
-// reaching it, or a healer (Phosani's parasites) healing it. Damage and hits while cursed let
-// through the goal's except.
+// reaching it, a healer (Phosani's parasites) healing it, or one of the map's bosses landing
+// (BossDef.lands: Vespula). Damage and hits while cursed let through the goal's except.
 export type CombatAvoid =
     | "hits"
     | "damage"
     | "hurtCursed"
     | "sleepwalkers"
     | "heals"
+    | "landed"
     | { attacks: string[] };
 
 // What a run has to keep to while it beats its map
@@ -2864,7 +3038,7 @@ export type CombatRules = {
     noSupplies?: boolean;
     // No sleepwalker reaching its boss
     noSleepwalkers?: boolean;
-    // The Tombs of Amascut: no death (each one a room started over)
+    // No death: a revive's one, and in the Tombs of Amascut each room started over
     noDeaths?: boolean;
     // Under the cold (ColdRuleDef): never frozen solid
     noFreezing?: boolean;
@@ -2888,7 +3062,8 @@ export type CombatGoal =
       }
     // Over every solo run: count of these killed in all; each: one of each of them (count is then
     // their number)
-    | { kind: "killCount"; enemyIds: string[]; count: number; each?: boolean }
+    // (hard: only kills on hard mode count)
+    | { kind: "killCount"; enemyIds: string[]; count: number; each?: boolean; hard?: boolean }
     | { kind: "endlessRound"; round: number; hard?: boolean }
     // In one run: a phased boss reaching this phase (counted from 1)
     | { kind: "reachPhase"; bossId: string; phase: number }
@@ -2897,10 +3072,12 @@ export type CombatGoal =
     // last stand rather than its arrival. except: attacks whose damage doesn't count, as
     // nothing the player does can stop it (a mark, the sleepwalkers' blast). healers: only heals
     // by these count against "heals" (Phosani's egg-hatched parasites, not one that bursts out of
-    // the player beside her)
+    // the player beside her). all: every one of bossIds killed, not one (several at once: the
+    // Vanguards)
     | {
           kind: "kill";
           bossIds: string[];
+          all?: boolean;
           without?: CombatAvoid[];
           within?: number;
           from?: "finale";
@@ -2911,8 +3088,8 @@ export type CombatGoal =
     | { kind: "killEachWithin"; bossIds: string[]; seconds: number }
     // Each of the map's bosses killed before the next one's due (its events), up to the last
     | { kind: "killBeforeNext"; mapId: string }
-    // count of this boss killed within this many seconds, first to last
-    | { kind: "killTogether"; bossId: string; count: number; seconds: number }
+    // count of these bosses killed within this many seconds, first to last
+    | { kind: "killTogether"; bossIds: string[]; count: number; seconds: number }
     // Beat the map (maps: these, the campaign's from this one on, or any), keeping to these. hard:
     // on hard mode; within: seconds; damage: taken at most, leaving out except's attacks (as a
     // kill's); hpAbove: never below this fraction. What the run's set up with, as it starts:
@@ -2957,6 +3134,10 @@ export type CombatGoal =
     // The Tombs of Amascut: this path's puzzle room beaten without a mistake in it (Sim's
     // tombsMistake: a pillar or vent left, a spill, a wrong step, a beam or orb)
     | { kind: "perfectRoom"; path: string }
+    // A raid room's puzzle of this kind solved without a mistake once it's under way (Sim's
+    // raidPuzzleMistake: the Chambers' crabs, an orb wasted once a crystal's lit; the Tightrope, a
+    // guard killed)
+    | { kind: "cleanPuzzle"; puzzle: string }
     // In one run, each of these tasks' goals met, whether they were done before or not (none of
     // them another allOf); win: and the map beaten
     | { kind: "allOf"; taskIds: string[]; win?: boolean };
@@ -3224,8 +3405,9 @@ export type MapDef = {
     // More on the early maps, which a player with everything bought walks
     // through, and less on the late ones, which are hard enough already.
     // bullets: what its bosses' patterns' bullets a volley are multiplied by, with their gaps kept
-    // as wide (a raid's, and so its expert mode's too)
-    hard?: { hp: number; damage: number; bullets?: number };
+    // as wide (a raid's, and so its expert mode's too). crowd: what everything but its bosses
+    // takes in place of hp and damage (the Chambers' Challenge Mode is its bosses')
+    hard?: { hp: number; damage: number; bullets?: number; crowd?: number };
     waves: WaveDef[];
     events: RunEventDef[];
     // The countdown before the final boss, and the victory title
@@ -3584,6 +3766,9 @@ export type ColdRuleDef = {
         // One puff over a vent's cloud, this much bigger, rather than five (his room's nine
         // vents' puffs are heavy for a phone)
         puffOne?: number;
+        // The brazier's own lit loc, drawn while it burns over the map's own unlit one, in place of
+        // the bowl and fire (the Ice demon's room, whose braziers are the map's)
+        litLocId?: number;
     };
 };
 
@@ -4758,7 +4943,17 @@ export type RaidDef = {
     rooms: RaidRoomDef[];
     // Seconds of waves a room has at the least (60 when unset)
     minWaveSeconds?: number;
+    // Off hard mode, how many of each floor's rooms with a `roll` a raid keeps, picked at random as
+    // it starts (the Chambers of Xeric's layouts); the rest are skipped. Hard mode plays them all.
+    rolls?: Record<RaidRollKind, number>;
+    // Has an expert mode, opened by a win on hard (the Theatre's)
+    expert?: boolean;
+    // The raid points that make the chest's best chance of a purple (PURPLE_POINTS when unset):
+    // a raid of more rooms earns more over a clear
+    purplePoints?: number;
 };
+
+type RaidRollKind = "combat" | "puzzle";
 
 // What a raid's supply chest sells between rooms, for raid points (like the Theatre of Blood's
 // supplies): hitpoints back, or a boost for a while
@@ -4791,8 +4986,14 @@ export type RaidRoomDef = {
     at: number;
     waves: WaveDef[];
     events: RunEventDef[];
-    boss: string;
+    // None for a hall that's only waves (the Chambers of Xeric's scavengers): on to the next room
+    // once its time's up
+    boss?: string;
     bossHp?: number;
+    // More bosses at once with it, each with bossHp and at its spot (the Vanguards): the room's
+    // cleared once they're all down. hard: only in hard mode (Challenge Mode's third shaman);
+    // hp: its own hitpoints rather than bossHp (the big Muttadile)
+    others?: { boss: string; at: { x: number; y: number }; hard?: boolean; hp?: number }[];
     // Seconds its boss can take for all of a room's speed points (getRoomPoints): what its fight's
     // tuned to take a strong player
     par: number;
@@ -4800,6 +5001,150 @@ export type RaidRoomDef = {
     // darker), and the world washed with this colour ("#rrggbb", multiplied over it in the
     // shader, so white is no change)
     hall?: { brightness?: number; wash?: string };
+    // A room a raid off hard mode may skip (RaidDef.rolls): its floor, and what kind it's rolled as
+    roll?: { floor: number; kind: RaidRollKind };
+    // A puzzle to solve before its boss turns up (Sim.stepRaidPuzzle): the room's cleared once
+    // it's solved and its boss is dead (or solved, in a room with no boss)
+    puzzle?: RaidPuzzleDef;
+};
+
+// A raid room's puzzle (RaidRoomDef.puzzle), by its kind
+export type RaidPuzzleDef =
+    | IceDemonPuzzleDef
+    | CrabsPuzzleDef
+    | TightropePuzzleDef
+    | ThievingPuzzleDef;
+
+// The Chambers of Xeric's Thieving room, a room with no boss. Its chests (each one's tile: cut out
+// of the room and drawn by the puzzle, as look.closed, look.grubs while it has grubs and look.open
+// emptied) open as a hero stands on one (within reach of its middle). Most hold grubs
+// (grubs.min to grubs.max); poison.chests of them, picked as the room starts, a poison cloud
+// instead (poison.spotAnim, hurting whoever's within poison.radius poison.damage every poison.every
+// seconds, for poison.seconds), each with a tell for the observant (poison.tell, dripping off it
+// every poison.tellEvery seconds); and one a swarm of bats (bats.count of bats.enemyId for each
+// hero). A hero carries grubs.carry at most, the rest left in the chest; a chest of grubs emptied
+// shuts again grubs.refill seconds later, to be searched again. Within trough.reach of the
+// trough they're fed to the corrupted scavenger (scavenger.enemyId at scavenger.at, never hurt),
+// one every feed seconds; goal grubs (perHero more for each hero past the first) and it's full
+// and asleep (scavenger.asleepId): the room's done. Left unfed hungry.after seconds it loses a grub
+// every hungry.every seconds. The crowd comes in meanwhile, as the Ice demon's. On hard, hard's
+// goal and poisoned chests instead.
+export type ThievingPuzzleDef = {
+    kind: "thieving";
+    chests: { x: number; y: number }[];
+    look: { closed: number; open: number; grubs: number };
+    reach: number;
+    grubs: { min: number; max: number; carry: number; refill: number };
+    poison: {
+        chests: number;
+        damage: number;
+        every: number;
+        seconds: number;
+        radius: number;
+        spotAnim: number;
+        tell: number;
+        tellEvery: number;
+    };
+    bats: { enemyId: string; count: number };
+    scavenger: { enemyId: string; asleepId: string; at: { x: number; y: number } };
+    trough: { x: number; y: number; reach: number };
+    feed: number;
+    goal: number;
+    perHero: number;
+    hard: { goal: number; poisonChests: number };
+    hungry: { after: number; every: number };
+    crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
+};
+
+// The Chambers of Xeric's Tightrope, a room with no boss. Its guards (deathly rangers and mages,
+// standing still where they are, out in the chasm) fire across the rope together every `every`
+// seconds (hardEvery on hard), each down the rope's tiles within lane tiles of its own column,
+// warned warn seconds before: a hit's the guard's own damage, named its attack. The guards can't
+// be hit (EnemyDef.unhittable), so the crossing's timing is the puzzle. The keystone (drawn as keystone.locId) is taken standing within its
+// reach and carried back to the barrier (drawn as barrier.locId, turned yaw): there the room's
+// done, and the guards still up are gone. A carrier who goes down drops it back where it was.
+export type TightropePuzzleDef = {
+    kind: "tightrope";
+    rope: { y: number; x0: number; x1: number };
+    guards: { enemyId: string; x: number; y: number; attack: string; impact: number }[];
+    lane: number;
+    every: number;
+    hardEvery: number;
+    warn: number;
+    // Keystones the barrier takes, one a crossing there and back (hardTrips on hard)
+    trips: number;
+    hardTrips: number;
+    keystone: { x: number; y: number; locId: number; reach: number };
+    barrier: { x: number; y: number; locId: number; yaw: number; reach: number };
+};
+
+// A Jewelled crab's colour, and an orb's
+export type CrabColour = "white" | "red" | "green" | "blue";
+
+// The Chambers of Xeric's Jewelled crabs, a room with no boss. An orb comes out of the carving
+// (orb.at, heading orb.dx, orb.dy) orb.every seconds after the last one's gone, orb.speed tiles a
+// second, always turning right off a crab or a wall, for orb.life tiles at most. A white orb takes
+// the colour of a crab it meets; a coloured one fizzles on a crab of another colour. A crystal
+// (its tile, and the colour of orb it wants) is lit by an orb of that colour, and drawn as
+// litLocId; an orb of another colour fizzles on it. Each crystal has its crab, on one of its spots
+// picked as the room starts, cycling its colours every crabs.cycle seconds; standing within
+// crabs.reach of it holds its colour, and crabs.hold seconds after (hardHold on hard). Once its
+// crystal's lit the crab scuttles off, and once all are the room's done. The crabs' ids are by
+// colour, and orb.look is what an orb's drawn as (never spawned); the crowd comes in meanwhile,
+// as the Ice demon's
+export type CrabsPuzzleDef = {
+    kind: "crabs";
+    orb: {
+        at: { x: number; y: number };
+        dx: number;
+        dy: number;
+        every: number;
+        speed: number;
+        life: number;
+        look: string;
+    };
+    crystals: { x: number; y: number; wants: CrabColour; spots: { x: number; y: number }[] }[];
+    litLocId: number;
+    crabs: {
+        ids: Record<CrabColour, string>;
+        cycle: number;
+        hold: number;
+        hardHold: number;
+        reach: number;
+    };
+    crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
+};
+
+// The Chambers of Xeric's Ice demon: a storm's cold over the room while it's on (cold, a
+// ColdRuleDef whose braziers start out and are lit only by kindling). Standing within reach tiles
+// of a sapling cuts a kindling every cut seconds, carry at most; by a brazier (within the cold's
+// braziers.reach) each is fed in a kindling every feed seconds, burning burn seconds more, up to
+// most. Every brazier lit for melt seconds (each one out slows it by a quarter) melts the demon out
+// of his ice: the room's boss. Meanwhile icefiends come out of the storm (at, by the mound) every
+// `every` seconds while fewer than `most` are up (in pairs on hard), walk to a lit brazier and,
+// stood at it for snuff seconds, put it out; and the room's crowd comes in, one every crowd.every
+// seconds while fewer than crowd.most are up. Till he's out, the storm (stormLocId) stands where
+// he'll rise (the room's bossAt), so there's something of him to see
+export type IceDemonPuzzleDef = {
+    kind: "ice_demon";
+    cold: ColdRuleDef;
+    stormLocId: number;
+    saplings: { x: number; y: number }[];
+    reach: number;
+    kindling: { cut: number; carry: number; feed: number; burn: number; most: number };
+    melt: number;
+    icefiends: {
+        enemyId: string;
+        at: { x: number; y: number };
+        every: number;
+        most: number;
+        snuff: number;
+    };
+    crowd: { enemies: { id: string; weight: number }[]; every: number; most: number };
+    // Out, he freezes over again at each of these shares of his hitpoints (a hit stops at the
+    // next till then): the storm's back, every brazier out, and he can't be hurt till melt more
+    // seconds of every brazier lit have melted him out again (the Chambers' own, not OSRS's)
+    refreeze?: { at: number[]; melt: number; message: string };
 };
 
 // A fun map runs endless from the start: there's no final boss, and a new
@@ -4902,6 +5247,8 @@ export type ItemUse =
     | { kind: "blast"; damage: number; radius: number; spotAnim: number }
     // Experience worth this many levels at the current level
     | { kind: "xp"; levels: number }
+    // Up this many whole levels from the current one, its progress kept (the Dark relic's)
+    | { kind: "levels"; levels: number }
     // Co-op: a teammate can revive the player once more. Taken from the
     // casket at once, never kept, and only found in co-op.
     | { kind: "revive" }

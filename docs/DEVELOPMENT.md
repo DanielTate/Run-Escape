@@ -1254,13 +1254,14 @@ have low wooden bases, made from the cache's Tree stump (loc 1354, model 1635), 
 passable foliage: Karamja's loc 1398 even shares its model with a "Plant" (loc 1390) you can walk
 through. The Jungle plants get one wherever they stand. The Barrows' Plants are generic, standing
 all over the world (Kourend, Varlamore, Lumbridge, Slepe beside it on the Theatre of Blood's map),
-so they only get one in the Barrows map's squares (`BARROWS_SQUARES`, its arena), which
-`SdMapDataLoader` passes it. `src/mapviewer/webgl/loc/PlantBarriers.ts` adds them to the static
-render list in `SdMapDataLoader`, not to the scene or cache definitions: collision, pathfinding and
-the minimap stay unchanged. It copies the model, scales it to sit under the plant's leaves, keeps
+so they only get one in the Barrows arena's squares. The Wilderness arena's blocking Skeleton and
+Bones locs get the same bases, sized to the bones even when they span several tiles.
+`src/mapviewer/webgl/loc/SceneryBarriers.ts` adds them to the static render list in `SdMapDataLoader`,
+not to the scene or cache definitions: collision, pathfinding and the minimap stay unchanged. It
+copies the stump model, scales it to sit under the scenery (at most a tile wide for plants), keeps
 one copy for each size in a map square, and fits each to the terrain. A plant still blocks out to
-its leaves, past the base. Plants with `clipType` 0 get none, and animated or
-transforming plants never reach the list (`getSceneLocs` keeps them as entities). Without the
+its leaves, past the base. Locs with `clipType` 0 get none, and animated or transforming locs
+never reach the list (`getSceneLocs` keeps them as entities). Without the
 stump model it logs an error and draws no bases, rather than failing the map square. Keep this
 decoration separate from `RegionDataLoader`'s footprints and `LocOverrides`. The slim cache's map
 pass runs the same loader, so it collects the stump model by itself.
@@ -1469,7 +1470,11 @@ A boss's fight is in its `BossDef` and `BossAttackDef`, with no boss named in `S
       stops every event till it's dead. `BossDef.enrage.partner` enrages a boss when one of its
       partners dies (`enragePartners`, from `killEnemy`), at its own `tempo`
       (`BossState.furyTempo`, in place of `ENRAGED_INTERVAL`); an attack with `enraged` and
-      `phases: [1]` is how a phased boss gets its later attacks early that way. A
+      `phases: [1]` is how a phased boss gets its later attacks early that way; with `last`, only
+      once every one of its partners is dead (the Vanguards). Three in a raid room are its boss
+      and `RaidRoomDef.others`, all bosses, so the room's cleared once they're all down; they
+      burrow and change places together (`BossDef.burrows`, `Sim.stepBurrow`) and are kept level
+      (`BossDef.balance`, `stepBalance`), both kept by the first of them alive. A
       `BossAttackDef.tether` (kind `tether`, used as it lands or as an ambient) is a beam from the
       boss to the nearest living partner for `seconds`: `Sim.tethers` (`BossTether`, cleared with
       the rest of a boss's attacks), read each tick between where the two are (`tetherEnds`), it
@@ -2106,7 +2111,9 @@ involved.
   dealing the top one face up into the row with a turn (none with `prefers-reduced-motion`); the
   row is scaled to the mat's own room (`matLayout`, measured, as the UI can be drawn bigger than
   the window), not below a size its words can be read at where the height allows, and overlaps the
-  cards where it's still too wide. The mat's slots, dealt cards and deck are a small card's size,
+  cards where it's still too wide. On the last deal, the empty deck fades out while the row
+  centres and grows into the space it leaves. Reduced motion skips both transitions. The mat's
+  slots, dealt cards and deck are a small card's size,
   as `MAT_ROW_HEIGHT` is, so they change with `.ui-tcg-small`; its faces and backs use the large
   pictures (`large` on `CardFace` and `CardBack`), as the mat draws them up to 2.4 times their
   size. A dealt card pressed shows big in the same window.
@@ -2469,6 +2476,21 @@ it.
   The next enemy's hit on them (`damagePlayer`, after Step between) takes up to `share` of their
   most hitpoints off it and pops it (`popBubble`), knocking back what's within `push` tiles as a
   weapon's knockback does, and the wait starts again. It emits `petBubble`.
+  The Olmlet's is `crystals` (`Sim.stepCrystalPet`): once `crowd` enemies are within `reach` of
+  its hero, `count` of the Olm's crystals (`spotAnim`) fall from `fall` tiles up over
+  `fallSeconds` (`Effect.fall`, drawn by `GameView`) onto the enemy with the most of the rest
+  round it, one on it and the rest `spread` tiles round it (`Hero.petCrystals`), each hitting what's
+  within `radius` as they land (`pet:olmlet`); then it waits `every` seconds. It emits nothing.
+- **Raid passives** (`PetDef.raid`, the Olmlet's and his forms'): a kind and an amount, for its
+  hero in a raid alone (`map.raid` or `map.tombs`). `createHero` keeps the pet as `Hero.raidPet`
+  only there, so nothing else reads it and a run off a raid plays as before. Each kind is read
+  where its effect is: `bossDamage` in `damageEnemy`, `bossLifesteal` at its end, `bossGuard` in
+  `damagePlayer`, `regen` in `stepPlayer`, `speed` as a stat part (`eachStatPart`, source
+  `pet`), `points` through `petPoints` (the Theatre's and the Chambers' room scores, the Tombs'
+  points). The Pet row says it (`PET_RAID_TEXT`). A pet's other forms are pets of their own with
+  `look`: their name and icon, and the trophy that brings them (the Metamorphic dust's five).
+  On a Card collection only run that trophy's card takes them along (`petCardId` in
+  `core/cardRuns.ts`, co-op's loadout check too).
 
 - **Where it goes:** just behind its player as they're drawn, which for a co-op guest's own hero
   is the predicted pose (`view.localPlayerPose`), ahead of the sim. It keeps clear of thralls, walks
@@ -3202,7 +3224,9 @@ the frames' memory is given back.
 ### Changing the balance bot
 
 The bot's steering is `scripts/game/botSteer.ts` (`botMove` for the waves, `fightMove` for a
-boss with phases), shared by `simulate-run.ts` and the dev menu's Auto play. A change to how it
+boss with phases, and the Chambers of Xeric's bosses, which have none, in `coxFightMove` and
+`coxBlastDodge`: only on that map, so no other map's sims move), shared by `simulate-run.ts` and
+the dev menu's Auto play. A change to how it
 plays moves every sim's numbers, so it has to be better where it changes anything, not only on
 average. `scripts/dev/compare-bots.ts` checks that: it plays the bot at another commit and this
 checkout's on the same seeds, and marks each number `+` (clearly better), `!` (clearly worse: by
