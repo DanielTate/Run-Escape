@@ -3,6 +3,32 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Added
+
+- The Chambers of Xeric says what each room wants of you while it's going on, under the boss's
+  bar or at the top of the screen, with the hint arrow over what to hit, stand on or carry: Vasa's
+  crystal, the meat tree, the saplings and braziers, the crab to hold and its colour, the
+  Tightrope's keystone, and more.
+- Rooms of several bosses show a bar for each, and the Great Olm and the Muttadiles show which
+  phase you're on.
+- The Ice demon's braziers show how much kindling each holds and how long it has left.
+- On Challenge Mode, each of the Vanguards' spots protects from a style, whoever's standing on it.
+
+### Changed
+
+- Each boss or puzzle room you clear in the Chambers of Xeric levels you up three times.
+- Fire spells hit the Ice demon twice as hard.
+- The Vanguards enrage when their health drifts too far apart, instead of healing back to full.
+- Challenge Mode is shorter: its bosses have less health, and its second and third halls last two
+  and a half minutes.
+- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor.
+
+### Fixed
+
+- The Great Olm's portal stays up until his bolt lands, so standing in it saves you.
+
 ## 0.42.0 - 2026-12-14
 
 ### Added
@@ -22,26 +48,6 @@ the version in the corner).
   of its own), the Twisted ancestral look and the Enhanced dark relic (7 levels).
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
-- The Chambers of Xeric's rooms of several bosses show a bar for each, and the Great Olm and the
-  Muttadiles say which phase you're on and who can't be hurt yet.
-- The Chambers of Xeric's puzzles keep what to do at the top of the screen and point to it with
-  the hint arrow: the sapling or brazier, the crab to hold and its colour, the chest or trough,
-  the Tightrope's keystone and its barrier.
-  The Ice demon's braziers show how much kindling each holds and how long it has left.
-- Fire spells hit the Ice demon twice as hard, as in OSRS.
-- Every Chambers of Xeric boss says what its mechanic wants under its bar for as long as it's on,
-  with the hint arrow over what to hit or stand on: Vasa's crystal, the meat tree, the Muttadile's
-  eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the Vanguard to
-  hit, the mystics' glow and the Great Olm's claws, head, portal and pools.
-- The Great Olm's portal stays up till his bolt lands, so standing in it saves you.
-- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor,
-  their reach outlined in red: they were too faint to see on the Chambers' dark floors.
-- The Vanguards drifting too far apart enrage rather than heal back to full, and on Challenge
-  Mode each of their spots protects from a style, whoever's standing on it.
-- The Chambers of Xeric's Challenge Mode is shorter: its bosses have less health and its halls
-  after the first last two and a half minutes.
-- Every boss and puzzle room you clear in the Chambers of Xeric levels you up three times: its
-  rooms have no waves, so your build barely grew between its halls.
 
 ### Changed
 
