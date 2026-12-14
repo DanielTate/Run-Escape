@@ -3,6 +3,13 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Changed
+
+- Raid loot, by Okaeri: it's seen flying to you as a room ends, before the supply chest and
+  before the Tombs' Nexus.
+
 ## 0.42.0 - 2026-12-14
 
 ### Added
