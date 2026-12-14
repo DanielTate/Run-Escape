@@ -21,6 +21,7 @@ the version in the corner).
 - Each boss or puzzle room you clear in the Chambers of Xeric levels you up three times.
 - Fire spells hit the Ice demon twice as hard.
 - The Vanguards enrage when their health drifts too far apart, instead of healing back to full.
+- A Guardian's charge breaks the fallen rock it runs into, so each rock stops one charge.
 - Challenge Mode is shorter: its bosses have less health, and its second and third halls last two
   and a half minutes.
 - Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor.
