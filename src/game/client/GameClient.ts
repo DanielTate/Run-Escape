@@ -3545,6 +3545,8 @@ export class GameClient implements GameFrameHandler {
         this.combat = undefined;
         this.combatViews = undefined;
         this.coopBarBoss = undefined;
+        // It holds the run's Sim, kept from being collected otherwise
+        this.bossGroupSeen = { key: "", bars: [] };
         this.bossUpTick = undefined;
         this.stopCoopTicker();
         usePortableMath(false);
