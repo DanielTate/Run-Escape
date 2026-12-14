@@ -8,6 +8,7 @@ the version in the corner).
 ### Fixed
 
 - Card packs: the deck fades out and the cards slide into place. Fixed by Deivid Smarzaro.
+- The cliff beside Vardorvis's clearing in the Stranglewood can no longer be walked on.
 
 ## 0.41.0 - 2026-12-10
 
