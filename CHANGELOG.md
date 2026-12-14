@@ -7,7 +7,7 @@ the version in the corner).
 
 ### Added
 
-- The Chambers of Xeric, by Okaeri: a raid on the Raids tab, three floors of rooms picked at
+- The Chambers of Xeric, by Okaeri: a raid on the Bosses tab, three floors of rooms picked at
   random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Each boss has
   a twist past its OSRS fight, such as Tekton's repair at his anvil and the Guardians rebuilding
   from their rubble, and the puzzles are the Jewelled crabs, the Ice demon, the Tightrope and

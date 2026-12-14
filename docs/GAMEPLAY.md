@@ -881,7 +881,7 @@ version and how to run it.
       turns faces where he'll stare and says which side, and hurts whoever hits him from in front,
       and Verzik's spider throws a ball that kills anyone outside its glowing circle. Twice the
       coins, and one of Lil' Zik's looks each clear (one you haven't got, till you have all five).
-- **The Chambers of Xeric**, on the Raids tab, open from the start: three floors under Mount
+- **The Chambers of Xeric**, on the Bosses tab, open from the start: three floors under Mount
   Quidamortem, each a hall of scavengers and then its rooms, and the Great Olm at the bottom. Each
   raid rolls which rooms it has: Tekton and the Lizardman shamans with the Jewelled crabs or the
   Ice demon on the first floor; the Vanguards and Vespula with Thieving or the Tightrope on the
