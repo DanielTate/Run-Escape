@@ -275,6 +275,43 @@ export type BossState = {
     // BossDef.naps: down until this tick (-1 when it's up), and when it next goes down
     napEnd?: number;
     nextNap?: number;
+    // BossDef.retreat: its attacks since it was last back, where it's at with one (walking
+    // back, or there until `until`, which of its spots, what it called up there), the attacks
+    // it's still enraged for after one, and how many it's been on
+    retreatAttacks?: number;
+    // (to: the uid of what it's gone to, BossDef.retreat to)
+    retreat?: {
+        until?: number;
+        nextAttack: number;
+        spot: number;
+        summons?: number[];
+        to?: number;
+        // Its last attack there was its hardAttack
+        hardLast?: boolean;
+        // BossDef.retreat shares it was at or under as it went (retreatShares, once it's back)
+        shares?: number;
+        // What it's been hit for there (BossDef.retreat breakable)
+        taken?: number;
+    };
+    retreatFury?: number;
+    retreats?: number;
+    // BossDef.retreat shares: how many of them its stays have seen to
+    retreatShares?: number;
+    // BossDef.lands: down until this tick, as what it was before it landed
+    landed?: { until: number; from: string };
+    // BossDef.burrows: under the floor, as what it was, crossing from when it's sunk (travel) to
+    // spot (at's index); the spot it was last sent to, and (the first of them alive's) when they
+    // next burrow
+    burrow?: { from: string; spot: number; travel: number };
+    burrowSpot?: number;
+    nextBurrow?: number;
+    // BossDef.balance: its swirls up until this tick, and whether it's warned yet
+    swirlUntil?: number;
+    balanceWarned?: boolean;
+    // BossDef.provokes: when it was last hit while its pact held, and when it can next send its
+    // partner
+    provoked?: number;
+    nextProvoke?: number;
     // BossDef.colours: when it next changes
     nextColour?: number;
     // BossDef.stare: the way it's staring (radians, none until it does), and when it next turns
@@ -713,6 +750,9 @@ export type Enemy = {
     // awakened by an Awakener's orb (SimOptions.awakened), drawn with a violet glow
     pocket?: { x: number; y: number; radius: number };
     awakened?: boolean;
+    // Where it walks instead of after the player, stopping there (an icefiend to the brazier it's
+    // after: Sim.stepRaidPuzzle)
+    goal?: { x: number; y: number };
     // Bosses that fight with attacks of their own
     bossState?: BossState;
     // What its hits are multiplied by beyond its def's: a boss's attacks, an
@@ -769,6 +809,8 @@ export type Enemy = {
     risingEnd: number;
     // On its way off the map (BossDef.intro)
     leaving?: EnemyLeaving;
+    // Grown back once already (EnemyDef.regrows)
+    regrown?: boolean;
     // One of a boss's totems (BossPhasesDef): its hitpoints are the charge it
     // still needs, and it can't die
     totemOf?: Enemy;
@@ -1103,6 +1145,8 @@ export type Effect = {
     yaw?: number;
     // Gone once its animation's played, however long it's kept (an impact's dust)
     once?: boolean;
+    // Falls from this many tiles up, landing as it ends (the Olmlet's crystals)
+    fall?: number;
 };
 
 // A multicannon set up by a power-up
@@ -1364,6 +1408,7 @@ export type StatSource = {
         | "relic"
         | "blessing"
         | "invocation"
+        | "pet"
         | "level";
     name: string;
     value: number;
@@ -1477,6 +1522,10 @@ type SimEventBody =
     // left too long, Crondis water spilt, a wrong Scabaras step, or Het's beam or an orb landing.
     // Nothing in the game reads it: it's for Combat Achievements (perfectRoom).
     | { type: "tombsMistake"; path: string }
+    // A wasted orb in the Chambers' crabs room (RaidPuzzleDef crabs) once a crystal's lit: one
+    // that fizzled on a colour it didn't match; a volley taken on the Tightrope. Only Combat
+    // Achievements read it (cleanPuzzle).
+    | { type: "raidPuzzleMistake"; puzzle: string }
     // A boss's big entrance has begun (the screen's going dark), and it's risen
     | { type: "bossIntro"; enemyId: string; sound: number }
     | { type: "bossRising"; enemyId: string; sound: number; x: number; y: number }
@@ -1607,6 +1656,8 @@ type SimEventBody =
     | { type: "coinsReturned"; enemyId: string; amount: number }
     // A healer (a Yt-HurKot, a parasite) healed an enemy, or fed back its shield or charge
     | { type: "enemyHealed"; enemyId: string; healerId: string }
+    // A boss came down out of the air (BossDef.lands: Vespula)
+    | { type: "bossLanded"; enemyId: string }
     // A random event's visitor came, went or did what they do; on screen for a
     // moment. sound: cache sound effect, -1 for none.
     | { type: "visitor"; message: string; sound: number }

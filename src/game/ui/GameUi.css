@@ -2896,6 +2896,12 @@
     opacity: 0.7;
 }
 
+/* Can't be used just now (InventorySlotView.locked): its icon greyed, the touch screen's too */
+.ui-inv-slot-locked img,
+.ui-inv-slot-locked canvas {
+    filter: grayscale(1) brightness(0.6);
+}
+
 .ui-inv-slot:disabled {
     cursor: default;
 }

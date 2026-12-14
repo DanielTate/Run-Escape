@@ -50,6 +50,7 @@ export const COMBAT_SPEED_SECONDS = {
     wiseOldMan: 60,
     dagannothKings: 60,
     tripleJads: 10,
+    vanguards: 10,
     phosani: 300,
     zachariah: 180,
     awakenedVardorvis: 60,
@@ -57,6 +58,10 @@ export const COMBAT_SPEED_SECONDS = {
     awakenedDuke: 110,
     awakenedLeviathan: 150,
     ocellus: 330,
+    // A whole Chambers of Xeric raid, Normal's and Challenge Mode's: up from 17 and 30 minutes once
+    // every boss had phases a quick kill can't skip
+    chambers: 1200,
+    chambersChallenge: 2100,
 };
 
 const ACT_II = ["stranglewood", "lassar_undercity", "ghorrock", "scar"];
@@ -77,6 +82,7 @@ const PHOSANI_LAST_STAND = [
     "The dream's lattice",
 ];
 const TOB = "theatre_of_blood";
+const COX = "chambers_of_xeric";
 const TOMBS = "tombs_of_amascut";
 const SANDS = "beneath_cursed_sands";
 
@@ -351,7 +357,7 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         mapId: "inferno",
         goal: {
             kind: "killTogether",
-            bossId: "jaltok_jad_finale",
+            bossIds: ["jaltok_jad_finale"],
             count: 3,
             seconds: COMBAT_SPEED_SECONDS.tripleJads,
         },
@@ -967,6 +973,229 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         type: "killCount",
         mapId: TOB,
         goal: { kind: "beatMap", maps: [TOB], expert: true },
+    },
+
+    // The Chambers of Xeric
+    {
+        // He teleports as he wakes, and again only after draining a crystal dry, healing as he
+        // does: so it's never letting him finish a siphon
+        id: "stop_drop_and_roll",
+        name: "Stop Drop and Roll",
+        description: "Kill Vasa Nistirio before his second teleport.",
+        tier: "master",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "kill", bossIds: ["vasa_nistirio"], without: ["heals"] },
+    },
+    {
+        // Never more than 40% apart (BossDef.balance), the swirl heeded
+        id: "perfectly_balanced",
+        name: "Perfectly Balanced",
+        description: "Kill the Vanguards without them resetting.",
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["vanguard_melee", "vanguard_ranged", "vanguard_magic"],
+            all: true,
+            without: ["heals"],
+        },
+    },
+    {
+        // Brought down level, then finished together before the last one's enrage
+        id: "together_well_fall",
+        name: "Together We'll Fall",
+        description:
+            "Kill all three Vanguards within " +
+            `${COMBAT_SPEED_SECONDS.vanguards} seconds of the first one dying.`,
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: {
+            kind: "killTogether",
+            bossIds: ["vanguard_melee", "vanguard_ranged", "vanguard_magic"],
+            count: 3,
+            seconds: COMBAT_SPEED_SECONDS.vanguards,
+        },
+    },
+    {
+        // Her portal broken through its shield as she flies, taking her strafes: OSRS's halberd
+        // way, Redemption keeping you up through them
+        id: "redemption_enthusiast",
+        name: "Redemption Enthusiast",
+        description: "Kill the Abyssal portal without Vespula landing.",
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "kill", bossIds: ["abyssal_portal"], without: ["landed"] },
+    },
+    {
+        // Out of his ice, both his throws stepped out of (the room's crowd and icefiends aside)
+        id: "cryo_no_more",
+        name: "Cryo No More",
+        description: "Kill the Ice demon without taking damage from him.",
+        tier: "elite",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["ice_demon"],
+            without: [{ attacks: ["Snowball", "Ice burst"] }],
+        },
+    },
+    {
+        // Each orb after the first crystal's sent in its colour: the crab it's to turn off held in
+        // the colour its crystal wants as it gets there (the first's free, to see how it works)
+        id: "playing_with_lasers",
+        name: "Playing with Lasers",
+        description:
+            "Clear the Jewelled crabs without wasting an orb after the first crystal's lit.",
+        tier: "master",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "cleanPuzzle", puzzle: "crabs" },
+    },
+    {
+        // Over and back between their volleys: the keystone at the barrier takes the guards still
+        // up, which isn't a kill
+        id: "no_time_for_death",
+        name: "No Time for Death",
+        description: "Clear the Tightrope without a deathly ranger or mage hitting you.",
+        tier: "master",
+        type: "mechanical",
+        mapId: COX,
+        goal: { kind: "cleanPuzzle", puzzle: "tightrope" },
+    },
+    {
+        // Every jump and pool stepped out of, and their spawn shot down before they go off. Its
+        // two are Normal's: Challenge Mode's third is the first's again (RaidRoomDef.others)
+        id: "shayzien_specialist",
+        name: "Shayzien Specialist",
+        description: "Kill the Lizardman shamans without being hit by one or their spawn.",
+        tier: "elite",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["cox_lizardman_shaman", "cox_lizardman_shaman_2"],
+            all: true,
+            without: [{ attacks: ["Jump", "Acid spit", "Claws", "Spawn explosion"] }],
+        },
+    },
+    {
+        // Every rock stepped out from under as its shadow falls, either guardian's (their slashes
+        // and charges aside)
+        id: "dancing_with_statues",
+        name: "Dancing with Statues",
+        description: "Kill a Guardian without being hit by a rockfall.",
+        tier: "elite",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["cox_guardian", "cox_guardian_2"],
+            without: [{ attacks: ["Rockfall"] }],
+        },
+    },
+    {
+        // The tree cut down before either gets to it below half, or they're kept from it (and
+        // on Challenge Mode, cut down again as it grows back)
+        id: "mutta_diet",
+        name: "Mutta-diet",
+        description: "Kill the Muttadiles without either eating from the meat tree.",
+        tier: "elite",
+        type: "mechanical",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["cox_muttadile", "cox_muttadile_big"],
+            all: true,
+            without: ["heals"],
+            healers: ["cox_meat_tree"],
+        },
+    },
+    {
+        id: "chambers_of_xeric_veteran",
+        name: "Chambers of Xeric Veteran",
+        description: "Kill the Great Olm 25 times.",
+        tier: "elite",
+        type: "killCount",
+        mapId: COX,
+        goal: { kind: "killCount", enemyIds: ["great_olm"], count: 25 },
+    },
+    {
+        // His adds' hits aside: it's his hammer, his walk and his sparks
+        id: "blind_spot",
+        name: "Blind Spot",
+        description: "Kill Tekton without him hitting you.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: { kind: "kill", bossIds: ["tekton"], without: ["hits"] },
+    },
+    {
+        id: "perfect_olm",
+        name: "Perfect Olm",
+        description: "Kill the Great Olm without being hit by his specials.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: {
+            kind: "kill",
+            bossIds: ["great_olm"],
+            without: [{ attacks: ["Crystal burst", "Lightning", "Teleport portals"] }],
+        },
+    },
+    {
+        id: "undying_raider",
+        name: "Undying Raider",
+        description: "Complete the Chambers of Xeric without dying.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: { kind: "win", maps: [COX], rules: { noDeaths: true } },
+    },
+    {
+        id: "chambers_of_xeric_speed_chaser",
+        name: "Chambers of Xeric Speed-Chaser",
+        description: `Complete the Chambers of Xeric in under ${COMBAT_SPEED_SECONDS.chambers / 60} minutes.`,
+        tier: "master",
+        type: "speed",
+        mapId: COX,
+        goal: { kind: "win", maps: [COX], within: COMBAT_SPEED_SECONDS.chambers },
+    },
+    {
+        id: "dust_seeker",
+        name: "Dust Seeker",
+        description: `Complete the Chambers of Xeric on Challenge Mode in under ${COMBAT_SPEED_SECONDS.chambersChallenge / 60} minutes.`,
+        tier: "elite",
+        type: "speed",
+        mapId: COX,
+        goal: {
+            kind: "win",
+            maps: [COX],
+            hard: true,
+            within: COMBAT_SPEED_SECONDS.chambersChallenge,
+        },
+    },
+    {
+        id: "immortal_raider",
+        name: "Immortal Raider",
+        description: "Complete the Chambers of Xeric on Challenge Mode without dying.",
+        tier: "master",
+        type: "perfection",
+        mapId: COX,
+        goal: { kind: "win", maps: [COX], hard: true, rules: { noDeaths: true } },
+    },
+    {
+        id: "chambers_of_xeric_cm_master",
+        name: "Chambers of Xeric: CM Master",
+        description: "Kill the Great Olm 10 times on Challenge Mode.",
+        tier: "master",
+        type: "killCount",
+        mapId: COX,
+        goal: { kind: "killCount", enemyIds: ["great_olm"], count: 10, hard: true },
     },
 
     // Beneath Cursed Sands
@@ -1589,6 +1818,7 @@ export type CombatReason =
     // killBeforeNext: this one rose before that one was down
     | { kind: "roseBefore"; enemyId: string; before: string }
     | { kind: "healed"; enemyId: string }
+    | { kind: "landed"; enemyId: string }
     | { kind: "outOfReach"; seconds: number }
     // allOf: one of its tasks, and why
     | { kind: "part"; taskId: string; reason: CombatReason }
@@ -1621,6 +1851,7 @@ export const COMBAT_MESSAGES: Record<string, string> = {
     "combat.reason.took_too_long": "{names} took over {time}",
     "combat.reason.rose_before": "{name} rose before {before} was down",
     "combat.reason.healed": "{name} was healed",
+    "combat.reason.landed": "{name} landed",
     "combat.reason.out_of_reach": "out of reach for {seconds} seconds",
     "combat.reason.part": "{task}: {reason}",
     "combat.reason.sleepwalker": "a sleepwalker reached her",
@@ -1688,6 +1919,8 @@ export function describeCombatReason(reason: CombatReason): string {
             });
         case "healed":
             return message("combat.reason.healed", { name: nameOf(reason.enemyId) });
+        case "landed":
+            return message("combat.reason.landed", { name: nameOf(reason.enemyId) });
         case "outOfReach":
             return message("combat.reason.out_of_reach", { seconds: reason.seconds });
         case "part":

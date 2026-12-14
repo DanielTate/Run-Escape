@@ -1926,6 +1926,14 @@ and `sisterhoodSanctuary.ts` (one region, her square, with `min` its whole area)
 region that isn't a rectangle of open ground: the court, a bridge and a terrace in one `rect`, with the void and the blocked
 rims and dais in it blocked first, so `maxSealed: 0` says nothing open was cut off.
 
+**The Chambers of Xeric** (`chambersOfXeric.ts`) cuts each room from the raid's own instance templates (map squares 50 to 52
+by 80 to 89, a 32 by 32 quadrant on level 0, 1 or 2 to each room, read with `dump-square.ts`), laid out floor by floor from
+map square 80, 168. The Olm's chamber is widened by copying its floor's middle columns outwards (`OLM_WIDER`), skipping the
+barrier ring's locs. Its scavengers' halls aren't cut, as the real caves' corridors came out as dead ends: `coxHall.ts`
+(`buildCoxHall`) draws a cave to measure, a blob with bays, rock islands and a pool, and copies the rock round it tile by
+tile from the real rooms' layers (floor, a band of rock tiles, then the dark), so it reads as the raid's. A seed per hall
+gives each floor its own.
+
 **Walkways over a void, as the Hallowed Sepulchre is built** (`owlsCourt.ts`, Justiciar Zachariah's arena): every walkway
 tile is a type 22 stone tile over a plain overlay of the stones' own dark blue-grey (141), and the void has no floor at all,
 so it draws the renderer's black. The Sepulchre's own floor under its tiles is the hidden overlay (359), which showed the

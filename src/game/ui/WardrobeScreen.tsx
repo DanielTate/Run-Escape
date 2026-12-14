@@ -40,12 +40,13 @@ import {
     getDefaultBody,
     getPieceAdventurer,
     getPieceTrophy,
+    getPieceUnlock,
     isWearingOutfit,
     ownsCosmetic,
     randomBody,
     wearsWardrobe,
 } from "../content/wardrobe";
-import { SaveData } from "../core/save";
+import { SaveData, isPieceForSale } from "../core/save";
 import { fmtNum, t, tl, tr } from "../i18n";
 import { Coins } from "./Coins";
 import { ItemIcon } from "./ItemIcon";
@@ -997,8 +998,9 @@ function StoreDetails({
     const owned = ownsCosmetic(save, piece.objId);
     const price = getCosmeticPrice(piece);
     const adventurer = getPieceAdventurer(piece.objId);
-    // Found on a map, never sold
+    // Found on a map, never sold; or sold only once its find's made
     const trophy = getPieceTrophy(piece.objId);
+    const unlock = getPieceUnlock(piece.objId);
     const worn = look.outfit?.[piece.slot] === piece.objId;
     const custom = piece.objId === CUSTOM_MAX_CAPE;
     const slot = WARDROBE_SLOTS.find((s) => s.equipSlot === piece.slot);
@@ -1071,6 +1073,16 @@ function StoreDetails({
                         </p>
                     )}
                     <p className="ui-subtle">{tr(`trophy.${trophy.id}.how`, trophy.how)}</p>
+                </>
+            ) : unlock && !isPieceForSale(save, piece.objId) ? (
+                <>
+                    <div className="ui-card-style">
+                        {t("wardrobe.find_to_buy", {
+                            name: trophyName(unlock),
+                            map: mapName(getMap(getTrophyMap(unlock))),
+                        })}
+                    </div>
+                    <p className="ui-subtle">{tr(`trophy.${unlock.id}.how`, unlock.how)}</p>
                 </>
             ) : (
                 <>

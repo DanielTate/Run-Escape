@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { EquipSlot } from "../../rs/model/player/PlayerModelLoader";
 import { getBareAppearance, getCharacterAppearance } from "../client/GameAssets";
 import { makeLoadout } from "../client/coop/CoopLobby";
-import { buyCosmetic, canWearCosmetic, createSave, migrateSave } from "../core/save";
+import {
+    buyCosmetic,
+    canWearCosmetic,
+    createSave,
+    isPieceForSale,
+    migrateSave,
+} from "../core/save";
 import { CHARACTERS, getCharacter } from "./characters";
 import { COMBAT_ENTRY, getTrophyMap } from "./collectionLog";
 import { getMap } from "./maps";
@@ -24,6 +30,7 @@ import {
     getDefaultBody,
     getPieceAdventurer,
     getPieceTrophy,
+    getPieceUnlock,
     isWearingOutfit,
     randomBody,
     saveOutfit,
@@ -127,7 +134,10 @@ describe("found pieces", () => {
     it("are every trophy that's worn", () => {
         for (const trophy of TROPHIES) {
             if (COSMETIC_BY_ID.has(trophy.objId)) {
-                expect(getPieceTrophy(trophy.objId)?.id).toBe(trophy.id);
+                // Found and worn, or found and then sold (getPieceUnlock)
+                expect((getPieceTrophy(trophy.objId) ?? getPieceUnlock(trophy.objId))?.id).toBe(
+                    trophy.id,
+                );
             }
         }
     });
@@ -146,6 +156,33 @@ describe("found pieces", () => {
         }
         expect(save.coins).toBe(1_000_000);
         expect(save.cosmetics).toBeUndefined();
+    });
+
+    it("some are sold only once found, and a piece bought before stays bought", () => {
+        // The Chambers of Xeric's capes and Twisted ancestral look: the find opens them to buy
+        const xericCape = COSMETIC_BY_ID.get(22390)!;
+        const top = COSMETIC_BY_ID.get(24666)!;
+        const save = createSave();
+        save.coins = 1_000_000;
+        for (const [piece, trophy] of [
+            [xericCape, "xerics_capes"],
+            [top, "twisted_ancestral_colour_kit"],
+        ] as const) {
+            expect(getPieceUnlock(piece.objId)?.id).toBe(trophy);
+            expect(isPieceForSale(save, piece.objId)).toBe(false);
+            expect(buyCosmetic(save, piece.objId)).toBe(false);
+            save.trophies.push(trophy);
+            expect(buyCosmetic(save, piece.objId)).toBe(true);
+            expect(canWearCosmetic(save, piece.objId)).toBe(true);
+        }
+        expect(save.coins).toBe(1_000_000 - getCosmeticPrice(xericCape) - getCosmeticPrice(top));
+        // Bought before the find was needed: kept, nothing given back
+        const before = createSave();
+        before.cosmetics = [hat.objId, xericCape.objId, top.objId];
+        const loaded = migrateSave(JSON.parse(JSON.stringify(before)));
+        expect(loaded.cosmetics).toEqual([hat.objId, xericCape.objId, top.objId]);
+        expect(loaded.coins).toBe(before.coins);
+        expect(canWearCosmetic(loaded, xericCape.objId)).toBe(true);
     });
 
     it("stay on a loaded look only with their trophy", () => {

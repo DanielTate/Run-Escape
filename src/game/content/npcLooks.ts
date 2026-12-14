@@ -5,6 +5,9 @@
 // GameAssets.mergeRequests bakes them once: a boss's forms that are ids of their own.
 export const SAME_NPC_LOOK: Readonly<Record<number, number>> = {
     3139: 433, // pyrefiend as ghorrock_pyrefiend
+    7573: 6766, // cox_lizardman_shaman as lizardman_shaman
+    7575: 6768, // cox_shaman_spawn as shaman_spawn
+    7586: 3140, // cox_icefiend as icefiend, ghorrock_icefiend
     7701: 3128, // inferno_yt_hurkot as yt_hurkot
     7703: 7699, // jal_zek_champion as jal_zek
     10623: 7700, // jaltok_jad_finale as jaltok_jad

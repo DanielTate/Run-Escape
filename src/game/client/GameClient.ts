@@ -108,6 +108,7 @@ import {
     getStarterCards,
     hasPetCard,
     isCardRunBlocked,
+    petCardId,
 } from "../core/cardRuns";
 import { PackCard, buyCardPack, openCardPack } from "../core/cards";
 import { Enemy, SimEvent, WeaponState } from "../core/entities";
@@ -713,7 +714,7 @@ export function cleanLoadout(loadout: Loadout | undefined): {
         // Card collection only, their own cards (core/cardRuns.ts)
         ...(caps && { cardCaps: caps }),
         // Their pet: in a Card collection only run, only one whose card they've sent
-        ...(pet && (!caps || caps.has(`trophy:${pet}`)) && { pet }),
+        ...(pet && (!caps || caps.has(petCardId(pet))) && { pet }),
     };
 }
 
@@ -5864,13 +5865,14 @@ export class GameClient implements GameFrameHandler {
             // Whole seconds, as they're shown, so standing still changes nothing
             bossIn: Math.ceil(sim.timeLeftForBoss),
             raidRoom: sim.map.raid && {
-                number: sim.raidRoom + 1,
-                count: sim.map.raid.rooms.length,
+                number: sim.raidRoomsPlayed(sim.raidRoom + 1),
+                count: sim.raidRoomsPlayed(),
                 name: sim.map.raid.rooms[sim.raidRoom].name,
                 points: sim.raidPoints,
                 waves: sim.raidStage === "waves",
                 portal: sim.raidTeleporter !== undefined && sim.raidTeleportsLeft > 0,
                 first: (this.save.mapVictories[sim.map.id] ?? 0) === 0,
+                hall: !sim.map.raid.rooms[sim.raidRoom].boss,
             },
             objective: getObjectiveView(sim),
             tombsWave:
@@ -5912,6 +5914,10 @@ export class GameClient implements GameFrameHandler {
             tombsScabaras: sim.scabarasInfo,
             tombsHet: sim.hetInfo,
             tombsCrondis: sim.crondisInfo,
+            iceDemon: sim.iceDemonInfo,
+            crabs: sim.crabsInfo,
+            tightrope: sim.tightropeInfo,
+            thieving: sim.thievingInfo,
             tombsRoar:
                 sim.zebakRoarSeconds === undefined ? undefined : Math.ceil(sim.zebakRoarSeconds),
             tombsShadows: sim.akkhaShadows

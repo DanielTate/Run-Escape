@@ -1,6 +1,7 @@
 import { NPC_IDLE_SEQ, NPC_WALK_SEQ } from "../../mapviewer/webgl/actor/ActorBakeTypes";
 import { tr } from "../i18n";
 import { OCELLUS_ENEMIES } from "./archiveHeart";
+import { CHAMBERS_ENEMIES } from "./chambers";
 import { CURSED_SANDS_ENEMIES } from "./cursedSands";
 import { DUKE_ENEMIES } from "./duke";
 import { FUN_ENEMIES } from "./fun/enemies";
@@ -8454,6 +8455,7 @@ export const ENEMIES: EnemyDef[] = [
 // The Tombs of Amascut's (in development)
 ENEMIES.push(...TOMBS_ENEMIES);
 ENEMIES.push(...CURSED_SANDS_ENEMIES);
+ENEMIES.push(...CHAMBERS_ENEMIES);
 
 // The Theatre of Blood raid's bosses, some of them copies of Morytania's above
 ENEMIES.push(

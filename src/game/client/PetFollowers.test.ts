@@ -94,7 +94,8 @@ describe("pets", () => {
         const base = GameAssets.getBaseRequests().map((r) => r.key);
         const keys = GameAssets.getPetRequests(PETS).map((r) => r.key);
         for (const pet of PETS) {
-            expect(TROPHY_BY_ID.has(pet.id), pet.id).toBe(true);
+            // Another form's (PetDef.look) is the trophy that brings it
+            expect(TROPHY_BY_ID.has(pet.look?.trophy ?? pet.id), pet.id).toBe(true);
             expect(keys).toContain(getPetModelKey(pet.id));
             expect(base).not.toContain(getPetModelKey(pet.id));
         }

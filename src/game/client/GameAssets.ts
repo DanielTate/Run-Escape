@@ -20,6 +20,7 @@ import {
     createAppearance,
     getAppearanceKey,
 } from "../../rs/model/player/PlayerModelLoader";
+import { OLM_WALL } from "../content/chambers";
 import { CHARACTERS, getCharacter } from "../content/characters";
 import { REVIVE_SEQ, REVIVE_SPOTANIM } from "../content/coop";
 import { DAMAGE_KIND_SPRITE_IDS } from "../content/damageKinds";
@@ -38,7 +39,7 @@ import { ALL_MAPS, MAPS, getMapCinematics } from "../content/maps";
 import { applyCapeColours } from "../content/maxCape";
 import { SAME_NPC_LOOK } from "../content/npcLooks";
 import { PASSIVES, getPassive } from "../content/passives";
-import { PET_BY_ID, PetDef, getPetModelKey } from "../content/pets";
+import { PETS, PET_BY_ID, PetDef, getPetModelKey } from "../content/pets";
 import {
     CANNON_BUILD_SECONDS,
     POWER_UPS,
@@ -400,6 +401,10 @@ export function getSpotAnimIds(): number[] {
         // Its gates' mouths (ArenaFeatures.gates)
         add(...(map.features?.gates ?? []).flatMap((gate) => [gate.spotAnim, gate.passSpotAnim]));
     }
+    // The Olmlet's crystals (PetDef.power crystals)
+    for (const pet of PETS) {
+        add(pet.power?.kind === "crystals" ? pet.power.spotAnim : undefined);
+    }
     // The Tombs' button
     for (const map of ALL_MAPS) {
         addImpact(map.tombs?.ability?.impact);
@@ -444,7 +449,7 @@ export function getSpotAnimIds(): number[] {
         }
     }
     for (const enemy of ENEMIES) {
-        add(enemy.spawnSpotAnim);
+        add(enemy.spawnSpotAnim, enemy.locLook?.spotAnim);
         add(...(enemy.disguise?.warning?.spotAnims ?? []));
         add(enemy.shot?.castSpotAnim, enemy.shot?.spotAnim, enemy.shot?.impactSpotAnim);
         for (const attack of enemy.boss?.attacks ?? []) {
@@ -453,6 +458,7 @@ export function getSpotAnimIds(): number[] {
                 attack.spotAnim,
                 attack.impactSpotAnim,
                 attack.shards?.spotAnim,
+                attack.falls?.look === undefined ? attack.falls?.spotAnim : undefined,
             );
             add(attack.ground?.spotAnim, attack.ground?.middleSpotAnim, attack.windupSpotAnim);
             // An exhumed's orb as it heals its boss, and its end as it's smothered
@@ -509,6 +515,7 @@ export function getSpotAnimIds(): number[] {
         add(enemy.boss?.intro?.spotAnim, enemy.boss?.leash?.spotAnim);
         add(enemy.boss?.phases?.totems?.blastSpotAnim, enemy.boss?.phases?.threshold?.spotAnim);
         add(enemy.shield?.spotAnim, enemy.spawns?.spotAnim, enemy.heals?.spotAnim);
+        add(enemy.boss?.balance?.spotAnim);
         add(enemy.revives?.spotAnim, enemy.splits?.spotAnim, enemy.explodes?.spotAnim);
         add(enemy.blinks?.castSpotAnim, enemy.blinks?.impactSpotAnim);
     }
@@ -986,6 +993,16 @@ export class GameAssets {
             enemy.boss?.leash?.jump?.upSeq ?? -1,
             enemy.boss?.phases?.threshold?.seq ?? -1,
             enemy.boss?.phases?.threshold?.riseSeq ?? -1,
+            // Down and up again (BossDef.burrows, lands, retreat)
+            enemy.boss?.burrows?.sinkSeq ?? -1,
+            enemy.boss?.burrows?.riseSeq ?? -1,
+            enemy.boss?.lands?.seq ?? -1,
+            enemy.boss?.lands?.riseSeq ?? -1,
+            // Up as this from another's form (BossDef enrage.partner into: the big Muttadile)
+            ...ENEMIES.map((e) =>
+                e.boss?.enrage.partner?.into === enemy.id ? (e.boss.enrage.partner.seq ?? -1) : -1,
+            ),
+            enemy.boss?.retreat?.seq ?? -1,
             // Its phases' own thresholds' and what an unleash plays as it lands
             ...(enemy.boss?.phases?.phases.flatMap((p) => [
                 p.threshold?.seq ?? -1,
@@ -1153,11 +1170,39 @@ export class GameAssets {
             if (map.rule?.kind === "realm") {
                 realmLocs.add(map.rule.look.puddleLocId).add(map.rule.look.portalLocId);
             }
-            // The cold's braziers, lit and out, its vents' gas and the ice block (ColdRuleDef.look)
-            if (map.rule?.kind === "cold") {
-                const cold = map.rule.look;
+            // The cold's braziers, lit and out, its vents' gas and the ice block (ColdRuleDef.look),
+            // a map's or a raid room's puzzle's (the Ice demon's storm)
+            const colds = [
+                map.rule?.kind === "cold" ? map.rule : undefined,
+                ...(map.raid?.rooms.map((room) =>
+                    room.puzzle?.kind === "ice_demon" ? room.puzzle.cold : undefined,
+                ) ?? []),
+            ];
+            // The Ice demon's storm, the crabs' lit crystal (CrabsPuzzleDef.litLocId), the
+            // Tightrope's keystone and barrier, the Thieving room's chests
+            for (const room of map.raid?.rooms ?? []) {
+                const puzzle = room.puzzle;
+                if (puzzle?.kind === "ice_demon") {
+                    realmLocs.add(puzzle.stormLocId);
+                } else if (puzzle?.kind === "crabs") {
+                    realmLocs.add(puzzle.litLocId);
+                } else if (puzzle?.kind === "tightrope") {
+                    realmLocs.add(puzzle.keystone.locId).add(puzzle.barrier.locId);
+                } else if (puzzle?.kind === "thieving") {
+                    const { look } = puzzle;
+                    realmLocs.add(look.closed).add(look.open).add(look.grubs);
+                }
+            }
+            for (const rule of colds) {
+                if (!rule) {
+                    continue;
+                }
+                const cold = rule.look;
                 realmLocs.add(cold.brazierLocId).add(cold.fireLocId).add(cold.gasLocId);
                 realmLocs.add(cold.iceBlockLocId).add(cold.embersLocId);
+                if (cold.litLocId !== undefined) {
+                    realmLocs.add(cold.litLocId);
+                }
             }
             const look = map.rule?.kind === "roots" ? map.rule.look : undefined;
             for (const locId of [...(look?.runners ?? []), ...(look?.loops ?? [])]) {
@@ -1172,6 +1217,16 @@ export class GameAssets {
         realmLocs.add(REMIX_FIRE_LOC).add(REMIX_ICE_LOC);
         for (const locId of realmLocs) {
             requests.push({ kind: "loc", key: getRealmLocKey(locId), locId, animated: true });
+        }
+        // Enemies drawn as a loc (EnemyDef.locLook)
+        for (const locId of new Set(
+            ENEMIES.flatMap((e) => (e.locLook?.locId !== undefined ? [e.locLook.locId] : [])),
+        )) {
+            requests.push({ kind: "loc", key: "loc:" + locId, locId, animated: true });
+        }
+        // The Great Olm's head and claws in their frames, and the frames empty (GameView.drawOlm)
+        for (const locId of Object.values(OLM_WALL).flatMap((part) => [part.up, part.empty])) {
+            requests.push({ kind: "loc", key: "loc:" + locId, locId, animated: true });
         }
         // The tree an adventurer's trait fells (CharacterDef.trait)
         const traitLocs = new Set<number>();

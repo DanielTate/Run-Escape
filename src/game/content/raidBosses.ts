@@ -11,7 +11,9 @@ export function isPrayerIgnored(def: EnemyDef, expert: boolean): boolean {
 // Whether a raid has a boss with colours, which takes its colour's style better than its prayer
 // says (BossDef.colours.ownStyle): the cards' warning is then for most of its bosses
 export function raidHasColours(map: MapDef): boolean {
-    return (map.raid?.rooms ?? []).some((room) => getEnemy(room.boss).boss?.colours !== undefined);
+    return (map.raid?.rooms ?? []).some(
+        (room) => room.boss !== undefined && getEnemy(room.boss).boss?.colours !== undefined,
+    );
 }
 
 // The share of a style's damage every boss in a raid takes, when they all pray against it (the
@@ -31,6 +33,9 @@ export function getRaidBossShare(
     }
     let share = 0;
     for (const room of rooms) {
+        if (!room.boss) {
+            continue;
+        }
         const boss = getEnemy(room.boss);
         const protects = boss.protects;
         if (!protects || !protects.styles.includes(style) || isPrayerIgnored(boss, expert)) {
@@ -43,12 +48,17 @@ export function getRaidBossShare(
 
 const STYLES: CombatStyle[] = ["melee", "ranged", "magic"];
 
+// What an enemy prays against: on hard mode its hardProtects if it has them (Challenge Mode's)
+export function getProtects(def: EnemyDef, hard: boolean): EnemyDef["protects"] {
+    return (hard && def.hardProtects) || def.protects;
+}
+
 // The styles a boss's overhead prayer shows it holds back: a boss with colours (Nylocas Vasilias)
 // takes its colour's style best and the other two least, whatever its prayer says, so it's those
 // two; any other, what it prays against (EnemyDef.protects)
-export function getBossPrayerStyles(def: EnemyDef): CombatStyle[] {
+export function getBossPrayerStyles(def: EnemyDef, hard = false): CombatStyle[] {
     if (def.onlyStyle && def.boss?.colours) {
         return STYLES.filter((style) => style !== def.onlyStyle);
     }
-    return def.protects?.styles ?? [];
+    return getProtects(def, hard)?.styles ?? [];
 }

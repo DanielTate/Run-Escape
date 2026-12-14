@@ -67,6 +67,8 @@ export type DiaryEntry = {
 export const MECHANIC_NAMES: ReadonlySet<string> = new Set([
     "Totem",
     "Boulder",
+    "Glowing crystal",
+    "Abyssal portal",
     "Cracked boulder",
     "Rubble",
     "Het's Seal",
@@ -76,6 +78,8 @@ export const MECHANIC_NAMES: ReadonlySet<string> = new Set([
     "Frozen Orb",
     "Unstable Orb",
     "Palm of Resourcefulness",
+    "Energy focus",
+    "Jewelled Crab",
     "Trap",
     "Obelisk",
     "Core",
@@ -173,7 +177,18 @@ export function mapAppearances(map: MapDef): Map<string, Appearance[]> {
     for (const room of map.raid?.rooms ?? []) {
         addWaves(found, map.id, room.waves, room.name);
         addEvents(found, map.id, room.events, room.name);
-        push(found, room.boss, { mapId: map.id, how: "boss", from: room.at, place: room.name });
+        if (room.boss) {
+            push(found, room.boss, { mapId: map.id, how: "boss", from: room.at, place: room.name });
+        }
+        // Fought beside it (the second Guardian, the other Vanguards)
+        for (const other of room.others ?? []) {
+            push(found, other.boss, {
+                mapId: map.id,
+                how: "boss",
+                from: room.at,
+                place: room.name,
+            });
+        }
     }
     for (const id of map.fun?.bosses.pool ?? []) {
         push(found, id, { mapId: map.id, how: "pool", from: map.fun!.bosses.firstAt });

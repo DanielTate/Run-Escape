@@ -255,6 +255,19 @@ describe("Baron", () => {
         expect(fight.heroes[0].petCloud).toBeUndefined();
     });
 
+    test("the Olmlet has his own: the Olm's crystals down on a crowd, not the gas", () => {
+        const sim = ghorrock("olmlet");
+        quiet(sim);
+        const enemies = crowd(sim, 5);
+        sim.heroes[0].petReadyTick = 0;
+        sim.step(0, 0);
+        expect(sim.heroes[0].petCrystals).toHaveLength(3);
+        expect(sim.heroes[0].petCloud).toBeUndefined();
+        stepFor(sim, 1);
+        expect(sim.heroes[0].petCrystals).toBeUndefined();
+        expect(enemies.some((e) => e.hp < e.maxHp)).toBe(true);
+    });
+
     test("a run without him plays as before", () => {
         const a = ghorrock();
         const b = ghorrock("little_nightmare");

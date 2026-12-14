@@ -5,6 +5,31 @@ the version in the corner).
 
 ## Unreleased
 
+### Added
+
+- The Chambers of Xeric, by Okaeri: a raid on the Raids tab, three floors of rooms picked at
+  random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Each boss has
+  a twist past its OSRS fight, such as Tekton's repair at his anvil and the Guardians rebuilding
+  from their rubble, and the puzzles are the Jewelled crabs, the Ice demon, the Tightrope and
+  Thieving.
+- The Chambers of Xeric's chest never gives a find you have: the Dark relic (in your bag every
+  raid, to go up 4 levels whenever no boss is up), Xeric's capes for the Wardrobe, an Onyx, and
+  rarest the Olmlet, a pet that brings the Olm's crystals down on a crowd and makes the raids'
+  bosses take 5% more from you.
+- The Chambers of Xeric's Challenge Mode, once you've beaten it: every room, tougher, with a fourth
+  phase for the Great Olm and bosses that shrug off a style or two each, so one style alone won't
+  get far. Its chest has the Metamorphic dust (the Olmlet's other forms, each with a raid passive
+  of its own), the Twisted ancestral look and the Enhanced dark relic (7 levels).
+- A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
+  nothing left in it you haven't found.
+
+### Changed
+
+- Once you've found every purple a raid's chest has, your raid points on hard mode and Challenge
+  Mode go towards its own uniques instead, on top of their usual roll.
+- The Wardrobe sells Xeric's capes only once you've found them, and no longer sells the Twisted
+  ancestral pieces; any you bought stay yours.
+
 ### Fixed
 
 - A card pack's last card no longer makes the row jump: the empty deck fades out as the cards

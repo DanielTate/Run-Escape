@@ -29,6 +29,7 @@ const USE_SOUNDS: Record<ItemUse["kind"], number> = {
     bones: SOUNDS.bonecrusher,
     blast: SOUNDS.chinchompa,
     xp: SOUNDS.lamp,
+    levels: SOUNDS.lamp,
     revive: SOUNDS.revive,
     supply: SOUNDS.potion,
 };

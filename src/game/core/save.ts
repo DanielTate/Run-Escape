@@ -72,6 +72,7 @@ import {
     cleanSavedOutfits,
     getCosmeticPrice,
     getPieceTrophy,
+    getPieceUnlock,
     ownsCosmetic,
 } from "../content/wardrobe";
 import { WEAPONS } from "../content/weapons";
@@ -722,6 +723,8 @@ export function buyCosmetic(save: SaveData, objId: number): boolean {
     if (
         !cosmetic ||
         getPieceTrophy(objId) ||
+        // Sold only once its find's in the Collection log
+        !isPieceForSale(save, objId) ||
         canWearCosmetic(save, objId) ||
         save.coins < getCosmeticPrice(cosmetic)
     ) {
@@ -730,6 +733,13 @@ export function buyCosmetic(save: SaveData, objId: number): boolean {
     save.coins -= getCosmeticPrice(cosmetic);
     save.cosmetics = [...(save.cosmetics ?? []), objId];
     return true;
+}
+
+// Whether the store sells a piece to this save yet: one that needs a find first (getPieceUnlock)
+// only once it's found
+export function isPieceForSale(save: SaveData, objId: number): boolean {
+    const unlock = getPieceUnlock(objId);
+    return !unlock || save.trophies.includes(unlock.id);
 }
 
 // The adventurer the game starts on: the favourite, if it's open, or else the first that is
@@ -801,6 +811,10 @@ function applyRetroCombatTasks(save: SaveData): void {
                 break;
             }
             case "killCount": {
+                // No record says which kills were on hard mode
+                if (goal.hard) {
+                    break;
+                }
                 if (goal.each) {
                     for (const id of goal.enemyIds) {
                         if ((save.enemyKills[id] ?? 0) > 0) {
@@ -948,7 +962,7 @@ function bankCombatTasks(save: SaveData, run: RunSummary): CombatTaskDef[] {
                     save.combatProgress[`${task.id}:${id}`] = 1;
                 }
             }
-        } else if (goal.kind === "killCount") {
+        } else if (goal.kind === "killCount" && (!goal.hard || run.hard)) {
             const progress = getCombatProgress(save, task, run.enemyKills)!;
             if (progress.done > 0) {
                 save.combatProgress[task.id] = progress.done;
@@ -1809,7 +1823,7 @@ export function getRunInvocations(save: SaveData, mapId: string): string[] | und
 
 // A raid's expert mode, once it's been beaten on hard
 export function isExpertUnlocked(save: SaveData, mapId: string): boolean {
-    return isRaidMap(mapId) && (save.hardVictories[mapId] ?? 0) > 0;
+    return !!getMap(mapId).raid?.expert && (save.hardVictories[mapId] ?? 0) > 0;
 }
 
 // Which of a raid's halls have a teleporter: the rooms whose boss has been killed before, in any
@@ -1821,7 +1835,7 @@ export function getRaidPortals(save: SaveData, mapId: string): boolean[] {
     }
     return raid.rooms.map((room) => {
         const seen = new Set<string>();
-        const ids = [room.boss];
+        const ids = room.boss ? [room.boss] : [];
         while (ids.length > 0) {
             const id = ids.pop()!;
             if (seen.has(id)) {

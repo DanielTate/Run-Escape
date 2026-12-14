@@ -1470,7 +1470,11 @@ A boss's fight is in its `BossDef` and `BossAttackDef`, with no boss named in `S
       stops every event till it's dead. `BossDef.enrage.partner` enrages a boss when one of its
       partners dies (`enragePartners`, from `killEnemy`), at its own `tempo`
       (`BossState.furyTempo`, in place of `ENRAGED_INTERVAL`); an attack with `enraged` and
-      `phases: [1]` is how a phased boss gets its later attacks early that way. A
+      `phases: [1]` is how a phased boss gets its later attacks early that way; with `last`, only
+      once every one of its partners is dead (the Vanguards). Three in a raid room are its boss
+      and `RaidRoomDef.others`, all bosses, so the room's cleared once they're all down; they
+      burrow and change places together (`BossDef.burrows`, `Sim.stepBurrow`) and are kept level
+      (`BossDef.balance`, `stepBalance`), both kept by the first of them alive. A
       `BossAttackDef.tether` (kind `tether`, used as it lands or as an ambient) is a beam from the
       boss to the nearest living partner for `seconds`: `Sim.tethers` (`BossTether`, cleared with
       the rest of a boss's attacks), read each tick between where the two are (`tetherEnds`), it
@@ -2472,6 +2476,21 @@ it.
   The next enemy's hit on them (`damagePlayer`, after Step between) takes up to `share` of their
   most hitpoints off it and pops it (`popBubble`), knocking back what's within `push` tiles as a
   weapon's knockback does, and the wait starts again. It emits `petBubble`.
+  The Olmlet's is `crystals` (`Sim.stepCrystalPet`): once `crowd` enemies are within `reach` of
+  its hero, `count` of the Olm's crystals (`spotAnim`) fall from `fall` tiles up over
+  `fallSeconds` (`Effect.fall`, drawn by `GameView`) onto the enemy with the most of the rest
+  round it, one on it and the rest `spread` tiles round it (`Hero.petCrystals`), each hitting what's
+  within `radius` as they land (`pet:olmlet`); then it waits `every` seconds. It emits nothing.
+- **Raid passives** (`PetDef.raid`, the Olmlet's and his forms'): a kind and an amount, for its
+  hero in a raid alone (`map.raid` or `map.tombs`). `createHero` keeps the pet as `Hero.raidPet`
+  only there, so nothing else reads it and a run off a raid plays as before. Each kind is read
+  where its effect is: `bossDamage` in `damageEnemy`, `bossLifesteal` at its end, `bossGuard` in
+  `damagePlayer`, `regen` in `stepPlayer`, `speed` as a stat part (`eachStatPart`, source
+  `pet`), `points` through `petPoints` (the Theatre's and the Chambers' room scores, the Tombs'
+  points). The Pet row says it (`PET_RAID_TEXT`). A pet's other forms are pets of their own with
+  `look`: their name and icon, and the trophy that brings them (the Metamorphic dust's five).
+  On a Card collection only run that trophy's card takes them along (`petCardId` in
+  `core/cardRuns.ts`, co-op's loadout check too).
 
 - **Where it goes:** just behind its player as they're drawn, which for a co-op guest's own hero
   is the predicted pose (`view.localPlayerPose`), ahead of the sim. It keeps clear of thralls, walks
@@ -3205,7 +3224,9 @@ the frames' memory is given back.
 ### Changing the balance bot
 
 The bot's steering is `scripts/game/botSteer.ts` (`botMove` for the waves, `fightMove` for a
-boss with phases), shared by `simulate-run.ts` and the dev menu's Auto play. A change to how it
+boss with phases, and the Chambers of Xeric's bosses, which have none, in `coxFightMove` and
+`coxBlastDodge`: only on that map, so no other map's sims move), shared by `simulate-run.ts` and
+the dev menu's Auto play. A change to how it
 plays moves every sim's numbers, so it has to be better where it changes anything, not only on
 average. `scripts/dev/compare-bots.ts` checks that: it plays the bot at another commit and this
 checkout's on the same seeds, and marks each number `+` (clearly better), `!` (clearly worse: by
