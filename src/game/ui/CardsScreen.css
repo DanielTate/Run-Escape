@@ -820,7 +820,9 @@
     min-height: 44px;
 }
 
-/* Center the deck and row together until the last card is dealt, then center just the row. */
+/* The deck and the row: laid out at small cards' size, the whole scaled to the screen
+   (--mat-scale, PackWindow's matLayout). The deck hangs off the row's left, and the pair is
+   centred until the last card's dealt, then the row alone, as the deck fades out. */
 .ui-tcg-mat-play {
     --mat-deck-width: 140px;
     --mat-gap: 12px;

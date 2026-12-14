@@ -7,9 +7,12 @@ the version in the corner).
 
 ### Fixed
 
-- Card packs: the deck fades out and the cards slide into place. Fixed by Deivid Smarzaro.
-- The cliff beside Vardorvis's clearing in the Stranglewood can no longer be walked on.
-- Low wooden bases make the Wilderness's path-blocking skeletons and bone piles easier to spot. Fixed by Deivid Smarzaro.
+- A card pack's last card no longer makes the row jump: the empty deck fades out as the cards
+  slide into place. Fixed by Deivid Smarzaro.
+- The cliff beside Vardorvis's clearing in the Stranglewood can no longer be walked on. Fixed by
+  Deivid Smarzaro.
+- The Wilderness's skeletons and bones you can't walk through stand on low wooden bases, as
+  Karamja's and the Barrows' plants do. Fixed by Deivid Smarzaro.
 
 ## 0.41.0 - 2026-12-10
 

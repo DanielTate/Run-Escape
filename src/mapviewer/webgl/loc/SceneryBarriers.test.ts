@@ -107,8 +107,10 @@ describe("scenery barrier bases", () => {
     test("marks Wilderness skeletons and bone piles, not passable bones or adjacent scenery", () => {
         const { loader, scene } = fixture();
         loader.locTypeLoader.load(14605).clipType = 0;
-        const ids = [14575, 14602, 14613, 14645, 14653];
-        const originals = [...ids, 14605, 659, 14596, 14617].map((id) => plant(id));
+        // Each run's first and last, and the scenery either side of them
+        const ids = [14573, 14575, 14587, 14602, 14613, 14616, 14644, 14653, 14658];
+        const others = [14605, 659, 14571, 14588, 14596, 14600, 14617, 14642, 14659];
+        const originals = [...ids, ...others].map((id) => plant(id));
         const models = [...originals];
         addSceneryBarrierBases(loader, models, scene, BORDER, ...BONE_YARD);
         expect(models.slice(0, originals.length)).toEqual(originals);

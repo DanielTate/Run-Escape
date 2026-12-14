@@ -10,17 +10,35 @@ const JUNGLE_PLANTS = new Set([1204, 1398, 1399, 1400, 1401, 1402]);
 // The Plants of the Barrows and the swamp around it. The same locs stand all over the world,
 // so only in the Barrows map's squares (54-56 x 50-52, its arena in content/maps.ts).
 const BARROWS_PLANTS = new Set([1391, 1393, 5331, 5332, 5333, 5334, 9604, 9605, 9606]);
+const BARROWS_SQUARES = { minX: 54, maxX: 56, minY: 50, maxY: 52 };
+// The Skeletons and Bones of the Wilderness and its Bone Yard: the cache's three runs of them, each
+// 3 skeletons then 12 piles of bones. Only in the Wilderness map's squares (49-51 x 57-59, its
+// arena in content/maps.ts).
+const WILDERNESS_BONES = [
+    [14573, 14587],
+    [14602, 14616],
+    [14644, 14658],
+];
+const WILDERNESS_SQUARES = { minX: 49, maxX: 51, minY: 57, maxY: 59 };
 const TREE_STUMP = 1354;
 
-// Skeleton and Bones locs in the Wilderness arena, including the Bone Yard.
-function isWildernessBones(id: number): boolean {
+function inSquares(
+    squares: { minX: number; maxX: number; minY: number; maxY: number },
+    mapX: number,
+    mapY: number,
+): boolean {
     return (
-        (id >= 14573 && id <= 14585) || (id >= 14602 && id <= 14616) || (id >= 14644 && id <= 14653)
+        mapX >= squares.minX && mapX <= squares.maxX && mapY >= squares.minY && mapY <= squares.maxY
     );
 }
 
+function isWildernessBones(id: number): boolean {
+    return WILDERNESS_BONES.some(([from, to]) => id >= from && id <= to);
+}
+
 // Only the render list gets bases: changing the cache models would also change collision.
-// Animated and transforming locs never reach it (getSceneLocs keeps them as entities).
+// Animated and transforming locs never reach it (getSceneLocs keeps them as entities). A base
+// that can't be made is left out rather than failing the map square.
 export function addSceneryBarrierBases(
     loader: Pick<LocModelLoader, "locTypeLoader" | "getModelAnimated">,
     sceneModels: SceneModel[],
@@ -29,8 +47,8 @@ export function addSceneryBarrierBases(
     mapX: number,
     mapY: number,
 ): void {
-    const barrows = mapX >= 54 && mapX <= 56 && mapY >= 50 && mapY <= 52;
-    const wilderness = mapX >= 49 && mapX <= 51 && mapY >= 57 && mapY <= 59;
+    const barrows = inSquares(BARROWS_SQUARES, mapX, mapY);
+    const wilderness = inSquares(WILDERNESS_SQUARES, mapX, mapY);
     const bases: SceneModel[] = [];
     const sizes = new Map<string, Model>();
     let stump: Model | undefined;
