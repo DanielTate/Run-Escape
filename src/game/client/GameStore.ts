@@ -295,6 +295,8 @@ export type HudNumbers = {
         waves: boolean;
         portal: boolean;
         first: boolean;
+        // A hall that's only waves, with no boss to come (the Chambers' scavengers)
+        hall: boolean;
     };
     // What the map wants of the players now (MapDef.objectives), and how many of its lairs are
     // beaten

@@ -155,7 +155,9 @@ Ours:
   he's at the anvil (counted whole, past the share's floor) and the repair's broken off: he comes
   back unhealed and not enraged, stunned 2 seconds with his guard down for 3. Left alone, he heals
   and comes back enraged. Without it a strong build parked him at the share and waited out 8
-  seconds of sparks.
+  seconds of sparks. A stay heals and breaks off through its own windups too (`stepRetreat`'s
+  `winding`): only a new stay waits for a windup to land, and so does a stay's time running out.
+  Before, his sparks' windups paused it, and he healed about a third of what `heal` says.
 - **Anvil sparks**: ground marks on each player, twice, at the anvil.
 - **Enraged**: the red look (7543), quicker swings, a wider cleave.
 - **Borrowed, from Coenus (Beneath Cursed Sands): his guard drops on a miss.** OSRS players

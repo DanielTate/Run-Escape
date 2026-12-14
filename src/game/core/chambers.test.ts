@@ -334,6 +334,32 @@ describe("Tekton", () => {
         expect(tek.bossState!.enraged).toBe(true);
     });
 
+    it("heals all through his stay, his sparks' windups too (review)", () => {
+        for (const hard of [false, true]) {
+            const sim = fight(TEKTON_MAP, hard);
+            seconds(sim, 1);
+            const tek = boss(sim, TEST_TEKTON.id);
+            tek.hp = tek.maxHp / 2;
+            tek.bossState!.retreatAttacks = tek.def.boss!.retreat!.every;
+            for (
+                let i = 0;
+                i < 30 * TICKS_PER_SECOND && tek.bossState!.retreat?.until === undefined;
+                i++
+            ) {
+                seconds(sim, 1 / TICKS_PER_SECOND);
+            }
+            const before = tek.hp;
+            let windups = 0;
+            for (let i = 0; i < 20 * TICKS_PER_SECOND && sim.isRetreating(tek); i++) {
+                seconds(sim, 1 / TICKS_PER_SECOND);
+                windups += tek.bossState!.windup ? 1 : 0;
+            }
+            const { heal, seconds: stay } = tek.def.boss!.retreat!;
+            expect(windups).toBeGreaterThan(0);
+            expect(tek.hp - before).toBeGreaterThan(tek.maxHp * heal * stay * 0.95);
+        }
+    });
+
     it("has lava burst round his anvil between his sparks in Challenge Mode", () => {
         const names = (hard: boolean) => {
             const sim = fight(TEKTON_MAP, hard);
@@ -441,6 +467,23 @@ describe("Vasa Nistirio", () => {
         expect(vasa.hp).toBeGreaterThan(vasa.maxHp * 0.6);
         expect(crystals(sim)).toHaveLength(0);
         expect(vasa.bossState!.windup?.attack.name).toBe("Teleport");
+    });
+
+    it("opens up the tick his last crystal breaks, mid-windup or not (review)", () => {
+        const sim = fight(VASA_MAP);
+        const vasa = bossOf(sim);
+        toSiphon(sim, vasa);
+        // Into one of his windups at the crystal
+        for (let i = 0; i < 10 * TICKS_PER_SECOND && !vasa.bossState!.windup; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+        }
+        expect(vasa.bossState!.windup).toBeDefined();
+        for (const crystal of crystals(sim)) {
+            sim.damageEnemy(crystal, 1e7, 0, crystal.x, crystal.y);
+        }
+        seconds(sim, 1 / TICKS_PER_SECOND);
+        expect(vasa.bossState!.retreat).toBeUndefined();
+        expect(sim.damageEnemy(vasa, 100, 0, vasa.x, vasa.y)).toBeGreaterThan(0);
     });
 
     it("lights two crystals at once on his third siphon in Challenge Mode", () => {
@@ -887,6 +930,23 @@ describe("the Jewelled crabs' room", () => {
         expect(crabs.done).toBe(true);
         seconds(sim, 0.2);
         expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("says an orb runs out where it will, even on a crystal's tile (review)", () => {
+        const life = TEST_PUZZLE.orb.life;
+        try {
+            for (let tiles = 1; tiles <= 24; tiles++) {
+                TEST_PUZZLE.orb.life = tiles;
+                const sim = fight(CRABS_MAP);
+                seconds(sim, 0.2);
+                keep(sim, 0, "red");
+                const said = sim.crabsPath!.end;
+                nextOrb(sim);
+                expect(said === "lit", `${tiles} tiles`).toBe(crabsOf(sim).crabs[0].lit);
+            }
+        } finally {
+            TEST_PUZZLE.orb.life = life;
+        }
     });
 
     it("wastes an orb of the wrong colour, a mistake once a crystal's lit", () => {

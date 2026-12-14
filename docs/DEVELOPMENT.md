@@ -2486,6 +2486,8 @@ it.
   `pet`), `points` through `petPoints` (the Theatre's and the Chambers' room scores, the Tombs'
   points). The Pet row says it (`PET_RAID_TEXT`). A pet's other forms are pets of their own with
   `look`: their name and icon, and the trophy that brings them (the Metamorphic dust's five).
+  On a Card collection only run that trophy's card takes them along (`petCardId` in
+  `core/cardRuns.ts`, co-op's loadout check too).
 
 - **Where it goes:** just behind its player as they're drawn, which for a co-op guest's own hero
   is the predicted pose (`view.localPlayerPose`), ahead of the sim. It keeps clear of thralls, walks

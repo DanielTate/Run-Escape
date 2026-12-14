@@ -1812,13 +1812,19 @@ function RaidObjective({
                 bossIn <= 60 ? "ui-raid-objective ui-raid-objective-soon" : "ui-raid-objective"
             }
         >
-            <div>{t("ui.raid.survive_waves", { boss, time: formatTime(Math.ceil(bossIn)) })}</div>
-            {room.portal && (
+            <div>
+                {room.hall
+                    ? t("ui.raid.survive_hall", { time: formatTime(Math.ceil(bossIn)) })
+                    : t("ui.raid.survive_waves", { boss, time: formatTime(Math.ceil(bossIn)) })}
+            </div>
+            {room.portal && !room.hall && (
                 <div className="ui-raid-objective-hint">{t("ui.raid.portal_hint", { boss })}</div>
             )}
             {room.first && room.number === 1 && (
                 <div className="ui-raid-objective-hint">
-                    {t("ui.raid.first_room_hint", { count: room.count })}
+                    {room.hall
+                        ? t("ui.raid.first_hall_hint")
+                        : t("ui.raid.first_room_hint", { count: room.count })}
                 </div>
             )}
         </div>

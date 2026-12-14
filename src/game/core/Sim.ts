@@ -15457,11 +15457,16 @@ export class Sim {
               };
         const path: CrabsPath = { tiles: [], end: "out" };
         for (;;) {
+            // Run out on this tile, as stepCrabsOrb has it, before it can turn or light anything
+            if (orb.tiles >= def.life) {
+                path.tiles.push({ x: orb.x + 0.5, y: orb.y + 0.5, colour: orb.colour });
+                return path;
+            }
             const turn = this.crabsOrbTurn(puzzle, orb, lit);
             path.crab ??= turn.crab;
             path.tiles.push({ x: orb.x + 0.5, y: orb.y + 0.5, colour: orb.colour });
-            if (turn.end || orb.tiles >= def.life) {
-                path.end = turn.end ?? "out";
+            if (turn.end) {
+                path.end = turn.end;
                 path.crystal = turn.crystal;
                 return path;
             }
@@ -20497,13 +20502,17 @@ export class Sim {
                 });
                 e.bossState!.burrowSpot = nearest;
             }
-            state.nextBurrow = this.tick + this.burrowGap(burrows);
+            // On them all, so the next to lead keeps the time if this one dies first
+            const first = this.tick + this.burrowGap(burrows);
+            for (const e of group) {
+                e.bossState!.nextBurrow = first;
+            }
         }
         const balance = enemy.def.boss!.balance;
         if (balance) {
             this.stepBalance(group, balance);
         }
-        if (this.tick < state.nextBurrow) {
+        if (this.tick < state.nextBurrow!) {
             return false;
         }
         // All of them, each round to another of the spots, the same way, so none come up together
@@ -20657,11 +20666,20 @@ export class Sim {
     }
 
     // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
-    private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
+    // While an attack winds up (`winding`) a stay only heals and breaks off: nothing new starts,
+    // and its time running out waits for the windup to land
+    private stepRetreat(
+        enemy: Enemy,
+        retreat: NonNullable<BossDef["retreat"]>,
+        winding: boolean,
+    ): boolean {
         const state = enemy.bossState!;
         const at = state.retreat;
         const attacks = enemy.def.boss!.attacks;
         if (!at) {
+            if (winding) {
+                return false;
+            }
             // What it opens the fight with (Vasa's teleport)
             if (retreat.then && state.retreatAttacks === undefined) {
                 state.retreatAttacks = 0;
@@ -20716,6 +20734,9 @@ export class Sim {
         const summon = retreat.summon;
         // What it's gone to killed on its way or while it's there: no more of it
         const gone = at.to !== undefined && !this.enemies.some((e) => e.uid === at.to && !e.dead);
+        if (at.until === undefined && winding) {
+            return false;
+        }
         if (at.until === undefined && !gone) {
             // There: it sets to work
             at.until = this.tick + secondsToTicks(retreat.seconds);
@@ -20755,7 +20776,7 @@ export class Sim {
         const cracked = breakable !== undefined && (at.taken ?? 0) >= enemy.maxHp * breakable.share;
         // Its crystals broken, or what it went to: it's done, unhealed
         const broken = (summon !== undefined && standing!.length === 0) || gone || cracked;
-        if (this.tick >= at.until! || broken) {
+        if ((this.tick >= at.until! && !winding) || broken) {
             state.retreat = undefined;
             this.retreatSharesSeen(enemy, retreat, at.shares);
             if (summon) {
@@ -20802,6 +20823,9 @@ export class Sim {
                 enemy.maxHp,
                 enemy.hp + (enemy.maxHp * retreat.heal) / TICKS_PER_SECOND,
             );
+        }
+        if (winding) {
+            return false;
         }
         if (this.tick >= at.nextAttack) {
             at.nextAttack = this.tick + secondsToTicks(retreat.interval);
@@ -21056,8 +21080,9 @@ export class Sim {
         if (def.naps && !state.windup && this.stepNap(enemy, def.naps)) {
             return;
         }
-        // Not off to it through an ordeal (the big Muttadile's clutch, below her eating share)
-        if (def.retreat && !state.windup && !state.ordeal && this.stepRetreat(enemy, def.retreat)) {
+        // Not off to it through an ordeal (the big Muttadile's clutch, below her eating share).
+        // A stay under way heals and breaks off through its own windups too
+        if (def.retreat && !state.ordeal && this.stepRetreat(enemy, def.retreat, !!state.windup)) {
             return;
         }
         this.stepColours(enemy);
@@ -28159,9 +28184,6 @@ export class Sim {
             this.showBlocked(enemy);
             return 0;
         }
-        if (this.olm) {
-            this.clenchOlm(enemy, baseDamage);
-        }
         // Out of reach in the other world (EnemyDef.hurtIn: the Awakened Whisperer, in the realm)
         if (enemy.def.hurtIn !== undefined && this.layer !== enemy.def.hurtIn) {
             this.showBlocked(enemy);
@@ -28370,6 +28392,10 @@ export class Sim {
             enemy.hp -= damage;
         }
         enemy.flash = 5;
+        // What the hit really took, every scale in (OlmDef.clench)
+        if (this.olm) {
+            this.clenchOlm(enemy, shown);
+        }
         // Hit while it's at its retreat's spot, what it took counted whole (BossDef.retreat breakable)
         const away = enemy.bossState?.retreat;
         const repair = enemy.def.boss?.retreat?.breakable;

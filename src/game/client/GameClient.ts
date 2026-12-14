@@ -108,6 +108,7 @@ import {
     getStarterCards,
     hasPetCard,
     isCardRunBlocked,
+    petCardId,
 } from "../core/cardRuns";
 import { PackCard, buyCardPack, openCardPack } from "../core/cards";
 import { Enemy, SimEvent, WeaponState } from "../core/entities";
@@ -713,7 +714,7 @@ export function cleanLoadout(loadout: Loadout | undefined): {
         // Card collection only, their own cards (core/cardRuns.ts)
         ...(caps && { cardCaps: caps }),
         // Their pet: in a Card collection only run, only one whose card they've sent
-        ...(pet && (!caps || caps.has(`trophy:${pet}`)) && { pet }),
+        ...(pet && (!caps || caps.has(petCardId(pet))) && { pet }),
     };
 }
 
@@ -5871,6 +5872,7 @@ export class GameClient implements GameFrameHandler {
                 waves: sim.raidStage === "waves",
                 portal: sim.raidTeleporter !== undefined && sim.raidTeleportsLeft > 0,
                 first: (this.save.mapVictories[sim.map.id] ?? 0) === 0,
+                hall: !sim.map.raid.rooms[sim.raidRoom].boss,
             },
             objective: getObjectiveView(sim),
             tombsWave:
