@@ -714,13 +714,15 @@ version and how to run it.
       turkey's Magic secateurs and victory rewards, a Golden egg for a hard-mode win among them.
       The Turkey hat and Golden egg are the cache's Pheasant hat and Golden pheasant egg.
     - **Christmas Eve** (seasonal, open from the start): Santa's village in the snow, a ScapeRune
-      map, starting on the village green south of its great Wintumber tree, with Santa outside his
-      workshop to the north-west, a candy cane grove, a snowman's yard and Anti-Santa's camp round
-      it. A 12-minute run, one minute for each of the twelve days of Christmas: each day comes on
-      its minute with a line of the carol on screen, and brings what Anti-Santa sent that day.
-      Geese and penguins, toy soldiers, wolves and icefiends, snow imps, nutcrackers, his naughty
-      helpers throwing snowballs and ice trolls; a Yeti on the seventh day. Enemies now and then
-      drop a present, nice or naughty (below). Its quests are Cold War (300 penguins), Jack Frost,
+      map, starting in the village square south of its great Wintumber tree, among market stalls,
+      with Santa at the door of his hall to the north, at the end of a red carpet, beside his toy
+      workshop and post office. Lamplit streets of cottages run off the square, and round the
+      village are a frozen pond with penguins, a snowball fort, a tree farm, a candy cane farm, a
+      hamlet and Anti-Santa's camp. A 12-minute run, one minute for each of the twelve days of
+      Christmas: each day comes on its minute with a line of the carol on screen, and brings what
+      Anti-Santa sent that day. Geese and penguins, toy soldiers, wolves and icefiends, snow imps,
+      nutcrackers, his naughty helpers throwing snowballs and ice trolls; a Yeti on the seventh
+      day. Enemies now and then drop a present, nice or naughty (below). Its quests are Cold War (300 penguins), Jack Frost,
       Wound Up (500 toy soldiers) and Saving Christmas; the Collection log has what's in a present
       (a Snow globe, a Gingerbread shield and a Christmas cracker), the snow imps' Candy cane and
       victory rewards, a Golden snowball for a hard-mode win among them.

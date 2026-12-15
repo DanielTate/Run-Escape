@@ -380,11 +380,54 @@ unlock, and section 9 left for later. Where it differs from the plan above:
 
 - **The recipe** (`scaperune/maps/christmasEve.ts`) is on map squares 66 to 70 by 72 to 76, five
   squares with one of margin. The snow is Ghorrock's two underlays (58, 216): a third (59) left
-  red and yellow patches. Tables by the tree stand 6 tiles either side of it, inside the 9 tiles
-  round it that the green keeps clear but for the tree's own things.
-- **The paths** are overlay 142, a cool grey: the snow biome's own road (82) went near black under
-  the night's blue light. **The geese** are scale 0.22: NPC 12597's model is big, and at 0.45 a
-  goose was twice the hero's length.
+  red and yellow patches.
+- **The map was redrawn as Santa's village** after the first playtest found it barren. Section
+  2's layout is gone; what's there now:
+    - **The square**: paved with the Christmas event's own tan path (overlay 199, the paths of
+      the event's square), with the Great Wintumber tree and its presents in the middle, benches
+      facing it, lamps, snowmen, parasol tables with stools and a market along its north side
+      (the Toy Stall and five others facing in). The map's `bossArena` is the square
+      (`CHRISTMAS_BOSS_ARENA`).
+    - **Four streets** off it, 9 wide and kept clear, lined with the event's snowy hedges (each
+      run with its sloped end pieces, none shorter than 3, or two ends make a notch) and lamps.
+      An end piece (46484) fills half its tile. The event's own keep their full sides to the
+      hedge they end and to the path, which leaves a point on the path; ours keep theirs to the
+      hedge and away from the street (the playtest asked for it), so each end slopes down to
+      the street and its point is behind. 25 cottages from Rellekka
+      (`VILLAGE_PREFABS`, its huts, houses and longhouses) stand along them with their doors on
+      the street, each with a lamp by its front door, at half of them a lit tree, often presents
+      on the step, and garlands (46506) on the south front, the face the camera sees. Two of
+      their rectangles were a row short at first and lost their north walls (the playtest found
+      one), and Rellekka's yard fence (4262), which runs off some of them, is left out: cut with
+      them it was stubs. `check-prefabs.ts` doesn't check a map's own prefabs, so check them with
+      a copy of it.
+    - **Santa's yard**, north of the square: his hall (the event's own, cut whole), a red carpet
+      laid as the event lays it, with Santa at its end, his workshop (Rellekka's longhall, its
+      furniture swapped for workbenches against the walls, toy boxes, toys on the floor and three
+      toys come to life as props), the post office with a scribe at his table, and sleds being
+      loaded from piles of presents.
+    - **Round it, about 50 tiles out**: the frozen pond (overlay 33, a pale blue: the first, 535,
+      read as dark water at night) with penguins on it and benches and lamps round it, a snowball
+      fort, a fenced tree farm, the candy cane farm, a hamlet round a second tree, and Anti-Santa's
+      camp. Snowy firs in clumps fill the rest.
+    - **Lamps** are the Lantern (11468, Canifis's: a post with a lantern hung from it), lit
+      warm in `lighting.locs`. 22570, the first, is a lamppost lying broken. Unturned, its
+      lantern hangs east of the post, and it turns clockwise. Canifis hangs every one over its
+      path, so these hang over the street, the carpet, the pond, the tree or the way in.
+    - **What a phone sees**: a median view of about 34k triangles and the heaviest 102k, inside
+      Santa's hall, whose walls alone are about 50k (the committed first map's were 17k and 37k).
+      The event's garland is 2,520 triangles, so a cottage has one every 4 tiles, the hall keeps
+      only those on its north wall, and the ones hanging down its length (46507, 766 each, which
+      from above lie on the floor) are left out. Snow tufts are mostly the lighter ones (42912
+      is 330), and the lit tree (46538) is 1,140.
+    - **It plays harder for the bot.** On the open snow it kited clear of almost everything (a
+      warrior at level 3 with 96 kills at 4:00); in the village the crowd reaches it. With
+      everything bought, the warrior, wizard and ranger on 5 seeds went from 4 wins and 2 deaths
+      of 15 (a mean of 970 s) to 1 win and 8 deaths (774 s), the warrior dying every run, mostly
+      to the naughty helpers' snowballs, from 6:41 on. The Hallowed Night's is 1 win of 15. With
+      no shop, all 42 adventurers on 3 seeds went from a mean of 437 s to 329 s.
+- **The geese** are scale 0.22: NPC 12597's model is big, and at 0.45 a goose was twice the
+  hero's length.
 - **The days' lines** are `RunEventDef.message`, a notice that stays up 7 seconds
   (`EVENT_MESSAGE_SECONDS` in `Sim.ts`). Any map's event can have one now.
 - **The bosses** are plain `BossDef`s, no `phases`: Jack Frost 2,000 hitpoints on the map (1,500
