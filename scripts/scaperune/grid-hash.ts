@@ -42,6 +42,7 @@ const SHIPPED_HASHES: Record<string, string> = {
     // floor (each run keeps its own way of it, FloorDef.carve), not its islands alone
     ocellus: "63073742537ac80f65274cd79fc2d1e5889aac9960243b300ea56090efad2af0",
     chambers_of_xeric: "6feea1fa60249f8ecffdbb16b5e42d07c63d7f1857279fccb2f0feb0dc2f7e7f",
+    christmas: "617ab5685520a3f4e58d4fba50b3f05aaaf9a462a93f15cdb74f5f63db319453",
 };
 
 const check = !!process.env.CHECK;

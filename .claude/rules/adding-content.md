@@ -192,8 +192,9 @@ by `scripts/cache/check-items.ts`.
 ## Collection log reward
 
 Add trophies to `TROPHIES` in `trophies.ts`, with a `TrophySource` that names how they're found. An
-`enemy` source rolls per loot-bearing kill on its map and a `turkey` source when cooked turkey is
-carved, each till the run has found it; a `map` source is awarded only on victory and can require a
+`enemy` source rolls per loot-bearing kill on its map, a `turkey` source when cooked turkey is
+carved, and a `pumpkin` or `present` source when one's opened (`trickOrTreat.ts`, `presents.ts`),
+each till the run has found it; a `map` source is awarded only on victory and can require a
 boss in `bossesKilled` or hard mode. A `quest` source is awarded when the quest is recorded,
 including already completed quests on save load. Trophy ids are stored in saves, so keep them
 stable. A pet in `PETS` shares its trophy id and uses the cache's follower NPC with its idle and
@@ -317,6 +318,10 @@ lists it apart, and its page opens once a map it's on is beaten rather than when
 - A boss attack's `message` is what to do about it, said the first time it's used in a run, one
   at a time with others (`GameClient.showInstruction`), never again that run. A warning for every
   cast belongs in the attack's telegraph, not its message.
+- A boss stands still through every windup, so one that casts from afar, often (a short
+  `attackInterval`, cheap cooldowns) and walks slowly falls behind a hero who kites, and the crowd
+  between them takes every hit: Christmas Eve's Jack Frost took 3 to 11 minutes to kill that way.
+  Compare its arrival-to-kill time (`CA=1` on the sim) with a boss of another map's.
 - In co-op a boss event spawns copies (`bossCopies` in `content/coop.ts`) that share one boss's
   hitpoints, experience and loot. One with `spawnAt` gets no more copies than it has free spots.
 
@@ -391,6 +396,9 @@ Add it to `MAPS` in `maps.ts` (fun maps go in `fun/maps.ts`), with its waves in 
   case in `createRunRule`, a view in `client/` and the bot taught to play it (`botMove`).
 - `hard` is what hard mode multiplies its enemies' hitpoints and damage by (`hard.ts` has the rest of
   hard mode, and the numbers for a map that doesn't set its own). Sim it against normal with `HARD=1`.
+- An event's `message` (`RunEventDef`) is shown as it comes, for `EVENT_MESSAGE_SECONDS`, longer
+  than a notice: Christmas Eve's days of Christmas. Its English goes to `locales/en/world.json`
+  (`map.<id>.event.<index>`) when `extract.ts` runs.
 - Lights: a map opts in with `lighting` (`LightingDef`), and then anything can give off light: the
   map's own `lights`, glowing scenery by loc id (`locs`), each player's (`player`), an enemy's
   (`EnemyDef.light`, and what it leaves where it dies), a power-up's (`effect.kind: "light"`),

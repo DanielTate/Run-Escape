@@ -13,6 +13,8 @@ export type TrophySource =
     | { kind: "pumpkin"; chance: number }
     // This chance on each cooked turkey carved
     | { kind: "turkey"; chance: number }
+    // This chance on each Christmas present opened
+    | { kind: "present"; chance: number }
     // Rewards granted after winning an event map, optionally requiring a boss kill
     | { kind: "map"; mapId: string; requiresBoss?: string; hard?: boolean }
     // A quest's completion, recorded with its other rewards
@@ -539,6 +541,67 @@ TROPHIES.push(
             requiresBoss: "freaky_forester_final",
             hard: true,
         },
+    },
+);
+
+// Christmas Eve's: what's found in a present, the snow imps' candy cane, and its victories'
+// rewards. All are items the Wardrobe's store doesn't sell.
+TROPHIES.push(
+    {
+        id: "snow_globe",
+        name: "Snow globe",
+        objId: 20832,
+        how: "Sometimes found in a present.",
+        from: { kind: "present", chance: 1 / 50 },
+    },
+    {
+        id: "gingerbread_shield",
+        name: "Gingerbread shield",
+        objId: 24437,
+        how: "Found in a present now and then.",
+        from: { kind: "present", chance: 1 / 100 },
+    },
+    {
+        id: "candy_cane",
+        name: "Candy cane",
+        objId: 22719,
+        how: "A rare drop from a Snow imp.",
+        from: { kind: "enemy", enemyId: "snow_imp", mapId: "christmas", chance: 1 / 400 },
+    },
+    {
+        id: "christmas_cracker",
+        name: "Christmas cracker",
+        objId: 962,
+        how: "Very rarely found in a present.",
+        from: { kind: "present", chance: 1 / 1000 },
+    },
+    {
+        id: "giant_present",
+        name: "Giant present",
+        objId: 20836,
+        how: "Reward for defeating Jack Frost and completing Christmas Eve.",
+        from: { kind: "map", mapId: "christmas", requiresBoss: "jack_frost" },
+    },
+    {
+        id: "antisantas_coal_box",
+        name: "Antisanta's coal box",
+        objId: 12897,
+        how: "Reward for defeating the Nutcracker and completing Christmas Eve.",
+        from: { kind: "map", mapId: "christmas", requiresBoss: "the_nutcracker" },
+    },
+    {
+        id: "christmas_dinner",
+        name: "Christmas dinner",
+        objId: 32934,
+        how: "Reward for defeating Anti-Santa and completing Christmas Eve.",
+        from: { kind: "map", mapId: "christmas", requiresBoss: "anti_santa" },
+    },
+    {
+        id: "golden_snowball",
+        name: "Golden snowball",
+        objId: 27560,
+        how: "Complete Christmas Eve on hard mode.",
+        from: { kind: "map", mapId: "christmas", requiresBoss: "anti_santa", hard: true },
     },
 );
 

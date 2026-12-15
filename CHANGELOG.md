@@ -3,6 +3,15 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Added
+
+- Christmas Eve, a seasonal map open from the start: Santa's village in the snow, and twelve days
+  of trouble from Anti-Santa, a day a minute. Jack Frost and the Nutcracker come one by one, and
+  Anti-Santa comes down the chimney at the end. Its enemies drop presents, nice or naughty, with
+  trophies inside now and then, and it has quests and Combat Achievements of its own.
+
 ## 0.42.1 - 2026-12-14
 
 ### Added

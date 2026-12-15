@@ -5382,7 +5382,10 @@ export class GameClient implements GameFrameHandler {
                     if (event.instruction) {
                         this.queueInstruction(tl(event.message));
                     } else {
-                        this.store.toast(tl(event.message));
+                        this.store.toast(
+                            tl(event.message),
+                            event.seconds !== undefined ? event.seconds * 1000 : undefined,
+                        );
                     }
                     break;
                 case "heroDown":
