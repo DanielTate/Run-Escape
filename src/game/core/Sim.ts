@@ -1023,8 +1023,9 @@ export type SimOptions = {
     // A Card collection only run (core/cardRuns.ts): the hero's cards, which level ups keep to
     // (Upgrades.CardCaps). Unset in any other run.
     cardCaps?: CardCaps;
-    // The raid chests' trophies already in their Collection log (isRaidChestTrophy): they're
-    // unlocks, so a chest only gives ones they haven't got
+    // The trophies already in their Collection log that a run gives only if they're missing
+    // (getTrophiesFoundForRuns): the raid chests', which are unlocks, and a set's pieces given
+    // one a win
     trophiesFound?: ReadonlySet<string>;
     // Round after round until the player falls, rather than a win at the
     // final boss (see endless.ts)
@@ -1265,7 +1266,7 @@ export type Hero = {
     unlockedItems: ReadonlySet<string> | undefined;
     // A Card collection only run's cards, their own (SimOptions.cardCaps)
     cardCaps: CardCaps | undefined;
-    // The raid chests' trophies they'd found before the run, only those (SimOptions.trophiesFound)
+    // Found before the run, of those it gives only if missing (SimOptions.trophiesFound)
     trophiesFound: ReadonlySet<string> | undefined;
     armoury: ArmouryUpgrades | undefined;
     player: Player;
@@ -32493,6 +32494,9 @@ export class Sim {
     }
 
     private awardMapTrophies(): void {
+        // A set's pieces (onePerWin): each hero the first they haven't found, by the boss it
+        // wants (the Nutcracker's outfit)
+        const pieceGiven = new Set<string>();
         for (const trophy of TROPHIES) {
             const { from } = trophy;
             if (
@@ -32501,9 +32505,16 @@ export class Sim {
                 (!from.hard || this.hard) &&
                 (!from.requiresBoss || this.bossesKilled.includes(from.requiresBoss))
             ) {
-                for (const hero of this.heroes) {
+                this.heroes.forEach((hero, index) => {
+                    if (from.onePerWin) {
+                        const set = `${index} ${from.requiresBoss ?? ""}`;
+                        if (pieceGiven.has(set) || this.hasTrophy(hero, trophy.id)) {
+                            return;
+                        }
+                        pieceGiven.add(set);
+                    }
                     hero.trophies.add(trophy.id);
-                }
+                });
             }
         }
     }

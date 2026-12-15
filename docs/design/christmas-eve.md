@@ -337,7 +337,7 @@ first, as the rules say for any homing shot.
   new offer means teaching the bot's `eventChoice` too.
 - **A pet**, as Thanksgiving's Chompy chick. No festive pet in the cache has a follower NPC. A
   goose (12605, the one with Pet in its menu) could follow, scaled down, if a non-follower NPC
-  works as a pet.
+  works as a pet. (Built: a penguin, for Cold War. See section 12.)
 
 ## 10. Open for Dynny
 
@@ -448,9 +448,27 @@ unlock, and section 9 left for later. Where it differs from the plan above:
   the Sled power-up, used there and then.
 - **Antisanta's coal box** is a win's reward having beaten the Nutcracker, not the Nice List's:
   a Combat Achievement can't give a trophy of its own.
-- **Nothing goes in `FOUND_PIECE_TROPHIES`.** The Candy cane, the Giant present and the
-  Christmas dinner are weapons, which the Wardrobe doesn't dress, and the Gingerbread shield's
-  look is sold already under another of its ids: listing them would only take that one off sale.
+- **Of the first trophies, none goes in `FOUND_PIECE_TROPHIES`.** The Candy cane, the Giant
+  present and the Christmas dinner are weapons, which the Wardrobe doesn't dress, and the
+  Gingerbread shield's look is sold already under another of its ids: listing them would only
+  take that one off sale.
+- **Rewards added after the playtest** (section 10's fifth question, answered for one outfit):
+    - **The Festive nutcracker outfit**, the Nutcracker's own (hat 27576, top 27572, trousers
+      27574, boots 27578), is found-only now: a win having beaten him gives each player the
+      first piece they haven't found, in that order, till it's whole. That's a `map` trophy
+      with `onePerWin` (`Sim.awardMapTrophies`), so the sim has to know what a save's found:
+      `getTrophiesFoundForRuns` (the raid chests' filter, widened) hands it those, solo and in
+      a co-op loadout. No roll, so it's the same on every copy. The staff (27580) isn't a piece:
+      the Wardrobe has no weapon slot.
+    - **It was sold**, so taking it off sale would have taken it away (a found piece is the
+      trophy's, and a bought one is dropped as the save loads). `SOLD_BEFORE_FOUND` in
+      `save.ts` turns a piece bought before into its trophy as the save loads instead, with no
+      new save version: it's what loading does every time.
+    - **The Pet penguin** comes with Cold War (300 penguins). No penguin follows anyone in OSRS,
+      so the pet is one of the quest's own (NPC 830, idle 5668, walk 5666), as the Chompy chick
+      is the Thanksgiving quest's, and its icon is the Clockwork suit (10595), the real Cold War
+      quest's penguin costume. The Penguin mask (12428) is sold in the Wardrobe, and a worn item
+      as a trophy would take it off sale.
 - **The Nutcracker's quest** is Wound Up, 500 toy soldiers: a quest's kill target needs an NPC's
   face for the quest list, and the Nutcracker is a costume.
 - **Not written**: Monster diary lore for the new enemies.

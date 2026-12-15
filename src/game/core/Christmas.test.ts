@@ -1,15 +1,16 @@
 import { getEnemy } from "../content/enemies";
 import { getMap } from "../content/maps";
+import { PET_BY_ID } from "../content/pets";
 import { POWER_UPS, getPowerUp } from "../content/powerups";
 import { PRESENT_ID, PRESENT_OUTCOMES } from "../content/presents";
 import { QUESTS } from "../content/quests";
-import { TROPHIES } from "../content/trophies";
+import { TROPHIES, getTrophiesFoundForRuns } from "../content/trophies";
 import { emptyStats } from "../content/types";
-import { COSMETIC_BY_ID } from "../content/wardrobe";
+import { COSMETIC_BY_ID, getPieceTrophy } from "../content/wardrobe";
 import { CHRISTMAS_EVENTS } from "../content/waves";
 import { Sim, TICKS_PER_SECOND } from "./Sim";
 import { Enemy } from "./entities";
-import { createSave, recordRun } from "./save";
+import { buyCosmetic, canWearCosmetic, createSave, migrateSave, recordRun } from "./save";
 import { makeGrid } from "./world/testGrid";
 
 function openField(): string[] {
@@ -181,7 +182,7 @@ describe("Christmas Eve's rewards", () => {
         ]);
     });
 
-    test("its trophies are all from the map, and none is sold in the Wardrobe", () => {
+    test("its trophies are all from the map, and only the Nutcracker's outfit is worn", () => {
         const christmas = TROPHIES.filter(
             (t) => t.from.kind === "present" || ("mapId" in t.from && t.from.mapId === "christmas"),
         );
@@ -195,8 +196,96 @@ describe("Christmas Eve's rewards", () => {
                 "gingerbread_shield",
                 "golden_snowball",
                 "snow_globe",
+                ...NUTCRACKER_OUTFIT,
+                "pet_penguin",
             ].sort(),
         );
-        expect(christmas.filter((t) => COSMETIC_BY_ID.has(t.objId))).toEqual([]);
+        const worn = christmas.filter((t) => COSMETIC_BY_ID.has(t.objId));
+        expect(worn.map((t) => t.id)).toEqual(NUTCRACKER_OUTFIT);
+        // Found, never bought
+        for (const trophy of worn) {
+            expect(getPieceTrophy(trophy.objId)).toBe(trophy);
+        }
+    });
+
+    test("Cold War brings the penguin pet", () => {
+        expect(PET_BY_ID.get("pet_penguin")?.npcId).toBe(830);
+        const save = createSave();
+        const quest = QUESTS.find((q) => q.id === "cold_war")!;
+        save.questsDone = [quest.id];
+        const loaded = migrateSave(save);
+        expect(loaded.trophies).toContain("pet_penguin");
+    });
+});
+
+const NUTCRACKER_OUTFIT = [
+    "festive_nutcracker_hat",
+    "festive_nutcracker_top",
+    "festive_nutcracker_trousers",
+    "festive_nutcracker_boots",
+];
+
+describe("the Nutcracker's outfit", () => {
+    // A win having beaten the Nutcracker, for a player or a party, each having found what's
+    // in found (by player)
+    function win(found: string[][]): Sim {
+        const sim = new Sim({
+            grid: makeGrid(openField(), 1000, 1000),
+            mapId: "christmas",
+            characterId: "warrior",
+            metaStats: emptyStats(),
+            seed: 1,
+            spawnX: 1036.5,
+            spawnY: 1036.5,
+            trophiesFound: new Set(found[0]),
+            ...(found.length > 1 && {
+                party: found.map((owned, i) => ({
+                    name: `Player ${i + 1}`,
+                    characterId: "warrior",
+                    metaStats: emptyStats(),
+                    trophiesFound: new Set(owned),
+                })),
+            }),
+        });
+        const boss = sim.spawnEnemy(getEnemy("the_nutcracker"), "boss", { x: 1040, y: 1040 })!;
+        hooks(sim).killEnemy(boss);
+        const santa = sim.spawnEnemy(getEnemy("anti_santa"), "finalBoss", { x: 1040, y: 1040 })!;
+        hooks(sim).killEnemy(santa);
+        return sim;
+    }
+    const pieces = (sim: Sim, hero = 0) =>
+        [...sim.heroes[hero].trophies].filter((id) => NUTCRACKER_OUTFIT.includes(id));
+
+    test("a win gives the first piece missing, one at a time, till it's whole", () => {
+        expect(pieces(win([[]]))).toEqual(["festive_nutcracker_hat"]);
+        expect(pieces(win([["festive_nutcracker_hat", "festive_nutcracker_trousers"]]))).toEqual([
+            "festive_nutcracker_top",
+        ]);
+        expect(pieces(win([NUTCRACKER_OUTFIT]))).toEqual([]);
+    });
+
+    test("each player gets the piece they're missing", () => {
+        const sim = win([[], ["festive_nutcracker_hat"]]);
+        expect(pieces(sim, 0)).toEqual(["festive_nutcracker_hat"]);
+        expect(pieces(sim, 1)).toEqual(["festive_nutcracker_top"]);
+    });
+
+    test("a run is told of the pieces a save has", () => {
+        expect(getTrophiesFoundForRuns(["festive_nutcracker_top", "snow_globe"])).toEqual([
+            "festive_nutcracker_top",
+        ]);
+    });
+
+    test("isn't sold, and a piece bought while it was is found as the save loads", () => {
+        const save = createSave();
+        save.coins = 1_000_000;
+        expect(buyCosmetic(save, 27576)).toBe(false);
+        const loaded = migrateSave({ ...createSave(), cosmetics: [27576, 27578, 1050] });
+        expect(loaded.trophies).toEqual(
+            expect.arrayContaining(["festive_nutcracker_hat", "festive_nutcracker_boots"]),
+        );
+        expect(loaded.cosmetics).toEqual([1050]);
+        expect(canWearCosmetic(loaded, 27576)).toBe(true);
+        expect(canWearCosmetic(loaded, 27572)).toBe(false);
     });
 });

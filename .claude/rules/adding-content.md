@@ -183,7 +183,9 @@ the script's filters (`JUNK`, `RARES`, the slots) and run it again, then
 adventurer's own outfit pieces are free once they're unlocked, so a new adventurer needs nothing more.
 A piece that's only found, never sold (the Halloween masks, raid armour), is a trophy (`trophies.ts`)
 named in `FOUND_PIECE_TROPHIES` in `content/wardrobe.ts`, with any pieces it makes besides its
-own item. A new trophy that's a worn item goes there too, or the store sells it.
+own item. A new trophy that's a worn item goes there too, or the store sells it. One the store
+sold before (the Festive nutcracker outfit) goes in `SOLD_BEFORE_FOUND` in `save.ts` as well,
+or players who bought it lose it: a bought found piece is dropped as a save loads.
 `slim-plan.ts` bakes every piece on both bodies. See The Wardrobe in `docs/DEVELOPMENT.md`.
 The Customisable max cape is the one piece added by hand (`content/maxCape.ts`, spliced into
 `COSMETICS`): its parts' colours and the other max capes' presets are checked against the cache
@@ -195,8 +197,9 @@ Add trophies to `TROPHIES` in `trophies.ts`, with a `TrophySource` that names ho
 `enemy` source rolls per loot-bearing kill on its map, a `turkey` source when cooked turkey is
 carved, and a `pumpkin` or `present` source when one's opened (`trickOrTreat.ts`, `presents.ts`),
 each till the run has found it; a `map` source is awarded only on victory and can require a
-boss in `bossesKilled` or hard mode. A `quest` source is awarded when the quest is recorded,
-including already completed quests on save load. Trophy ids are stored in saves, so keep them
+boss in `bossesKilled` or hard mode, and with `onePerWin` a set's pieces come one a win, the
+first the hero hasn't found (the run's told of those by `getTrophiesFoundForRuns`). A `quest`
+source is awarded when the quest is recorded, including already completed quests on save load. Trophy ids are stored in saves, so keep them
 stable. A pet in `PETS` shares its trophy id and uses the cache's follower NPC with its idle and
 walk sequences.
 
@@ -501,7 +504,9 @@ works a puzzle two would undo between them.
 A pet is a trophy that follows its finder (most are looks only). Add the trophy to `trophies.ts`
 with a drop (`from`), then an entry in `PETS` (`pets.ts`) with its id, the follower NPC and its idle
 and walk animations from `scripts/cache/find-npcs.ts`. A pet has two NPCs in the cache: use the one
-the script marks `follower`, not the other one. It's baked as it's wanted (and by `slim-cache.ts`)
+the script marks `follower`, not the other one. A pet that isn't one in OSRS (a quest's: the
+Chompy chick, the Pet penguin) has no follower, so it's an NPC of the quest's own, and its icon
+an item that isn't sold in the Wardrobe. It's baked as it's wanted (and by `slim-cache.ts`)
 and offered once found, with nothing else to add. A looks-only pet never goes in the sim; a fighting
 one (`PetDef.power`, Butch's leap, the Wisp's call, Baron's gas, Lil'viathan's bubble, the Olmlet's
 crystals) is played by `Sim.stepPets`, and a new kind of power needs its case there and its line on

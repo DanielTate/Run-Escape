@@ -725,7 +725,9 @@ version and how to run it.
       day. Enemies now and then drop a present, nice or naughty (below). Its quests are Cold War (300 penguins), Jack Frost,
       Wound Up (500 toy soldiers) and Saving Christmas; the Collection log has what's in a present
       (a Snow globe, a Gingerbread shield and a Christmas cracker), the snow imps' Candy cane and
-      victory rewards, a Golden snowball for a hard-mode win among them.
+      victory rewards, a Golden snowball for a hard-mode win among them. Each win having beaten
+      the Nutcracker brings a piece of his Festive nutcracker outfit (hat, top, trousers, then
+      boots) till it's whole, and Cold War brings a Pet penguin.
     - **Phosani's Nightmare** (a boss fight, open once Hallowed Night's beaten): nothing but her.
       The run's one fight in her dream, as the real one is: a square of her dark floor walled round
       in the Sanctuary's stone, a gate north and south closed by its barrier, inside the Sisterhood Sanctuary's
@@ -1307,7 +1309,8 @@ version and how to run it.
   Night's pumpkins), Justiciar armour and the Avernic defender (and Ghommal's, with its hilt)
   from the Theatre of Blood, Masori armour and Elidinis' ward (and their fortified looks) from
   the Tombs of Amascut, Thanksgiving Harvest's Turkey hat and Chompy bird hat (every look of
-  it), and Ghommal's hilts, from Combat Achievements (hilts bought before then were refunded). They can be tried on in the Store till then. Gear found in a run goes on over the outfit unless it's kept on, and the
+  it), Christmas Eve's Festive nutcracker outfit (pieces bought before then were kept), and
+  Ghommal's hilts, from Combat Achievements (hilts bought before then were refunded). They can be tried on in the Store till then. Gear found in a run goes on over the outfit unless it's kept on, and the
   weapon is always the run's. Adventurers who are someone in particular (the Avian Assaulter's chicken,
   Durial321) keep their own look. It's looks only, and in co-op everyone sees each other's.
 - **Co-op** (Multiplayer, on the title screen) is a run with up to three friends. Make a room, invite only
