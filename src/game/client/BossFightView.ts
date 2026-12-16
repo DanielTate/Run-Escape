@@ -2424,7 +2424,8 @@ export class BossFightView {
         const from = pattern.from ?? 0;
         const reach = Math.min(pattern.range, 12);
         ctx.strokeStyle = "#ffb060";
-        ctx.globalAlpha = (0.3 + 0.5 * t) * WARNING_ALPHA;
+        // Brighter than a fill's warning: thin lines on a dark floor vanish at that
+        ctx.globalAlpha = 0.35 + 0.45 * t;
         ctx.lineWidth = Math.max(2, 3 * scale);
         for (let i = 0; i < count; i++) {
             if ((i - wallGap + count) % count < gap) {
