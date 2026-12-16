@@ -435,7 +435,8 @@ export const GHORROCK_ENEMIES: EnemyDef[] = [
                     impactSpotAnim: SHARDS,
                     cover: true,
                     effect: { kind: "freeze", seconds: 2 },
-                    message: "Hide from his freezing gaze: behind a column, at his feet, or far off!",
+                    message:
+                        "Hide from his freezing gaze: behind a column, at his feet, or far off!",
                     impact: { spots: [{ spotAnim: SNOW_DUST, fit: 4 }], shake: 0.5 },
                 },
             ],
