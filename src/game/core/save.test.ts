@@ -1589,6 +1589,9 @@ describe("Combat Achievements", () => {
             "court_in_session",
             "opening_night",
             "pathfinder",
+            // Co-op's count towards the same tiers
+            "strength_in_numbers",
+            "helping_hand",
         ];
         const needed = getTierThresholds().easy;
         recordRun(save, run("lumbridge", { combatTasks: easy.slice(0, needed - 1) }));
