@@ -8,7 +8,8 @@ the version in the corner).
 ### Changed
 
 - Ocellus can be fought in co-op: one Ocellus for the whole party, tougher for each player, and
-  everyone plays the Archivist with an Anchor of their own.
+  everyone plays the Archivist with an Anchor of their own. An artefact a teammate takes shows as
+  theirs.
 
 ## 0.43.0 - 2026-12-15
 

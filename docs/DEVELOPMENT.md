@@ -1599,7 +1599,8 @@ A boss's fight is in its `BossDef` and `BossAttackDef`, with no boss named in `S
       with one still on them first. The boons are read where they act: `warn` in
       `startBossAttack`, `spare` in `damagePlayer`, `shots` in `fireMissiles` (`empowerShot`),
       `chain` in `abilityReach` and `fireAnchor`. The HUD's row beside the fight's button is
-      `AbilityView.artefacts` (`ArtefactRow`), and `BossFightView` draws them and the ring round a
+      `AbilityView.artefacts` (`ArtefactRow`, from `artefactViews`: in co-op one a teammate took
+      shows as theirs, by name), and `BossFightView` draws them and the ring round a
       standing one. A phase's `music` is crossfaded to as it begins (`GameAudio.playMusic`'s
       `fade`), its `threshold.sound` plays at its threshold, and `rings.hardEvery` is its clock
       on hard mode. `BossAttackDef.hard` is an attack only hard mode has, and `EnemyDef.quickens`
@@ -3581,7 +3582,8 @@ keeps whose each is). The rest of his fight in co-op:
   hero to reach its portal takes everyone through (`chaseOut`, whose lead is theirs), and the
   next place puts them all side by side (`moveToPlace`), where the downed can be revived.
 - An artefact's boon is its taker's (`Hero.artefacts`), but the Lantern's longer warnings are
-  everyone's (`warnBoon`), as everyone sees them.
+  everyone's (`warnBoon`), as everyone sees them. The others' HUD row shows it as the taker's,
+  by name (`artefactViews`, its `teammate` state), not lost.
 - An unleash goes for the quadrant most of the party stands on (`partyGroup`), and doesn't come
   while anyone's out on an island. Two on one island share its clock (`stepDevour` copies the
   record), so it goes once.

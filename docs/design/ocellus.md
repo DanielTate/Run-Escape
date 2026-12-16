@@ -3375,7 +3375,7 @@ moved to each place (the Rift, the Vault) side by side, on floor. In the Rift, a
 floor falls is down, not the run lost: the rest run on, the first through the portal takes
 everyone, and the downed can be revived in the Vault. The run's lost to the Rift only when
 everyone's fallen. An artefact's boon is its taker's (the Lantern's warnings are everyone's, as
-everyone sees them); the Blade's hands hit whoever's in reach; an unleash goes for the quadrant
+everyone sees them), and the others' row of them says whose it is; the Blade's hands hit whoever's in reach; an unleash goes for the quadrant
 most of the party stands on, and waits while anyone's out on an island; an island two stand on
 goes once.
 
