@@ -1410,7 +1410,8 @@ version and how to run it.
   sleepwalkers' blast) never counts against one. Each pays its tier's coins once (100 to 3,000)
   when the run it's done in ends, with a toast as it's done, and its points earn each tier's reward,
   Ghommal's hilt 1 to 6, for the Collection log. Kill counts add up over solo runs. Co-op runs
-  follow only co-op's own tasks (the Co-op tab), on the same tiers, points and coins, each done
+  follow only co-op's own tasks (the Co-op tab), on the same tiers, points and coins (their points
+  come on top: each tier's reward needs only what the solo tasks give), each done
   for the whole party at once, a player who's down too: a campaign map beaten together, with no
   one going down, or with a party of two or of all three combat styles; a teammate brought back,
   within 10 seconds, or twice in a run; a boss killed with every player dealing at least half an

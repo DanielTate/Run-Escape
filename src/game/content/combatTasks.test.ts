@@ -327,6 +327,28 @@ describe("Combat Achievements' tasks", () => {
         expect(COMBAT_TASKS.filter((t) => t.coop && canTrackOn(t, ocellus))).toEqual([]);
     });
 
+    // A player on their own can still get every tier's reward; co-op's points only get there
+    // sooner, and count towards the tiers as much as a solo task's
+    test("set the tiers' thresholds by the solo tasks alone", () => {
+        const thresholds = getTierThresholds();
+        const solo = COMBAT_TASKS.filter((t) => !t.coop);
+        let total = 0;
+        for (const tier of COMBAT_TIERS) {
+            total += solo.filter((t) => t.tier === tier.id).length * tier.points;
+            expect(thresholds[tier.id], tier.id).toBe(
+                tier.id === "grandmaster" ? total : Math.ceil(total * 0.8),
+            );
+        }
+        const coop = COMBAT_TASKS.filter((t) => t.coop).map((t) => t.id);
+        expect(coop.length).toBeGreaterThan(0);
+        expect(getTiersReached(getCombatPoints(solo.map((t) => t.id)))).toEqual(
+            COMBAT_TIERS.map((t) => t.id),
+        );
+        // Co-op's points add to the player's total
+        expect(getCombatPoints(coop)).toBeGreaterThan(0);
+        expect(getTiersReached(getCombatPoints(coop))).toContain("easy");
+    });
+
     test("have a co-op set, of every kind", () => {
         const coop = COMBAT_TASKS.filter((t) => t.coop);
         const kinds = new Set(coop.map((t) => t.goal.kind));
@@ -345,7 +367,8 @@ describe("Combat Achievements' tasks", () => {
 
     test("have a hilt for each tier, and thresholds that climb to every point", () => {
         const thresholds = getTierThresholds();
-        const total = getCombatPoints(COMBAT_TASKS.map((t) => t.id));
+        // Every solo task's: co-op's points come on top
+        const total = getCombatPoints(COMBAT_TASKS.filter((t) => !t.coop).map((t) => t.id));
         expect(thresholds.grandmaster).toBe(total);
         let last = 0;
         for (const tier of COMBAT_TIERS) {

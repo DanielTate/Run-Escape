@@ -9,7 +9,7 @@ the version in the corner).
 
 - Co-op Combat Achievements, on a Co-op tab of their screen: tasks done together in a co-op run,
   for everyone in the party at once (even someone who's down), on the same tiers, points and
-  coins. Beat a map with no one going down or with a mixed party, bring teammates back, make sure
+  coins. Their points come on top: every tier's reward can still be had on your own. Beat a map with no one going down or with a mixed party, bring teammates back, make sure
   everyone pulls their weight on a boss, and take on Phosani's Nightmare, Justiciar Zachariah and
   the Theatre of Blood together.
 

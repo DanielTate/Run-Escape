@@ -556,8 +556,8 @@ attack a task avoids is one its boss (or what it summons) has by that name and o
 damage, so renaming a boss's attack fails it rather than making the task impossible, and a summon's
 name (the Forester's Feathered Apocalypse, which only brings his chickens) can't make it a gift.
 Its coins and points come from its tier, and the tiers' reward
-thresholds move with the tasks. Speed tasks' times are in `COMBAT_SPEED_SECONDS`. Its name and
-description are English in `COMBAT_TASKS`: `bun run tsx scripts/i18n/extract.ts` puts them in
+thresholds move with the solo tasks (co-op's points count on top, never towards a threshold).
+Speed tasks' times are in `COMBAT_SPEED_SECONDS`. Its name and description are English in `COMBAT_TASKS`: `bun run tsx scripts/i18n/extract.ts` puts them in
 `locales/en/gen.json` (`combat.task.<id>.name` and `.desc`), and the screens read them through
 `combatTaskName` and `combatTaskDescription`.
 

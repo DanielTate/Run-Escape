@@ -204,7 +204,8 @@ go stale. Add anything that cost you time to work out.
 changes the sim directly.
 
 Combat Achievements: a solo run follows the solo tasks, and a co-op run only the co-op ones
-(`CombatTaskDef.coop`, the screen's Co-op tab), on the same tiers, points and coins. Every player's
+(`CombatTaskDef.coop`, the screen's Co-op tab), on the same tiers, points and coins: their points
+add to the player's total, but the tiers' thresholds go by the solo tasks alone (`getTierThresholds`). Every player's
 game runs the same sim with every hero in it, so each player's tracker sees the whole party
 (`heroDown` and `heroRevived` with their hero, each hero's `bossDamage`) and comes to the same
 tasks, banked on each player's own save, a player who's down too. `CombatTracker` watches the

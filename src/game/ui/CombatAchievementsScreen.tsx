@@ -27,7 +27,7 @@ import { useMenuKeys } from "./menuKeys";
 
 // Combat Achievements, after the client's own interface: points and the next tier's reward at the
 // top, an overview of the six tiers, and every task with filters: the solo ones on Tasks, co-op's
-// on Co-op (one set of tiers, points and rewards for both). A task still to do can be pinned, for
+// on Co-op (one set of tiers, points and rewards for both; the thresholds by the solo tasks). A task still to do can be pinned, for
 // a row on the run's HUD and a word when it's spoilt.
 
 type Props = { ui: UiSnapshot; client: GameClient };

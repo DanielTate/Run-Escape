@@ -1851,16 +1851,18 @@ export function getCombatPoints(done: readonly string[]): number {
     return points;
 }
 
-// The points each tier's reward needs: about 80% of every task's points up to and including that
-// tier's, so a few can be skipped, and all of them for Grandmaster. They come from the tasks, so
-// new ones move them (a reward already had stays). Worked out once: the tasks don't change.
+// The points each tier's reward needs: about 80% of every solo task's points up to and including
+// that tier's, so a few can be skipped, and all of them for Grandmaster. Co-op's tasks are left
+// out, so a player on their own can get every reward, and co-op's points on top get there sooner.
+// They come from the tasks, so new ones move them (a reward already had stays). Worked out once:
+// the tasks don't change.
 let tierThresholds: Readonly<Record<CombatTier, number>> | undefined;
 export function getTierThresholds(): Readonly<Record<CombatTier, number>> {
     if (!tierThresholds) {
         const thresholds = {} as Record<CombatTier, number>;
         let total = 0;
         for (const tier of COMBAT_TIERS) {
-            total += COMBAT_TASKS.filter((t) => t.tier === tier.id).length * tier.points;
+            total += COMBAT_TASKS.filter((t) => !t.coop && t.tier === tier.id).length * tier.points;
             thresholds[tier.id] = tier.id === "grandmaster" ? total : Math.ceil(total * 0.8);
         }
         tierThresholds = Object.freeze(thresholds);
